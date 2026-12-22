@@ -1,0 +1,124 @@
+# VisuaL10n — Rhecanyx web sitesi içerik kaynağı
+
+> Durum: Proje başlangıcı. Bu dosyadaki ürün işlevleri **planlanan özelliklerdir**; tamamlanmış veya yayınlanmış işlevler olarak sunulmamalıdır.
+> Kaynak: [VisuaL10n-Codex-Proje-Baslangic.md](VisuaL10n-Codex-Proje-Baslangic.md), 22 Aralık 2026, sürüm 1.0.
+> Bu dosya, Rhecanyx web sitesi üzerinde VisuaL10n sayfasını hazırlayan proje tarafından okunmak üzere tutulur. Uygulamadaki doğrulanmış değişikliklerle birlikte güncellenmelidir.
+
+## Ürün kimliği
+
+| Alan | İçerik |
+|---|---|
+| Ürün adı | VisuaL10n |
+| Üretici | Rhecanyx Open Source |
+| Kategori | Açık kaynaklı, local-first masaüstü yerelleştirme stüdyosu |
+| Kısa açıklama | Çok dilli yazılım projelerinin çeviri dosyalarını tek çalışma alanında incelemek, düzenlemek ve doğrulamak için geliştirici aracı. |
+| Slogan | Every language. One workspace. |
+| Web başlığı | VisuaL10n. In motion. |
+| Önerilen adres | https://visual10n.rhecanyx.com — **plan**, yayın durumu doğrulanmadı |
+| Hedef kitle | Yazılım geliştiricileri, çevirmenler ve küçük ürün ekipleri |
+| Mevcut durum | Yalnız ürün şartnamesi ve marka görselleri mevcut; çalışan uygulama, indirme paketi veya doğrulanmış ürün bağlantısı yok. |
+
+VisuaL10n, çeviri kaynaklarını kullanıcının kendi proje dosyalarında ve Git deposunda tutmayı hedefler. Temel kullanım için hesap, zorunlu bulut bağlantısı veya AI servisi gerekmeyecektir. AI desteği ayrı bir isteğe bağlı özellik olarak planlanır.
+
+## Web sitesi için yayın ilkesi
+
+- Aşağıdaki tüm modüllerin durumu şu an **Planlandı**. Tasarım maketi, şartname veya boş ekran bir özelliğin çalıştığı anlamına gelmez.
+- Özellik kartları yalnız uygulamada gerçekleşen ve doğrulanan işlevlere göre **Çalışıyor ve test edildi**, **Uygulandı, doğrulanmadı** veya **Planlandı** durumuna geçirilmelidir.
+- İndirme, GitHub, dokümantasyon ve bağış düğmeleri ancak gerçek ve doğrulanmış hedefleri varsa etkinleştirilmelidir. Şu an indirme için uygun ifade: **Geliştirme aşamasında**.
+- Desteklenen biçim, işletim sistemi, AI sağlayıcısı, güvenli yazma ve performans iddiaları test kanıtı olmadan yayımlanmamalıdır.
+- Ekran görüntüsü kullanılırsa gerçek uygulamadan alındığı doğrulanmalı; maket veya örnek veri açıkça etiketlenmelidir.
+
+## Temel değer önerisi
+
+VisuaL10n, farklı dillerdeki dosyaları ve ad alanlarını görsel bir matriste bir araya getirmeyi; eksik, boş, tutarsız veya geçersiz çevirileri kanıtlarıyla göstermeyi; değişiklikleri dosyaya yazmadan önce gerçek fark olarak inceletmeyi amaçlar. Kaynak kodundaki çeviri anahtarı kullanımları, Git değişiklikleri, yerel çeviri belleği ve isteğe bağlı AI önerileri aynı çalışma alanında erişilebilir olacaktır. Ürün, geliştiricinin mevcut dosya ve Git akışına uyacak şekilde tasarlanır.
+
+## Özellikler ve ayrıntıları
+
+### 1. Projeler ve çalışma alanları — Planlandı
+
+Bir klasör veya seçili dosyalar açılarak yerelleştirme projesi oluşturulması planlanır. Uygulama dil dosyalarını, dilleri ve ad alanlarını keşfedecek; kullanıcı kaynak dili, hedef dilleri, dosya eşlemesini ve tarama kapsamını doğrulayacaktır. Birden fazla proje, son açılanlar, favoriler ve monorepo içindeki modül grupları destek hedefidir. `pt-BR` ve `zh-Hant` gibi BCP 47 etiketleri ile projeye özel locale eşlemesi öngörülür. Tarama iptal edilebilir olacak; kapsam, izinler ve dış değişiklikler açıkça gösterilecektir.
+
+### 2. Görsel çeviri matrisi — Planlandı
+
+Ana düzenleyici, her çeviri anahtarını satır; kaynak ve hedef dilleri sütun olarak gösterecek. Arama, sıralama, sorun filtreleri, ad alanı ağacı, sütun seçimi ve büyük projelerde sanallaştırılmış kaydırma planlanır. Yan ayrıntı paneli kaynak ve hedef metni, dosya konumunu, yorumları, placeholder'ları, çoğul varyantları ve gözden geçirme durumunu gösterecek. Tekil ve toplu düzenlemeler önce taslakta tutulacak; geri alma, doğrulama ve fark önizlemesinden sonra dosyaya uygulanacaktır.
+
+### 3. Biçim desteği — Planlandı
+
+Her biçim için okuma, düzenleme ve güvenli yeniden yazma ayrı yetenekler olarak bildirilecektir. İlk aşamalarda JSON ve YAML okuma; ardından JSON, YAML ve statik PHP dizileri için düzenleme; daha sonra PO/POT ve XML desteği hedeflenir. İleri aşamada Flutter ARB, XLIFF, Apple `.strings` / `.stringsdict` / `.xcstrings`, Java `.properties`, .NET RESX, CSV/TSV ve JSON5/JSONC planlanır. Yorum, sıra, satır sonu, encoding, metadata ve bilinmeyen alanların korunması temel kabul ölçütüdür. Kayıpsız yazma doğrulanamayan dosyalar salt okunur tutulacak veya güvenli dışa aktarma ile ele alınacaktır.
+
+| Biçim | Planlanan aşama | Mevcut destek |
+|---|---:|---|
+| JSON, YAML/YML | 1 okuma; 2 düzenleme | Yok |
+| Statik PHP çeviri dizileri | 2 | Yok |
+| GNU gettext PO/POT, XML/Android strings | 3 | Yok |
+| ARB, XLIFF, Apple biçimleri, properties, RESX, CSV/TSV, JSON5/JSONC | 6 | Yok |
+| Qt TS ve diğerleri | Sonraki aşamalar | Yok |
+
+### 4. Sorunlar ve kalite denetimi — Planlandı
+
+Eksik, boş, fazla ve yinelenen anahtarlar; tür uyuşmazlığı; parse hataları; kaynak metinle aynı kalan olası çevrilmemiş değerler; placeholder, ICU çoğul yapısı, inline etiket ve terim tutarsızlıkları raporlanacaktır. Her bulgu kural kodu, önem derecesi, dil, anahtar, dosya/satır ve kanıtla sunulacaktır. Kesin olmayan analizler güven düzeyiyle gösterilecek. Kullanıcı gerekçeli istisna tanımlayabilecek ve sonucu yeniden denetleyebilecektir. Kaynakta kullanılmayan anahtarlar yalnız aday olarak bildirilecek; otomatik silinmeyecektir.
+
+### 5. Dashboard ve kapsama görünümü — Planlandı
+
+Kaynak anahtar sayısı, hedef dillere göre tamamlanma oranı, dosyalar, son tarama ve sorun dağılımı gerçek analizden hesaplanacaktır. Kartlar ilgili filtreye açılacaktır. Kapsama, doğrulama ve insan inceleme oranları ayrı gösterilecektir. Henüz taranmamış proje, sıfır sorunlu veya tamamlanmış gibi sunulmayacaktır.
+
+### 6. Kaynak kodu taraması — Planlandı
+
+JavaScript, TypeScript, JSX/TSX, PHP ve Vue dosyalarında statik çeviri anahtarı kullanımlarını bulma ilk hedeftir. Kodda referansı olup çeviri dosyasında bulunmayan anahtarlar dosya ve satır kanıtıyla gösterilecektir. Statik kullanım bulunmayan çeviri anahtarları yalnız “kullanılmıyor olabilir” adayı olarak işaretlenecektir; dinamik anahtarlar ve dış tüketiciler hesaba katılacaktır. Otomatik kod değiştirme varsayılan olarak kapalıdır ve ileri aşama hedefidir.
+
+### 7. Karşılaştırma, geçmiş ve geri alma — Planlandı
+
+Diller, dosyalar veya kaynak ve hedef değerler arasında yapısal ve satır farkı planlanır. İşlem geçmişi manuel düzenleme, içe aktarma ve AI kaynaklı değişiklikleri ayıracak; önceki ve sonraki durumu gösterecektir. Geri alma işleminde dosyanın sonradan dışarıdan değişip değişmediği kontrol edilecek, çakışma varsa sessizce üzerine yazılmayacaktır.
+
+### 8. Güvenli önizleme ve dosyaya yazma — Planlandı
+
+Düzenlemeler önce taslak olarak tutulacak. Uygulama seçili dosyalar için gerçek diff üretecek, değişiklikleri yeniden doğrulayacak ve kullanıcı onayından sonra yazacaktır. Dosya yolu, izin, bağlantı ve başlangıç hash'i tekrar kontrol edilerek dış değişiklikler korunacaktır. Çok dosyalı işlemlerde yedek, kurtarma kaydı ve kısmi başarısızlık durumunun raporlanması hedeflenir. Bu mekanizma test edilene kadar web sitesinde “güvenli yazma mevcut” denmemelidir.
+
+### 9. İsteğe bağlı AI çeviri önerileri — Planlandı
+
+Kullanıcının kendi anahtarıyla OpenAI veya uyumlu sağlayıcı ve yerel Ollama ilk hedeflerdir. Dış servise yalnız seçilen kaynak metin, hedef dil ve gerekli bağlam gönderilecek; anahtarlar işletim sisteminin güvenli kimlik bilgisi deposunda tutulacaktır. Öneriler placeholder ve biçim kurallarından geçecek, kullanıcı tarafından kabul veya düzenleme sonrasında taslağa alınacaktır. AI çıktısı doğrudan dosyaya yazılmayacaktır. Sağlayıcı, veri kapsamı ve olası maliyet işlem öncesinde gösterilecektir.
+
+### 10. Yerel çeviri belleği ve sözlük — Planlandı
+
+Çeviri belleği daha önce onaylanan kaynak/hedef çiftleri için tam ve benzer eşleşme önerileri sağlayacaktır; otomatik üzerine yazma yapmayacaktır. Sözlük, tercih edilen karşılıkları, yasaklı terimleri ve çevrilmemesi gereken ürün veya kod adlarını tutacaktır. Proje kapsamı, içe/dışa aktarma, yinelenen kayıt denetimi ve silme seçenekleri planlanır. Dış AI sağlayıcısına belleğin tamamı gönderilmeyecektir.
+
+### 11. Git, raporlar ve CLI — Planlandı
+
+Git görünümü depo, dal ve değişmiş dosyaların durumunu ve farklarını önce salt okunur olarak gösterecektir. Seçili dosyalar için stage/commit ileri aşama hedefidir; otomatik push veya yıkıcı Git komutları planlanmaz. Raporlar dil kapsamını, sorunları, eksik anahtarları ve tarama özetini gerçek snapshot ve filtre bilgisiyle JSON, CSV veya Markdown olarak dışa aktaracaktır. Aynı çekirdeği kullanan CLI/CI komutları sonraki aşamada; varsayılan salt okunur ve açık `dry-run` davranışıyla planlanır.
+
+### 12. Gizlilik ve çevrimdışı kullanım — Planlandı
+
+Ürünün temel işlevleri yerel dosyalarda çalışacak; ilk sürümde zorunlu hesap, merkezi veritabanı, bulut senkronizasyonu veya telemetri olmayacaktır. AI çağrıları kullanıcının açık seçimine bağlıdır. API anahtarları, ham prompt ve yanıtlar proje dosyasına, Git'e veya düz metin loga yazılmamalıdır. Bu ifadeler tasarım hedefidir; uygulama güvenlik denetimi tamamlanmadan doğrulanmış garanti olarak sunulmamalıdır.
+
+## Platform, arayüz ve marka
+
+macOS ilk geliştirme hedefidir; Windows ve Linux sonraki platform hedefleridir. Gerçek cihazda sınanmayan platform “destekleniyor” diye işaretlenmemelidir. Uygulama arayüzü için açık/koyu tema, klavye erişimi, ekran okuyucu desteği, yüksek kontrast ve azaltılmış hareket planlanır. İlk arayüz dili hedefleri İngilizce, Türkçe, Almanca, Fransızca, İspanyolca ve İtalyancadır; bu dillerin mevcut olduğu anlamına gelmez.
+
+| Marka öğesi | Değer |
+|---|---|
+| Birincil renk | `#A3E635` |
+| Ara yeşil | `#65A30D` |
+| Derin yeşil | `#15803D` |
+| Koyu zemin | `#0B101C` |
+| Açık metin | `#F8FAFC` |
+| Mevcut görseller | `icon.png`, `visual10n.png` — kullanım biçimi ve şeffaflık henüz doğrulanmadı |
+
+Web sayfasında koyu zemin, geometrik V/L amblemi ve lime/emerald vurgu önerilir. Önerilen gezinme başlıkları: Modules, Development, About, Rhecanyx. Modül sayfaları çalışma alanı, editör/biçimler, kalite, kaynak tarama, AI, bellek/sözlük, karşılaştırma, Git, raporlar ve gizliliği kapsayabilir.
+
+## Geliştirme aşamaları
+
+| Faz | Hedef | Durum |
+|---|---|---|
+| 0 | Masaüstü uygulama temeli, tema, marka, IPC, SQLite ve belgeler | Planlandı |
+| 1 | Çalışma alanı keşfi, JSON/YAML okuma ve matris | Planlandı |
+| 2 | JSON/YAML/PHP düzenleme, önizleme, çakışma ve geri alma | Planlandı |
+| 3 | PO/POT/XML, kalite kuralları, dashboard ve farklar | Planlandı |
+| 4 | Kaynak kodu taraması, Git görünümü, geçmiş ve raporlar | Planlandı |
+| 5 | İsteğe bağlı AI, çeviri belleği ve sözlük | Planlandı |
+| 6 | Ek dosya biçimleri | Planlandı |
+| 7 | CLI/CI ve gelişmiş kurallar | Planlandı |
+| 8 | Performans, platform QA, paketleme, web sitesi ve yayın | Planlandı |
+
+## Bu dosyanın güncellenmesi
+
+Uygulamada her anlamlı özellik değişikliğinde bu dosya da aynı değişiklik kapsamında güncellenmelidir. İlgili modülün açıklaması, desteklenen biçim ve platform tablosu, faz durumu ve bağlantılar gerçek uygulama davranışına göre düzeltilmelidir. “Çalışıyor ve test edildi” durumu için geçen test veya gerçek doğrulama; “Uygulandı, doğrulanmadı” durumu için henüz eksik doğrulama açıkça belirtilmelidir. Kaldırılan veya kapsamı değişen özellikler de aynı anda yansıtılmalıdır. Bu dosya web sitesinin içerik kaynağıdır; site uygulaması içerik çekerken durum etiketlerini ve yayın ilkelerini korumalıdır.
