@@ -1,0 +1,61 @@
+import {tr} from './locales'
+import {useRef,useState,useEffect} from 'react'
+import {invoke} from '@tauri-apps/api/core'
+import {quality,type Row} from './catalog'
+import type {Draft} from './patch'
+
+export function Batch({rows,source,target,model,local,save}:{rows:Row[],source:string,target:string,model:string,local:boolean,save:(x:Draft)=>void}){
+  const [limit,setLimit]=useState(5)
+  const [budget,setBudget]=useState(4000)
+  const [suggestions,setSuggestions]=useState<Draft[]>([])
+  const [failures,setFailures]=useState<Row[]>([])
+  const [running,setRunning]=useState(false)
+  const [notice,setNotice]=useState('')
+  const stop=useRef(false)
+  const active=useRef('')
+  const candidates=rows.filter(r=>!r.cells.get(target)?.value.trim() && r.cells.get(source)?.value.trim()).slice(0,limit)
+  const size=(list:Row[])=>list.reduce((n,r)=>n+(r.cells.get(source)?.value.length??0),0)
+  function cancel(){
+    stop.current=true
+    if(active.current)void invoke('cancel_suggestion',{job:active.current}).catch(()=>{})
+  }
+  useEffect(()=>()=>cancel(),[])
+  async function run(list:Row[]){
+    if(!model||!target||!list.length||size(list)>budget)return
+    if(!confirm('Send '+list.length+' strings ('+size(list)+' characters) from '+source+' to '+target+' via '+(local?'Ollama':'paid OpenAI')+' / '+model+'? Retrying may incur additional charges.'))return
+    stop.current=false
+    setRunning(true);setFailures([])
+    try{
+      for(const r of list){
+        if(stop.current)break
+        const text=r.cells.get(source)!.value
+        active.current=crypto.randomUUID()
+        setNotice(r.key)
+        try{
+          const value=await invoke<string>('suggest',{local,source,target,text,model,job:active.current})
+          if(stop.current)break
+          if(!['Translated','Same as source'].includes(quality(text,value,target)))throw Error('Review validation')
+          setSuggestions(prev=>[...prev.filter(item=>item.id!==r.id),{id:r.id,locale:target,key:r.key,group:r.group,before:r.cells.get(target)?.value,value}])
+        }catch(e){
+          if(!stop.current)setFailures(prev=>[...prev,r])
+        }finally{active.current=''}
+      }
+    }finally{setRunning(false);setNotice(stop.current?'Cancelled':'Review results')}
+  }
+  return <details><summary>Batch · missing translations</summary>
+    <label>Requests <input type="number" min={1} max={50} value={limit} onChange={e=>setLimit(Math.max(1,Math.min(50,Math.floor(+e.target.value))))}/></label>
+    <label>{tr('Source')} character budget <input type="number" min={0} value={budget} onChange={e=>setBudget(Math.max(0,+e.target.value))}/></label>
+    <p>{size(candidates)} characters · {candidates.length} requests · Price unavailable</p>
+    {candidates.map(r=><p key={r.id}>{r.group} / {r.key} · {r.cells.get(source)?.value}</p>)}
+    {running?<button onClick={cancel}>{tr('Stop batch')}</button>:<button disabled={!model||!target||!candidates.length||size(candidates)>budget} onClick={()=>void run(candidates)}>{tr('Request batch')}</button>}
+    <p role="status">{notice}</p>
+    {!!failures.length && <button disabled={running||size(failures)>budget} onClick={()=>void run(failures)}>Retry {failures.length} failed requests</button>}
+    {suggestions.map(s=><div key={s.id}><strong>{s.key}</strong>
+      <textarea aria-label={s.key} value={s.value} onChange={e=>setSuggestions(suggestions.map(x=>x.id===s.id?{...x,value:e.target.value}:x))}/>
+      <button disabled={running||!['Translated','Same as source'].includes(quality(rows.find(x=>x.id===s.id)?.cells.get(source)?.value,s.value,target))} onClick={()=>{
+        save(s);setSuggestions(suggestions.filter(x=>x.id!==s.id))
+      }}>{tr('Accept as draft')}</button>
+      <button onClick={()=>setSuggestions(suggestions.filter(x=>x.id!==s.id))}>{tr('Reject')}</button>
+    </div>)}
+  </details>
+}

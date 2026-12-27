@@ -84,13 +84,9 @@ pub async fn scan(app: tauri::AppHandle, state: State<'_, Session>, sources: boo
 }
 
 fn collect(root: &Path, sources: bool, stop: &AtomicBool, progress: impl Fn(usize)) -> Result<Snapshot, String> {
-    let call = Regex::new(r#"(?:\bt|\$t|\b__|\btrans|@lang)\s*\(\s*["']([^"'\r\n]{1,256})["']\s*[,)]"#).map_err(err)?;
     let mut out = Snapshot::default();
     let mut bytes = 0;
-    let walker = WalkBuilder::new(root).follow_links(false).max_depth(Some(24))
-        .require_git(false).parents(false).git_global(false)
-        .filter_entry(|item| !matches!(item.file_name().to_str(),
-            Some("node_modules" | "vendor" | "dist" | "build" | "Pods" | "target" | "cache"))).build();
+    let walker = project_walk(root);
     for (index, entry) in walker.enumerate() {
         if stop.load(Ordering::Relaxed) { return Err("Scan cancelled".into()) }
         if index % 64 == 0 { progress(index); }
@@ -113,21 +109,19 @@ fn collect(root: &Path, sources: bool, stop: &AtomicBool, progress: impl Fn(usiz
         let Ok(mut text) = String::from_utf8(data) else { out.warnings.push(format!("{path}: invalid UTF-8")); continue };
         if source {
             out.sources += 1;
-            if ext!="vue" {
-                for (line,key) in crate::scanner::references(ext,&text)? {
-                    if out.references.len()>=50000{return Err("Too many references".into())}
-                    out.references.push(Reference{path:path.clone(),line,key});
-                }
-                continue
-            }
-            for (i,line) in text.lines().enumerate() {
-                for m in call.captures_iter(line) {
-                    if out.references.len() >= 50000 { return Err("Too many references".into()) }
-                    out.references.push(Reference {path:path.clone(), line:i+1, key:m[1].into()});
-                }
+            let refs=if ext=="vue"{crate::scanner::vue(&text)?}else{crate::scanner::references(ext,&text)?};
+            for (line,key) in refs {
+                if out.references.len()>=50000{return Err("Too many references".into())}
+                out.references.push(Reference{path:path.clone(),line,key});
             }
         } else {
-            let raw = matches!(ext,"yaml"|"yml").then(||text.clone());
+            let raw = matches!(ext,"yaml"|"yml"|"json5").then(||text.clone());
+            if ext=="json5" {
+                match json5::from_str::<serde_json::Value>(&text) {
+                    Ok(value)=>text=value.to_string(),
+                    Err(error)=>{out.warnings.push(format!("{path}: {error}"));continue}
+                }
+            }
             if matches!(ext,"yaml"|"yml") {
                 if text.contains('&') || text.contains('*') || text.contains('!') { out.warnings.push(format!("{path}: restricted YAML syntax")); continue }
                 match serde_yaml_ng::from_str::<serde_yaml_ng::Value>(&text)
@@ -142,10 +136,11 @@ fn collect(root: &Path, sources: bool, stop: &AtomicBool, progress: impl Fn(usiz
     Ok(out)
 }
 
-fn locale_path(path: &str) -> bool {
+pub(crate) fn locale_path(path: &str) -> bool {
     use std::sync::OnceLock;
     static LOCALE: OnceLock<Regex> = OnceLock::new();
-    LOCALE.get_or_init(|| Regex::new(r"(^|/|[._-])[a-z]{2}([-_][A-Za-z0-9]{2,8})*(/|\.[^.]+$)|(^|/)values/strings\.xml$").unwrap()).is_match(path)
+    let path=path.trim_start_matches("src/").trim_start_matches("lib/").trim_start_matches("app/");
+    LOCALE.get_or_init(|| Regex::new(r"(^|/|[._-])[a-z]{2,3}([-_][A-Za-z0-9]{1,8})*(/|\.[^.]+$)|(^|/)values/strings\.xml$").unwrap()).is_match(path)
 }
 
 #[tauri::command]
@@ -207,4 +202,11 @@ pub fn cli(args:&[String])->Result<i32,String>{
         "warnings":snapshot.warnings
     }));
     Ok(if snapshot.warnings.is_empty(){0}else{1})
+}
+
+pub(crate) fn project_walk(root:&Path)->ignore::Walk {
+    WalkBuilder::new(root).follow_links(false).max_depth(Some(24))
+        .require_git(false).parents(false).git_global(false)
+        .filter_entry(|item| !matches!(item.file_name().to_str(),
+            Some("node_modules" | "vendor" | "dist" | "build" | "Pods" | "target" | "cache"))).build()
 }

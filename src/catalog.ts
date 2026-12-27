@@ -1,3 +1,4 @@
+import {schema} from './icu.ts'
 import {literals,literalFormat,gettext,jsonComments} from './formats.ts'
 export type InputFile = { path: string, text: string, raw?:string|null, language?:string, group?:string }
 export type Snapshot = {
@@ -11,12 +12,15 @@ export type Catalog = ReturnType<typeof catalog>
 export function identify(path: string) {
   const parts = path.split('/')
   const name = parts.pop()!
-  const locale = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/
+  const locale = {test:(s:string)=>{
+    if(!/^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*$/.test(s))return false
+    try{return !!Intl.getCanonicalLocales(s.replaceAll('_','-'))[0]}catch{return false}
+  }}
   const stem = name.replace(/\.[^.]+$/, '')
   const suffix = stem.match(/[._]([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)$/)
   let language = ''
   let group = name
-  if (locale.test(stem) && !suffix) {
+  if (locale.test(stem) && !parts.some(x=>locale.test(x) && !['src','app','lib','res'].includes(x)) && !suffix) {
     language = stem
     group = name.replace(stem, '{locale}')
   } else if (suffix) {
@@ -28,7 +32,7 @@ export function identify(path: string) {
     language = parts[index].replace(/^values-/, '').replace(/^values$/, 'und')
     parts[index] = '{locale}'
   }
-  return { language: language.replaceAll('_','-'), group: [...parts, group].join('/') }
+  return { language: Intl.getCanonicalLocales(language.replaceAll('_','-'))[0], group: [...parts, group].join('/') }
 }
 
 function entries(file: InputFile) {
@@ -93,6 +97,7 @@ function entries(file: InputFile) {
   return values
 }
 
+const cache=new WeakMap<InputFile,Map<string,string>>()
 export function catalog(snapshot: Snapshot) {
   const rows = new Map<string,Row>()
   const locales = new Set<string>()
@@ -131,7 +136,8 @@ export function catalog(snapshot: Snapshot) {
         continue
       }
       const {language,group} = file.language && file.group ? {language:file.language,group:file.group} : identify(file.path)
-      const values = entries(file)
+      const values = cache.get(file)??entries(file)
+      cache.set(file,values)
       const identity = JSON.stringify([group,language])
       if (paths.has(identity)) throw Error('Ambiguous mapping')
       paths.add(identity)
@@ -166,27 +172,16 @@ export function csv(rows:string[][]) {
 }
 
 export function quality(source:string|undefined,target:string|undefined,locale:string){
+  if(source && target && /\{[^,{}]+,\s*(plural|selectordinal|select|number|date|time)\b/.test(source+target)){
+    try{
+      if(schema(source)!==schema(target,locale))return 'ICU argument mismatch'
+    }catch(e){return e instanceof Error ? e.message : 'Invalid ICU'}
+    return source===target?'Same as source':'Translated'
+  }
   const base=diagnose(source,target)
   if(!source||!target||base!=='Translated')return base
   const markup=(s:string)=>s.match(/<\/?[\w:-]+[^>]*>|https?:\/\/[^\s)]+/g)?.join('|')??''
   if(markup(source)!==markup(target))return 'Markup or link mismatch'
   if(source.split('\n').length!==target.split('\n').length)return 'Line breaks'
-  if(/\{\s*\w+\s*,\s*(plural|selectordinal|select)\s*,/.test(source)){
-    const pattern=/\{\s*(\w+)\s*,\s*(plural|selectordinal|select)\s*,/g
-    const schema=(s:string)=>[...s.matchAll(pattern)].map(m=>m[1]+':'+m[2]).sort().join('|')
-    if(schema(source)!==schema(target))return 'ICU argument mismatch'
-    let depth=0
-    for(const c of target){
-      if(c==='{')depth++
-      if(c==='}' && --depth<0)return 'ICU braces'
-    }
-    if(depth||!/\bother\s*\{/.test(target))return 'ICU fallback'
-    try{
-      for(const m of target.matchAll(pattern))if(m[2]!=='select'){
-        const rules=new Intl.PluralRules(locale,{type:m[2]==='plural'?'cardinal':'ordinal'})
-        if(rules.resolvedOptions().pluralCategories.some(k=>!new RegExp('\\b'+k+'\\s*\\{').test(target)))return 'Review plural variants'
-      }
-    }catch{return 'Review locale'}
-  }
   return base
 }

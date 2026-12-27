@@ -6,7 +6,7 @@ Local desktop localization studio by Rhecanyx. This revision has **not been buil
 
 Open Projects and choose locale files together, or use the desktop folder picker. A mapping line uses `relative path | locale | group`. Source references and polling are optional. Select source and target languages, filter the matrix and review drafts in History.
 
-On desktop, each JSON preview adds a file to the review list. Remove unwanted files before applying. The application keeps original and edited text in a local SQLite journal. Reload the folder after a write or restoration. Changes to other formats are limited to copy or draft export. See [security notes](docs/security.md).
+On desktop, each supported file preview adds a file to the review list. Remove unwanted files before applying. The application keeps original and edited text in a local SQLite journal. Reload the folder after a write or restoration. Unsupported formats remain limited to draft export. See the roadmap for format limits. See [security notes](docs/security.md).
 
 Save workspace locally stores drafts, terminology, reviewed memory and rule settings for the chosen desktop folder. Load workspace checks saved draft targets against the current scan. Export unsaved work before leaving. Optional AI suggestions require a provider, model and explicit request.
 
@@ -18,7 +18,9 @@ Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/
 - Run `npm run typecheck` and `npm run build` in the verification phase. The GitHub workflow is manual.
 - Use `npm run validate -- en.json tr.json`. Optional first arguments are scan, diff, report or export. Validation exits with 0 for no blocking findings, 1 for blocking findings and 2 for invalid input.
 - Use `npm run import -- --dry-run en.json tr.json matrix.csv` to preview spreadsheet changes.
-- The native executable accepts `scan FOLDER` and `references FOLDER`. Both modes are read-only.
+- The native executable accepts `scan FOLDER` and `references FOLDER`. Both modes are read-only. Native JSON commands include `validate SOURCE TARGET` and `apply SOURCE TARGET REVIEWED_COPY --dry-run`. Replacing the flag with `--write` backs up the target and replaces its entire contents with the reviewed copy.
 - Run `npm run benchmark` for synthetic measurements. Generate platform icons with `npm run desktop:icons` before `npm run desktop:package`. These scripts have not been executed.
 
 [Specification](VisuaL10n-Codex-Proje-Baslangic.md) · [Architecture](docs/architecture.md) · [Website source](rhecanyx.md)
+
+The [local website draft](website/index.html) references the repository branding directory. It has not been deployed.

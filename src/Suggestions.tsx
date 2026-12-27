@@ -1,3 +1,5 @@
+import {tr} from './locales'
+import {Batch} from './Batch'
 import {invoke} from '@tauri-apps/api/core'
 import {useState} from 'react'
 import {quality,type Row} from './catalog'
@@ -27,11 +29,11 @@ export function Suggestions({source,target,rows,save}:{source:string,target:stri
         catch(e){setMessage(String(e))}
       }}>
         <input name="key" type="password" autoComplete="off" placeholder="OpenAI key" required/>
-        <button>Save to OS vault</button>
-        <button type="button" onClick={()=>void invoke('store_key',{secret:''}).then(()=>setMessage('Credential deleted')).catch(e=>setMessage(String(e)))}>Remove key</button>
+        <button>{tr('Save to OS vault')}</button>
+        <button type="button" onClick={()=>void invoke('store_key',{secret:''}).then(()=>setMessage('Credential deleted')).catch(e=>setMessage(String(e)))}>{tr('Remove key')}</button>
       </form>}
       <select aria-label="Source key" value={id} onChange={e=>{select(e.target.value);setResult('')}}>
-        <option value="">Choose one source string</option>
+        <option value="">{tr('Choose one source string')}</option>
         {rows.map(r=><option key={r.id} value={r.id}>{r.group} · {r.key}</option>)}
       </select>
       <pre>{text}</pre>
@@ -50,9 +52,10 @@ export function Suggestions({source,target,rows,save}:{source:string,target:stri
           if(!confirm('Use this suggestion as the current draft?'))return
           save({id,locale:target,key:row.key,group:row.group,value:result,before:row.cells.get(target)?.value})
           setResult('')
-        }}>Accept as draft</button>
-        <button onClick={()=>setResult('')}>Reject</button>
+        }}>{tr('Accept as draft')}</button>
+        <button onClick={()=>setResult('')}>{tr('Reject')}</button>
       </>}
     </fieldset>
+    <Batch key={model+String(local)} rows={rows} source={source} target={target} local={local} model={model} save={save}/>
   </section>
 }

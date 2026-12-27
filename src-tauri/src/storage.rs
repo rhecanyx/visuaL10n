@@ -45,15 +45,25 @@ pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<()
     for edit in &edits {
         let path=Path::new(&edit.path);
         let file=root.join(path);
-        if !edit.path.ends_with(".json") || path.is_absolute() || edit.edited.len()>2097152 ||
+        let extension=path.extension().and_then(|e|e.to_str()).unwrap_or("");
+        if !matches!(extension,"json"|"php"|"yaml"|"yml"|"xml"|"po"|"resx"|"xlf"|"xliff"|"arb"|"properties"|"strings") || path.is_absolute() || edit.edited.len()>2097152 ||
             !path.components().all(|c|matches!(c,std::path::Component::Normal(_))) || !seen.insert(file.clone()) {
-            return Err("Invalid or duplicate JSON target".into())
+            return Err("Invalid or duplicate target".into())
         }
         if files.get(&file)!=Some(&edit.original) || current(&root,&file)?!=edit.original {
             return Err(format!("Snapshot changed: {}",edit.path))
         }
         for text in [&edit.original,&edit.edited] {
-            serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}')).map_err(err)?;
+            let body=text.trim_start_matches('\u{feff}');
+            match extension {
+                "json"|"arb"=>{serde_json::from_str::<serde_json::Value>(body).map_err(err)?;},
+                "yaml"|"yml"=>{serde_yaml_ng::from_str::<serde_yaml_ng::Value>(body).map_err(err)?;},
+                "xml"|"resx"|"xlf"|"xliff"=>{roxmltree::Document::parse(body).map_err(err)?;},
+                "php"=>if crate::scanner::php_shape(body)?!=crate::scanner::php_shape(&edit.original)?{
+                    return Err("PHP structure changed".into())
+                },
+                _=>if body.contains('\0'){return Err("Invalid text file".into())}
+            }
         }
     }
     let mut db=database(&app)?;
@@ -121,10 +131,22 @@ pub async fn changed(app:AppHandle)->Result<Vec<PathBuf>,String>{
         let state=app.state::<Session>();
         let root=state.path()?;
         let files=state.baseline.lock().map_err(err)?;
-        Ok::<Vec<PathBuf>,String>(files.iter().filter_map(|(path,text)|{
+        let mut changes=Vec::new();
+        for entry in crate::workspace::project_walk(&root).take(50000){
+            let entry=entry.map_err(err)?;
+            let path=entry.path();
+            if files.contains_key(path) || !entry.file_type().is_some_and(|t|t.is_file()){continue}
+            let relative=path.strip_prefix(&root).map_err(err)?;
+            let ext=path.extension().and_then(|s|s.to_str()).unwrap_or("");
+            if ext=="xcstrings" || (matches!(ext,"json"|"json5"|"jsonc"|"yaml"|"yml"|"strings"|"po"|"php"|"xml"|"arb"|"resx"|"properties"|"xlf"|"xliff") && crate::workspace::locale_path(&relative.to_string_lossy().replace('\\',"/"))){
+                changes.push(relative.to_path_buf())
+            }
+        }
+        changes.extend(files.iter().filter_map(|(path,text)|{
             let relative=path.strip_prefix(&root).ok()?;
             if current(&root,path).as_ref().ok()==Some(text) {None} else {Some(relative.to_path_buf())}
-        }).collect())
+        }));
+        Ok::<Vec<PathBuf>,String>(changes)
     }).await.map_err(err)?
 }
 
@@ -139,4 +161,20 @@ pub fn resources(app:AppHandle,state:State<Session>,payload:Option<String>)->Res
     }
     Ok(db.query_row("SELECT payload FROM resources WHERE root=?1",[root],|r|r.get(0))
         .optional().map_err(err)?.unwrap_or_else(||"[]".into()))
+}
+
+#[tauri::command]
+pub fn operation_text(app:AppHandle,state:State<Session>,id:i64)->Result<(String,String),String>{
+    database(&app)?.query_row("SELECT original,edited FROM journal WHERE root=?1 AND id=?2",
+        params![state.path()?.display().to_string(),id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)
+}
+
+pub fn cli_replace(path:&Path,original:&str,edited:&str)->Result<(),String>{
+    let root=path.parent().ok_or("No parent directory")?;
+    let mut backup=tempfile::Builder::new().prefix(".visual10n-backup-").tempfile_in(root).map_err(err)?;
+    backup.write_all(original.as_bytes()).map_err(err)?;
+    backup.as_file().sync_all().map_err(err)?;
+    let (_,saved)=backup.keep().map_err(err)?;
+    eprintln!("Original saved at {}",saved.display());
+    replace(root,path,original,edited)
 }

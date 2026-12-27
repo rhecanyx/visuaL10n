@@ -27,3 +27,7 @@ tree-sitter-javascript = "0.23"
 tree-sitter-typescript = "0.23"
 tree-sitter-php = "0.23"
 tauri-plugin-updater = "2"
+roxmltree = "0.20"
+json5 = "0.4"
+tokio = { version = "1", features = ["sync","macros"] }
+tree-sitter-html = "0.23"

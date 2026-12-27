@@ -9,3 +9,9 @@ Recent paths, backups and explicitly saved workspace data are stored as plaintex
 The desktop AI panel sends one selected source string, language pair and model to the selected endpoint after confirmation. OpenAI uses HTTPS and may charge the user. Ollama uses loopback port 11434. OpenAI credentials use the operating system credential vault. No provider calls were made during development. Provider response handling is unverified.
 
 The manual updater requires VISUAL10N_UPDATE_URL and VISUAL10N_UPDATE_PUBLIC_KEY at compile time. No production channel or signing key is included. Signing credentials must stay outside the repository.
+
+## Additional write and network scope
+
+The journal now covers supported literal PHP, YAML, PO, XML, ARB and related text formats as well as JSON. PHP is limited to static return arrays with unchanged key order. Use disposable data until the pending race and recovery checks pass. Native CLI apply accepts a complete reviewed replacement JSON file. It creates a separate backup in the target directory for explicit writes. The CLI does not create a desktop journal entry.
+
+Batch suggestions use sequential requests, with explicit confirmation, request count and character caps. These are not currency limits. A cancelled request may already have reached the provider. Retrying requires another confirmation.

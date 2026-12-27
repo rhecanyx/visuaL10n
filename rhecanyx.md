@@ -40,6 +40,15 @@ Bu bölüm web sitesi için geliştirme haberi olarak kullanılabilir. Çalışa
 - Taslak, sözlük ve gözden geçirilmiş çeviri belleği masaüstünde kullanıcı isteğiyle yerel olarak kaydedilebilir. Tek metin için Ollama veya OpenAI önerisi, kullanıcı incelemesi ve taslağa alma akışları kodlandı. Sağlayıcı entegrasyonları sınanmadı.
 - CLI, elle başlatılan CI, ölçüm betiği, paketleme ve güncelleme yapılandırması hazırlandı. İmzalı sürüm, doğrulanmış performans ve indirme bağlantısı yok. [Test planı](test.md) beklemede.
 
+### Son geliştirme turu · Doğrulama bekliyor
+
+- İzleme yeni dosya adaylarını da arıyor. Kullanıcı yenilemeyi başlattığında aynı kalan girdilerin ayrıştırılmış içeriği tekrar kullanılabiliyor.
+- İç içe JSON anahtarları, hedef anahtar adı değişikliği ve silme önizlemesi eklendi. Kısıtlı PHP, YAML, PO, XML ve ilişkili biçimler için dosya uygulama kodu yazıldı. Karmaşık varyantların desteği henüz doğrulanmadı.
+- Menü ve ortak kontroller altı dile bağlandı. Bazı açıklamalar ve hata metinleri İngilizce kaldı.
+- ICU seçim ve çoğul yapıları, terim, boşluk ve noktalama denetimleri genişletildi. Vue kaynak incelemesi ve işlem geçmişinde anahtar farkları eklendi.
+- İncelenmiş bellekte benzerlik sıralaması ve toplu öneriler için istek sayısı, karakter sınırı, iptal ve elle tekrar deneme eklendi. Parasal maliyet sınırı bulunmuyor.
+- Yerel JSON5 okuma, JSON komut satırı doğrulaması ve incelenmiş kopyayı yedekle uygulama kodlandı. Web sitesi taslağı yereldir. Test, imza ve yayın bekliyor.
+
 ## Temel değer önerisi
 
 VisuaL10n, farklı dillerdeki dosyaları ve ad alanlarını görsel bir matriste bir araya getirmeyi; eksik, boş, tutarsız veya geçersiz çevirileri kanıtlarıyla göstermeyi; değişiklikleri dosyaya yazmadan önce gerçek fark olarak inceletmeyi amaçlar. Kaynak kodundaki çeviri anahtarı kullanımları, Git değişiklikleri, yerel çeviri belleği ve isteğe bağlı AI önerileri aynı çalışma alanında erişilebilir olacaktır. Ürün, geliştiricinin mevcut dosya ve Git akışına uyacak şekilde tasarlanır.

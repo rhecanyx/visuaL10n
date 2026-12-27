@@ -1,3 +1,5 @@
+import {segmentPatch} from './segments'
+import {structural} from './structure'
 import {literalFormat,literals} from './formats'
 import { catalog, type InputFile } from './catalog'
 
@@ -20,7 +22,7 @@ export function preview(file:InputFile, changes:Draft[]) {
       check[i].value!==(changes.find(c=>c.key===x.key)?.value??x.value)))throw Error('Copy validation failed')
     return {text,patches}
   }
-  if (!file.path.endsWith('.json')) throw Error('Read-only format')
+
   const read = (text:string) => {
     const parsed = catalog({files:[{...file,text}],warnings:[],references:[],sources:0})
     if (parsed.warnings.length) throw Error(parsed.warnings.join('\n'))
@@ -28,6 +30,14 @@ export function preview(file:InputFile, changes:Draft[]) {
   }
   const rows = read(file.text)
   const edits = new Map(changes.map(c=>[c.id,c]))
+  if(/\.(po|xml|resx|xlf|xliff)$/.test(file.path)){
+    const result=segmentPatch(file,changes)
+    const parsed=new Map(read(result.text).map(r=>[r.id,r]))
+    if(parsed.size!==rows.length || rows.some(r=>[...r.cells].some(([locale,c])=>
+      parsed.get(r.id)?.cells.get(locale)?.value!==(edits.get(r.id)?.value??c.value))))throw Error('Output changed unrelated segments')
+    return result
+  }
+  if(!/\.(json|arb)$/.test(file.path))throw Error('Read-only format')
   // Locate value strings by their structural paths, including numeric object keys.
   const tokens = [...file.text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s{}[\],:"]+/g)]
   let pos = 0
@@ -59,14 +69,13 @@ export function preview(file:InputFile, changes:Draft[]) {
     return {start:t.index,end:t.index+t[0].length,old:t[0],next:JSON.stringify(edit.value)}
   }).sort((a,b)=>b.start-a.start)
   const missing=changes.filter(e=>e.before===undefined)
-  if(missing.length){
-    if(tokens[0][0]!=='{' || missing.some(e=>!/^[\w-]+$/.test(e.key)))throw Error('Only simple root keys can be inserted')
-    const at=tokens[tokens.length-1].index!
-    const next=(tokens.length>2?',':'')+missing.map(e=>JSON.stringify(e.key)+': '+JSON.stringify(e.value)).join(',')
-    patches.unshift({start:at,end:at,old:'',next})
-  }
   let text=file.text
   for(const p of patches) text=text.slice(0,p.start)+p.next+text.slice(p.end)
+  for(const change of missing){
+    const p=structural(text,change.key,'add',change.value)
+    text=text.slice(0,p.start)+p.next+text.slice(p.end)
+    patches.push(p)
+  }
   const result=read(text)
   const verified=new Map(result.map(r=>[r.id,r]))
   if(result.length!==rows.length+missing.length || missing.some(e=>verified.get(e.id)?.cells.get(e.locale)?.value!==e.value) || rows.some(row=>{

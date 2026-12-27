@@ -1,17 +1,17 @@
 # Roadmap
 
-All changes await [consolidated verification](../test.md). The earlier preview build does not cover these changes. No phase has passed acceptance.
+No phase has passed acceptance. All implementation below awaits the [consolidated verification plan](../test.md). The previous preview build predates this code.
 
-| Phase | Code awaiting verification | Open scope |
+| Phase | Implemented in source, unverified | Outstanding |
 |---|---|---|
-| 0 | SQLite v1 migration, navigation in six languages, manual CI, Tauri shell | Translate remaining screens, native launch and platform checks |
-| 1 | Manual mapping, bounded folder scan, progress events, cancellation, windowed rows, optional polling of loaded files | New file discovery during watching, incremental refresh, full locale matching |
-| 2 | JSON replacements and simple root insertion, preflight comparison, reviewed batch, temporary replacement, SQLite backups and manual restore, manually saved drafts, limited PHP/YAML copy export | Nested insertion, rename/delete, full PHP/YAML writes, race and crash validation |
-| 3 | PO context and plural reading, Android plurals, ICU heuristics, length limits and reasoned ignores, CSV/TSV preview, reports | Full ICU parser, complete PO/XML editing, metadata and round trips |
-| 4 | JS/TS/JSX/TSX/PHP syntax trees, Vue heuristic, Git diff and commits, operation history, HTML/Markdown | Dynamic namespace analysis, Vue syntax tree, per-key history |
-| 5 | Explicit local saving of terms and reviewed memory, terminology checks, single OpenAI or Ollama suggestion with review | Fuzzy ranking, bulk jobs, budgets, cancellation and retries |
-| 6 | Apple formats, ARB, RESX, XLIFF, properties, JSON comments and trailing commas | Full JSON5, complex variants and lossless format writes |
-| 7 | Rust scan and references, Node validation, diff, report and CSV, import dry run, settings export, manual CI | Unified native validation, CLI apply, advanced project rules |
-| 8 | Synthetic benchmark, packaging profile, manual updater with compile-time channel and public key | Platform QA, signing credentials, distribution channel, recovery rehearsal, website and release |
+| 0 | SQLite migration, six-language navigation and common controls, manual CI | Remaining explanatory text, errors and accessibility labels. Native launch and platform checks |
+| 1 | Mapping, locale canonicalization, folder discovery, progress, cancellation, polling and manual refresh with cached entries, windowed rows | Automatic reconciliation of moved files and full custom locale coverage |
+| 2 | Nested JSON insertion, named target rename/delete, restricted literal PHP and YAML, reviewed batch, baseline checks, journal, backup, manual restore | Complex expressions and unsupported syntax stay restricted. Race, crash and rollback validation |
+| 3 | ICU argument and nested choice parsing, terminology, length and punctuation rules, CSV/TSV import, PO and XML text patches | Complete ICU dialect coverage, inline XML and complex PO metadata, byte-level round trips |
+| 4 | JS/TS/JSX/TSX/PHP syntax trees, Vue HTML and embedded script parsing, single namespace hints, Git changes, per-key journal comparison | Dynamic runtime mappings and ambiguous multi-namespace references |
+| 5 | Reviewed memory, fuzzy ranking, glossary, single and batch suggestions, request and character limits, cancellation, manual retry | Provider-specific monetary estimates and billing limits |
+| 6 | Native JSON5 input, JSON comments, Apple and Android variants, ARB, RESX, XLIFF, properties and simple string edits | Complex variants and lossless editing for every format. JSON5 and Apple catalogs remain read-only |
+| 7 | Native scan, references, JSON validate and reviewed copy apply. Node reports, CSV, import preview, configurable rules and export | Native and UI rule parity, extended format CLI support |
+| 8 | Synthetic benchmark, manual workflow, package and updater configuration, local website draft | Platform QA, signing and update channel setup, recovery rehearsal and separately authorized publication |
 
-Run checks only in the verification phase. Publication is a separate decision.
+No automated checks are triggered by pushes in the verification workflow. Run the accumulated checks during the user-requested verification phase.

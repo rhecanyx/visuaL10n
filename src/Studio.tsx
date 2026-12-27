@@ -1,3 +1,5 @@
+import {tr} from './locales'
+import {structural} from './structure'
 import {Suggestions} from './Suggestions'
 import {ImportSheet} from './Exchange'
 import {literalFormat} from './formats'
@@ -6,7 +8,7 @@ import { listen } from '@tauri-apps/api/event'
 import { useEffect, useMemo, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { catalog, csv, quality, type Catalog, type Snapshot } from './catalog'
-import { ModuleView, type ModuleName } from './ModuleView'
+import type { ModuleName } from './ModuleView'
 import { preview, type Draft as Change } from './patch'
 import './studio.css'
 
@@ -73,6 +75,13 @@ export function Studio(props:Props) {
         input.language=Intl.getCanonicalLocales(language)[0]
         input.group=group
       }
+      if(!files && project?.native && project.name===root){
+        const previous=new Map(project.inputs.map(f=>[f.path,f]))
+        snapshot.files=snapshot.files.map(f=>{
+          const old=previous.get(f.path)
+          return old && old.text===f.text && old.raw===f.raw && old.language===f.language && old.group===f.group ? old : f
+        })
+      }
       const data = catalog(snapshot)
       if (!data.files) throw Error(data.warnings.slice(0,5).join('\n') || 'No supported locale files found.')
       setProject({inputs:snapshot.files,name:files ? files[0].name : root,data,native:!files})
@@ -86,12 +95,12 @@ export function Studio(props:Props) {
   return <>
   {showProjects && <main className="content studio">
     <div className="section-kicker">VISUAL10N / LOCAL WORKSPACE</div>
-    <h1>Projects</h1>
+    <h1>{tr('Projects')}</h1>
     <details><summary>Override locale mapping before opening files</summary>
       <textarea aria-label="File mappings" value={overrides} onChange={e=>setOverrides(e.target.value)} placeholder="path | pt-BR | common"/>
     </details>
     <section className="ui-panel">
-      <h2>Open translations</h2>
+      <h2>{tr('Open translations')}</h2>
       <p>Choose locale files such as en.json and tr.json. Export before closing or save the desktop workspace explicitly.</p>
       <input type="file" multiple disabled={busy} accept=".xcstrings,.stringsdict,.php,.yaml,.yml,.strings,.jsonc,.json5,.pot,.json,.arb,.po,.xml,.properties,.resx,.xliff,.xlf" onChange={e=>{
         const files = Array.from(e.target.files ?? [])
@@ -100,17 +109,17 @@ export function Studio(props:Props) {
       }}/>
     </section>
     {desktop && <section className="ui-panel">
-      <h2>Project folder</h2>
+      <h2>{tr('Project folder')}</h2>
       <p>Scan locale files including YAML. Recent folder paths are stored on this device.</p>
       <button disabled={busy} onClick={async()=>{
         try {
           const path = await invoke<string|null>('choose_folder')
           if(path) {setRoot(path); setError('')}
         } catch(e){setError(String(e))}
-      }}>Choose folder</button>
+      }}>{tr('Choose folder')}</button>
       {root && <><p>{root}</p><label><input type="checkbox" disabled={busy} checked={sources} onChange={e=>setSources(e.target.checked)}/> Include source references in this folder</label>
-        <button onClick={()=>void (busy ? invoke('cancel') : open())}>{busy?'Cancel scan · '+progress+' paths':'Scan folder'}</button></>}
-      {!!recent.length && <details><summary>Recent folders</summary>{recent.map(x=><p key={x}>{x}</p>)}</details>}
+        <button onClick={()=>void (busy ? invoke('cancel') : open())}>{busy?'Cancel scan · '+progress+' paths':tr('Scan folder')}</button></>}
+      {!!recent.length && <details><summary>{tr('Recent folders')}</summary>{recent.map(x=><p key={x}>{x}</p>)}</details>}
     </section>}
     {desktop && <section className="ui-panel">
       <button disabled={dirty||busy} onClick={async()=>{
@@ -122,18 +131,25 @@ export function Studio(props:Props) {
             setUpdateStatus('Installation requested. Restart the application.')
           }
         }catch(e){setUpdateStatus(String(e))}
-      }}>Check for updates</button>
+      }}>{tr('Check for updates')}</button>
       <p>{updateStatus}</p>
     </section>}
     {error && <pre role="alert">{error}</pre>}
     {project && <button onClick={()=>go('Overview')}>Return to {project.name}</button>}
   </main>}
-  {project && <Workspace key={revision} {...props} project={project} gitAllowed={project.native && root===project.name} mark={()=>setDirty(true)}/>}
-  {!project && !showProjects && <ModuleView name={page as ModuleName}/>}
+  {project && <Workspace key={revision} {...props} project={project} gitAllowed={project.native && root===project.name} refresh={()=>void open()} mark={()=>setDirty(true)}/>}
+  {!project && !showProjects && <main className="content studio"><h1>{tr(page)}</h1><button onClick={()=>go('Projects')}>{tr('Open project')}</button></main>}
   </>
 }
 
-function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {project:Project,gitAllowed:boolean,mark:()=>void}) {
+function similarity(a:string,b:string){
+  const pairs=(s:string)=>new Set((s.toLocaleLowerCase().match(/.(?=.)/gu)??[]).map((_,i)=>s.slice(i,i+2).toLowerCase()))
+  if(a===b)return 1
+  const left=pairs(a),right=pairs(b)
+  return 2*[...left].filter(x=>right.has(x)).length/Math.max(1,left.size+right.size)
+}
+
+function Workspace({project,refresh,gitAllowed,page,go,mark,theme,light}:Props & {project:Project,refresh:()=>void,gitAllowed:boolean,mark:()=>void}) {
   const {data,name} = project
   const [source,setSource] = useState(data.locales.includes('en')?'en':data.locales[0])
   const [target,setTarget] = useState(data.locales.find(x=>x!==source) ?? '')
@@ -148,6 +164,7 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
   const [terms,setTerms] = useState<{source:string,target:string,term:string,value:string}[]>([])
   const [detail,setDetail]=useState<[string,string[]]>()
   const [ignored,setIgnored]=useState<Record<string,string>>({})
+  const [rules,setRules]=useState({preserveWhitespace:false,checkPunctuation:false,forbidden:''})
   const [maxLength,setMaxLength]=useState(0)
   const [reviewed,setReviewed]=useState<{source:string,target:string,term:string,value:string,group:string}[]>([])
   const [git,setGit] = useState<[string,[string,string][]]>()
@@ -167,18 +184,31 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
     const before = row.cells.get(target)?.value
     const value = drafts.get(row.id+target)?.value ?? before
     const conflict=terms.some(x=>x.source===source && x.target===target && original?.includes(x.term) && value && !value.includes(x.value))
-    return {...row, original,before,value,status:conflict?'Terminology':maxLength && value && [...value].length>maxLength?'Length limit':quality(original,value,target)}
-  }).filter(r=>r.status!=='Absent'),[data,source,target,drafts,terms,maxLength])
+    let status=quality(original,value,target)
+    if(value && original && ['Translated','Same as source'].includes(status)){
+      const space=(s:string)=>[s.match(/^\s*/)?.[0],s.match(/\s*$/)?.[0]].join('|')
+      if(conflict)status='Terminology'
+      else if(maxLength && [...value].length>maxLength)status='Length limit'
+      else if(rules.preserveWhitespace && space(original)!==space(value))status='Whitespace'
+      else if(rules.checkPunctuation && original.match(/[.!?…]$/)?.[0]!==value.match(/[.!?…]$/)?.[0])status='Punctuation'
+      else if(rules.forbidden.split(',').some(term=>term.trim() && value.includes(term.trim())))status='Forbidden term'
+    }
+    return {...row, original,before,value,status}
+  }).filter(r=>r.status!=='Absent'),[data,source,target,drafts,terms,maxLength,rules])
   const sourceRows = rows.filter(r=>r.original!==undefined)
   const ruleKey=(r:typeof rows[number])=>JSON.stringify([r.id,source,target,r.status,r.value])
   const issues = rows.filter(r=>r.status!=='Translated' && !ignored[ruleKey(r)])
-  const filled = sourceRows.length - rows.filter(r=>['Missing','Empty','Placeholder mismatch'].includes(r.status)).length
+  const filled = sourceRows.filter(r=>['Translated','Same as source'].includes(r.status)).length
   const memory = rows.filter(r=>r.status==='Translated')
   const filtered = (page==='Issues'?issues:page==='Memory'?memory:rows).filter(r=>
     (page==='Memory' || !filter || r.status===filter) && (!group || r.group===group) &&
     [r.key,r.original,r.value].some(x=>x?.toLowerCase().includes(query.toLowerCase())))
   const changes = [...drafts.values()]
-  const known = new Set(sourceRows.map(r=>r.key))
+  const identities=(r:typeof rows[number])=>{
+    const ns=r.group.split('/').pop()?.split('.')[0]
+    return [r.key,ns+':'+r.key]
+  }
+  const known = new Set(sourceRows.flatMap(identities))
   const used = new Set(data.references.map(r=>r.key))
   const [refFilter,setRefFilter] = useState('')
   const [refLimit,setRefLimit] = useState(100)
@@ -192,7 +222,7 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
   }
   async function persist(){
     try {
-      await invoke('resources',{payload:JSON.stringify({terms,reviewed,changes,ignored,maxLength})})
+      await invoke('resources',{payload:JSON.stringify({terms,reviewed,changes,ignored,maxLength,rules})})
       setError('Saved terms, memory, rules and drafts on this device.')
     } catch(e){setError(String(e))}
   }
@@ -209,12 +239,28 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
       }
       setHistory(restored);setCursor(restored.length)
       setTerms(saved.terms);setReviewed(saved.reviewed??[]);setIgnored(saved.ignored??{})
-      setMaxLength(saved.maxLength??0);setError('Loaded saved workspace');mark()
+      setMaxLength(saved.maxLength??0);if(saved.rules)setRules(saved.rules);setError('Loaded saved workspace');mark()
     } catch(e){setError(String(e))}
   }
   const [copy,setCopy] = useState<{file:string,text:string,diff:string}>()
   function destination(e:Change){return data.mapping.get(JSON.stringify([e.group,e.locale]))}
   const [batch,setBatch]=useState<{file:string,text:string,original:string,diff:string}[]>([])
+  function restructure(id:string,action:'rename'|'delete'){
+    const row=data.rows.find(r=>r.id===id)!
+    const path=row.cells.get(target)?.file
+    const file=project.inputs.find(x=>x.path===path)
+    if(!file || !file.path.endsWith('.json'))return
+    const key=action==='rename'?prompt('New member name'):confirm('Preview removal of '+row.key+' in '+file.path+'?')?'':null
+    if(key===null)return
+    try{
+      const p=structural(file.text,row.key,action,key)
+      const text=file.text.slice(0,p.start)+p.next+file.text.slice(p.end)
+      const parsed=catalog({files:[{...file,text}],references:[],sources:0,warnings:[]})
+      if(parsed.warnings.length)throw Error(parsed.warnings.join(' · '))
+      const change={file:file.path,original:file.text,text,diff:row.key+' · '+action+'\n− '+p.old+'\n+ '+p.next}
+      setBatch([change]);setCopy(change);go('History')
+    }catch(e){alert(String(e))}
+  }
   function prepare(file:string) {
     setCopy(undefined)
     setError('')
@@ -227,36 +273,36 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
           throw Error('Review source language, empty values and placeholders first.')
       }
       const result=preview(input,edits)
-      const item={file,original:input.text,text:result.text,diff:result.patches.map(p=>'− '+p.old+'\n+ '+p.next).join('\n')}
+      const item={file,original:input.raw??input.text,text:result.text,diff:result.patches.map(p=>'− '+p.old+'\n+ '+p.next).join('\n')}
       setCopy(item)
-      if(file.endsWith('.json'))setBatch(items=>[...items.filter(x=>x.file!==file),item])
+      if(/\.(json|php|yaml|yml|po|xml|arb|resx|xlf|xliff|properties|strings)$/.test(file))setBatch(items=>[...items.filter(x=>x.file!==file),item])
     } catch(e) {setError(String(e))}
   }
-  useEffect(()=>{setCopy(undefined);setBatch([]);setError('')},[cursor,history,source,page])
+  useEffect(()=>{setCopy(undefined);setBatch([]);setError('')},[cursor,history,source,target])
   const report = {name:name.split(/[\\/]/).pop(),source,target,files:data.files,sourceKeys:sourceRows.length,
     filled:target?filled:null, warnings:data.warnings, draftCount:drafts.size,
     issues:issues.map(({group,key,status})=>({group,key,status}))}
   if(page==='Projects') return null
   return <main className="content studio">
     <div className="section-kicker">{name}</div>
-    <h1>{page}</h1>
+    <h1>{tr(page)}</h1>
     <div className="ui-toolbar">
-      <label>Source <select value={source} onChange={e=>{
+      <label>{tr('Source')} <select value={source} onChange={e=>{
         const next=e.target.value
         if(next===target) setTarget(source)
         setSource(next); setEditing('')
       }}>{data.locales.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>Target <select value={target} onChange={e=>{setTarget(e.target.value);setEditing('')}}>
+      <label>{tr('Target')} <select value={target} onChange={e=>{setTarget(e.target.value);setEditing('')}}>
         {!target && <option value="">None</option>}
         {data.locales.filter(x=>x!==source).map(x=><option key={x}>{x}</option>)}
       </select></label>
-      <button onClick={()=>go('History')}>Review drafts ({changes.length})</button>
-      <button onClick={()=>go('Projects')}>Open project</button>
+      <button onClick={()=>go('History')}>{tr('Review drafts')} ({changes.length})</button>
+      <button onClick={()=>go('Projects')}>{tr('Open project')}</button>
     </div>
-    {gitAllowed && <Native copies={batch} locked={locked} lock={()=>lock(true)} history={page==='History'}/>}
+    {gitAllowed && <Native refresh={refresh} copies={batch} locked={locked} lock={()=>lock(true)} history={page==='History'}/>}
     {gitAllowed && ['Glossary','History','Memory','Settings'].includes(page) && <>
-      <button onClick={()=>void persist()}>Save workspace locally</button>
-      <button onClick={()=>void recover()}>Load workspace</button>
+      <button onClick={()=>void persist()}>{tr('Save workspace locally')}</button>
+      <button onClick={()=>void recover()}>{tr('Load workspace')}</button>
       {page!=='History' && <p role="status">{error}</p>}
     </>}
     {!target && <p>Open two locales together to compare translations.</p>}
@@ -274,18 +320,18 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
       </section></>}
     {['Translations','Compare','Issues','Memory'].includes(page) && <>
       <div className="ui-toolbar">
-        <input className="ui-search" placeholder="Search keys and translations" value={query} onChange={e=>setQuery(e.target.value)}/>
+        <input className="ui-search" placeholder={tr('Search keys and translations')} value={query} onChange={e=>setQuery(e.target.value)}/>
         <select aria-label="File group" value={group} onChange={e=>setGroup(e.target.value)}>
-          <option value="">All groups</option>{groups.map(x=><option key={x}>{x}</option>)}
+          <option value="">{tr('All groups')}</option>{groups.map(x=><option key={x}>{x}</option>)}
         </select>
         {page!=='Memory' && <select aria-label="Status" value={filter} onChange={e=>setFilter(e.target.value)}>
-          <option value="">All statuses</option>{[...new Set(rows.map(r=>r.status))].map(x=><option key={x}>{x}</option>)}
+          <option value="">{tr('All statuses')}</option>{[...new Set(rows.map(r=>r.status))].map(x=><option key={x}>{x}</option>)}
         </select>}
       </div>
       {page==='Memory' && <>
         <p>Review matching translations below. Save or reload reviewed entries from Glossary.</p>
         {reviewed.map((r,i)=><p key={i}>{r.group} · {r.term} → {r.value}
-          <button onClick={()=>setReviewed(reviewed.filter((_,j)=>j!==i))}>Remove</button></p>)}
+          <button onClick={()=>setReviewed(reviewed.filter((_,j)=>j!==i))}>{tr('Remove')}</button></p>)}
         <button onClick={()=>download('memory.json',JSON.stringify(reviewed,null,2))}>Export reviewed memory</button>
       </>}
       {page==='Translations' && !changes.length && <ImportSheet key={source+':'+target} source={source} target={target} data={data} apply={items=>{
@@ -293,7 +339,7 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
       }}/>}
       <div className="ui-table-wrap grid-window" key={[page,source,target,query,filter,group].join('|')} onScroll={e=>{
         if(!editing) setStart(Math.max(0,Math.floor(e.currentTarget.scrollTop/84)-8))
-      }}><table className="ui-table"><thead><tr><th>Key</th><th>{source}</th><th>{target}</th><th>Review</th></tr></thead>
+      }}><table className="ui-table"><thead><tr><th>{tr('Key')}</th><th>{source}</th><th>{target}</th><th>{tr('Review')}</th></tr></thead>
         <tbody>
           {start>0 && <tr aria-hidden="true" style={{height:start*84}}/>}
           {filtered.slice(start,start+40).map(r=>
@@ -305,52 +351,56 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
                 save({id:r.id,group:r.group,key:r.key,before:r.before,value,locale:target})
               }}>
                 <textarea name="value" defaultValue={r.value} aria-label={r.key}/>
-                <button>Save draft</button><button type="button" onClick={()=>setEditing('')}>Cancel</button>
-                {reviewed.filter(x=>x.source===source && x.target===target && x.term===r.original).map((x,i)=><p key={i}>Reviewed · {x.group} · {x.value}</p>)}
+                {r.cells.get(target)?.file.endsWith('.json') && !changes.length && <>
+                  <button type="button" onClick={()=>restructure(r.id,'rename')}>{tr('Rename target key')}</button>
+                  <button type="button" onClick={()=>restructure(r.id,'delete')}>{tr('Delete target key')}</button>
+                </>}
+                <button>{tr('Save draft')}</button><button type="button" onClick={()=>setEditing('')}>{tr('Cancel')}</button>
+                {reviewed.filter(x=>x.source===source && x.target===target).map(x=>({...x,score:similarity(x.term,r.original??"")})).filter(x=>x.score>=0.5).sort((a,b)=>b.score-a.score).slice(0,5).map((x,i)=><p key={i}>Reviewed · {Math.round(x.score*100)}% · {x.group} · {x.value}</p>)}
                 {memory.filter(m=>m.id!==r.id && m.original===r.original).slice(0,3).map(m=><p key={m.id}>Match · {m.value}</p>)}
               </form> : <div>{r.value??'—'}</div>}</td>
             <td>{page==='Issues' && <button onClick={()=>{
               const reason=prompt('Why should this finding be ignored?')?.trim()
               if(reason){setIgnored({...ignored,[ruleKey(r)]:reason});mark()}
-            }}>Ignore</button>}{page==='Memory' && <button onClick={()=>{
+            }}>{tr('Ignore')}</button>}{page==='Memory' && <button onClick={()=>{
               setReviewed([...reviewed,{source,target,group:r.group,term:r.original!,value:r.value!}]);mark()
-            }}>Mark reviewed</button>}{target?r.status:'—'}{target && r.original!==undefined && <button onClick={()=>{setEditing(r.id);go('Translations')}}>Edit</button>}</td></tr>)}{filtered.length>start+40 && <tr aria-hidden="true" style={{height:(filtered.length-start-40)*84}}/>}
+            }}>{tr('Mark reviewed')}</button>}{target?r.status:'—'}{target && r.original!==undefined && <button onClick={()=>{setEditing(r.id);go('Translations')}}>{tr('Edit')}</button>}</td></tr>)}{filtered.length>start+40 && <tr aria-hidden="true" style={{height:(filtered.length-start-40)*84}}/>}
         </tbody>
       </table></div>
       <small>{filtered.length} results</small>
     </>}
     {page==='History' && <>
       <p>Save locally on desktop or export before closing.</p>
-      <button disabled={!cursor} onClick={()=>setCursor(cursor-1)}>Undo</button>
-      <button disabled={cursor===history.length} onClick={()=>setCursor(cursor+1)}>Redo</button>
-      <button disabled={!changes.length} onClick={()=>download('drafts.json',JSON.stringify(changes,null,2))}>Export changes</button>
+      <button disabled={!cursor} onClick={()=>setCursor(cursor-1)}>{tr('Undo')}</button>
+      <button disabled={cursor===history.length} onClick={()=>setCursor(cursor+1)}>{tr('Redo')}</button>
+      <button disabled={!changes.length} onClick={()=>download('drafts.json',JSON.stringify(changes,null,2))}>{tr('Export changes')}</button>
       <section className="ui-panel">
-        <h2>Preview changes</h2>
-        {gitAllowed && <p>Preview adds a JSON file to the review list above. Select files to remove them.</p>}
+        <h2>{tr('Preview changes')}</h2>
+        {gitAllowed && <p>Preview adds a file to the review list above. Select files to remove them.</p>}
         {gitAllowed && batch.map(x=><button key={x.file} onClick={()=>setBatch(batch.filter(b=>b.file!==x.file))}>Remove {x.file}</button>)}
-        <p>JSON supports existing strings and simple new root keys. Other editable formats export separate copies.</p>
+        <p>JSON supports existing strings and nested object keys. Other editable formats export separate copies.</p>
         {[...new Set(changes.map(e=>destination(e)))].map(file=>
-          file && (file.endsWith('.json') || literalFormat.test(file)) && <button key={file} onClick={()=>prepare(file)}>Preview {file}</button>)}
+          file && (/\.(json|arb|po|xml|resx|xlf|xliff)$/.test(file) || literalFormat.test(file)) && <button key={file} onClick={()=>prepare(file)}>Preview {file}</button>)}
         {error && <p role="alert">{error}</p>}
-        {copy && <><pre>{copy.diff}</pre><button onClick={()=>download('edited-'+copy.file.split('/').pop(),copy.text)}>Download reviewed copy</button></>}
+        {copy && <><pre>{copy.diff}</pre><button onClick={()=>download('edited-'+copy.file.split('/').pop(),copy.text)}>{tr('Download reviewed copy')}</button></>}
       </section>
       {changes.map(x=><section className="ui-panel" key={x.id+x.locale}><strong>{x.group} · {x.locale} · {x.key}</strong>
         <pre>− {x.before??'∅'}{'\n'}+ {x.value}</pre></section>)}
     </>}
     {page==='Reports' && <>
-      <button onClick={()=>download('workspace.json',JSON.stringify({source,target,mappings:project.inputs.filter(f=>f.language).map(({path,language,group})=>({path,language,group}))},null,2))}>Export settings</button>
+      <button onClick={()=>download('workspace.json',JSON.stringify({source,target,rules,maxLength,mappings:project.inputs.filter(f=>f.language).map(({path,language,group})=>({path,language,group}))},null,2))}>{tr('Export settings')}</button>
       <button onClick={()=>download('report.md','# Translation review\n\n'+report.issues.map(x=>'- '+[x.group,x.key,x.status].join(' · ').replace(/[<>]/g,'')).join('\n'))}>Markdown</button>
       <button onClick={()=>download('report.html','<!doctype html><meta charset="utf-8"><title>Translation review</title><pre>'+JSON.stringify(report,null,2).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre>')}>HTML</button>
       <pre>{JSON.stringify({...report,issues:report.issues.length},null,2)}</pre>
-      <button onClick={()=>download('report.json',JSON.stringify(report,null,2))}>JSON report</button>
-      <button onClick={()=>download('matrix.csv',csv([['Group','Key',source,target,'Status'],...rows.map(r=>[r.group,r.key,r.original??'',r.value??'',r.status])]))}>Matrix CSV</button>
+      <button onClick={()=>download('report.json',JSON.stringify(report,null,2))}>{tr('JSON report')}</button>
+      <button onClick={()=>download('matrix.csv',csv([['Group','Key',source,target,'Status'],...rows.map(r=>[r.group,r.key,r.original??'',r.value??'',r.status])]))}>{tr('Matrix CSV')}</button>
     </>}
     {page==='Source Scan' && (data.sources ? <>
       <p>{data.sources} files · Heuristic matches may include comments and dynamic usage may be missed.</p>
-      <input className="ui-search" placeholder="Filter references" value={refFilter} onChange={e=>setRefFilter(e.target.value)}/>
-      <details><summary>Unused candidates</summary>{sourceRows.filter(r=>!used.has(r.key)).map(r=><p key={r.id}>{r.group} · {r.key}</p>)}</details>
+      <input className="ui-search" placeholder={tr('Filter references')} value={refFilter} onChange={e=>setRefFilter(e.target.value)}/>
+      <details><summary>{tr('Unused candidates')}</summary>{sourceRows.filter(r=>!identities(r).some(k=>used.has(k))).map(r=><p key={r.id}>{r.group} · {r.key}</p>)}</details>
       {refs.slice(0,refLimit).map((r,i)=><p key={i}>{r.path}:{r.line} · {r.key} · {known.has(r.key)?'Found':'Missing candidate'}</p>)}
-      {refs.length>refLimit && <button onClick={()=>setRefLimit(refLimit+100)}>Show more</button>}
+      {refs.length>refLimit && <button onClick={()=>setRefLimit(refLimit+100)}>{tr('Show more')}</button>}
     </>:<p>No source files scanned. Enable source references when opening a desktop folder.</p>)}
     {page==='Glossary' && <>
       <form onSubmit={e=>{
@@ -359,31 +409,34 @@ function Workspace({project,gitAllowed,page,go,mark,theme,light}:Props & {projec
         setTerms([...terms,{source,target,term:String(fields.get('term')),value:String(fields.get('value'))}])
         mark();e.currentTarget.reset()
       }}>
-        <input required name="term" placeholder="Term"/><input required name="value" placeholder="Preferred translation"/>
-        <button disabled={!target}>Add to session</button>
+        <input required name="term" placeholder={tr('Term')}/><input required name="value" placeholder={tr('Preferred translation')}/>
+        <button disabled={!target}>{tr('Add to session')}</button>
       </form>
-      <button disabled={!terms.length} onClick={()=>download('terms.json',JSON.stringify(terms,null,2))}>Export terms</button>
+      <button disabled={!terms.length} onClick={()=>download('terms.json',JSON.stringify(terms,null,2))}>{tr('Export terms')}</button>
       {terms.map((t,i)=><p key={i}>{t.source} → {t.target} · {t.term} → {t.value}
-        <button onClick={()=>setTerms(terms.filter((_,j)=>i!==j))}>Remove</button></p>)}
+        <button onClick={()=>setTerms(terms.filter((_,j)=>i!==j))}>{tr('Remove')}</button></p>)}
     </>}
     {page==='Git' && <>
       {gitAllowed?<button onClick={async()=>{
         setError('');setGit(undefined)
         try { setGit(await invoke<[string,[string,string][]]>('git_status')) }
         catch(e){setError(String(e))}
-      }}>Read repository status</button>:<p>Scan a repository root in the desktop app first.</p>}
+      }}>{tr('Read repository status')}</button>:<p>Scan a repository root in the desktop app first.</p>}
       {error && <p role="alert">{error}</p>}
-      {gitAllowed && <button onClick={()=>void invoke<[string,string[]]>('git_detail').then(setDetail).catch(e=>setError(String(e)))}>Review diff and commits</button>}
+      {gitAllowed && <button onClick={()=>void invoke<[string,string[]]>('git_detail').then(setDetail).catch(e=>setError(String(e)))}>{tr('Review diff and commits')}</button>}
       {detail && <><pre>{detail[0]}</pre>{detail[1].map(x=><p key={x}>{x}</p>)}</>}
       {git && <><h2>{git[0]} · {git[1].length} changes</h2>{git[1].map(([file,status])=><p key={file}>{file} · {status}</p>)}</>}
     </>}
-    {page==='Settings' && <section className="ui-panel"><h2>Quality rules</h2>
+    {page==='Settings' && <section className="ui-panel"><h2>{tr('Quality rules')}</h2>
+      <p><label><input type="checkbox" checked={rules.preserveWhitespace} onChange={e=>{setRules({...rules,preserveWhitespace:e.target.checked});mark()}}/> Preserve surrounding whitespace</label></p>
+      <p><label><input type="checkbox" checked={rules.checkPunctuation} onChange={e=>{setRules({...rules,checkPunctuation:e.target.checked});mark()}}/> Match final punctuation</label></p>
+      <p><label>Forbidden terms <input placeholder="Comma-separated" value={rules.forbidden} onChange={e=>{setRules({...rules,forbidden:e.target.value});mark()}}/></label></p>
       <label>Maximum target characters (0 disables) <input type="number" min="0" value={maxLength} onChange={e=>{setMaxLength(Math.max(0,Number(e.target.value)));mark()}}/></label>
       {Object.entries(ignored).map(([key,reason])=><p key={key}>{JSON.parse(JSON.parse(key)[0])[1]} · {reason} <button onClick={()=>{
         const next={...ignored};delete next[key];setIgnored(next);mark()
-      }}>Recheck</button></p>)}
-      <h2>Appearance</h2><button onClick={theme}>{light?'Dark':'Light'} theme</button>
+      }}>{tr('Recheck')}</button></p>)}
+      <h2>{tr('Appearance')}</h2><button onClick={theme}>{light?'Dark':'Light'} theme</button>
       <p>Local saving is optional on desktop. External translation requests require confirmation.</p></section>}
-    {page==='AI Translate' && (desktop ? <Suggestions key={source+':'+target} source={source} target={target} rows={sourceRows} save={save}/> : <p>Open the desktop app to configure a provider.</p>)}
+    {page==='AI Translate' && (desktop ? <Suggestions key={source+':'+target} source={source} target={target} rows={sourceRows.filter(r=>!drafts.has(r.id+target))} save={save}/> : <p>Open the desktop app to configure a provider.</p>)}
   </main>
 }

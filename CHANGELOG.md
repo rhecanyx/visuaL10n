@@ -4,6 +4,10 @@
 
 ### Awaiting consolidated verification
 
+- Expanded localized controls, watched folder discovery, cached refresh, structural JSON edits and restricted writes for additional profiles.
+- Nested ICU checks, Vue source parsing, namespace hints, per-key journal diffs and project quality rules.
+- Fuzzy memory matches, cancellable batch suggestions, native JSON validation and reviewed-copy apply, desktop JSON5 input and local site draft.
+
 - Versioned SQLite storage, navigation translations, mapping, progress, optional file polling and windowed rendering.
 - Reviewed JSON batches, local recovery journal, draft persistence, limited format copy exports and new readers.
 - CSV and TSV previews, quality rules, syntax tree references, Git patches, reports and CLI modes.

@@ -1,10 +1,25 @@
+import {tr} from './locales'
+import {catalog} from './catalog'
 import { useEffect,useState } from 'react'
 import {invoke} from '@tauri-apps/api/core'
 
 type Op=[number,string,string,number]
-export function Native({copies,history,locked,lock}:{
-  copies:{file:string,text:string,original:string,diff:string}[],history:boolean,locked:boolean,lock:()=>void
+export function Native({refresh,copies,history,locked,lock}:{
+  refresh:()=>void,copies:{file:string,text:string,original:string,diff:string}[],history:boolean,locked:boolean,lock:()=>void
 }) {
+  const [details,setDetails]=useState('')
+  async function inspect(id:number,path:string){
+    try{
+      const [a,b]=await invoke<[string,string]>('operation_text',{id})
+      function parse(text:string){
+        const c=catalog({files:[{path,text,language:'und',group:path}],warnings:[],sources:0,references:[]})
+        if(c.warnings.length)throw Error(c.warnings.join('\n'))
+        return new Map(c.rows.map(r=>[r.key,r.cells.get('und')?.value]))
+      }
+      const before=parse(a),after=parse(b)
+      setDetails([path,...[...new Set([...before.keys(),...after.keys()])].filter(k=>before.get(k)!==after.get(k)).map(k=>k+'\n− '+(before.get(k)??'∅')+'\n+ '+(after.get(k)??'∅'))].join('\n'))
+    }catch(e){setError(String(e))}
+  }
   const [ops,setOps]=useState<Op[]>([])
   const [warning,setWarning]=useState('')
   const [error,setError]=useState('')
@@ -28,7 +43,7 @@ export function Native({copies,history,locked,lock}:{
   },[history,locked])
   async function commit(id?:number){
     if(!window.confirm(id ? 'Restore the previous file from local history?' :
-      'Replace '+copies.length+' reviewed JSON files and keep local backups in SQLite?')) return
+      'Replace '+copies.length+' reviewed files and keep local backups in SQLite?')) return
     setBusy(true)
     try {
       if(id) await invoke('restore',{id})
@@ -39,15 +54,16 @@ export function Native({copies,history,locked,lock}:{
   }
   return <>
     <label><input type="checkbox" checked={watch} onChange={e=>setWatch(e.target.checked)}/> Watch loaded files</label>
-    {warning && <p role="alert">{warning}</p>}
+    {warning && <p role="alert">{warning}<button onClick={refresh}>{tr('Refresh snapshot')}</button></p>}
     {error && <p role="alert">{error}</p>}
     {locked && <p role="alert">Disk changed. Export remaining drafts and reopen the folder to refresh the snapshot.</p>}
     {history && <section className="ui-panel">
-      <h2>Disk history</h2>
+      <h2>{tr('Disk history')}</h2>
       {copies.map(c=><div key={c.file}><strong>{c.file}</strong><pre>{c.diff}</pre></div>)}
-      {copies.length>0 && <button disabled={busy||locked||!!warning} onClick={()=>void commit()}>Apply {copies.length} reviewed files</button>}
+      {copies.length>0 && <button disabled={busy||locked} onClick={()=>void commit()}>Apply {copies.length} reviewed files</button>}
+      {details && <pre>{details}</pre>}
       {ops.map(([id,file,status,time])=><p key={id}>{new Date(time*1000).toLocaleString()} · {file} · {status}
-        {status!=='restored' && <button disabled={busy||locked} onClick={()=>void commit(id)}>Restore backup</button>}</p>)}
+        <button onClick={()=>void inspect(id,file)}>{tr('Key history')}</button>{status!=='restored' && <button disabled={busy||locked} onClick={()=>void commit(id)}>{tr('Restore backup')}</button>}</p>)}
     </section>}
   </>
 }

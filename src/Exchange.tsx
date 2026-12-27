@@ -1,3 +1,4 @@
+import {tr} from './locales'
 import {useState} from 'react'
 import {parseSheet} from './formats'
 import {quality,type Catalog} from './catalog'
@@ -34,7 +35,7 @@ export function ImportSheet({source,target,data,apply}:{source:string,target:str
       if(!changes.length)setError('No changes')
     }catch(e){setError(String(e))}
   }
-  return <details><summary>Import CSV / TSV</summary>
+  return <details><summary>{tr('Import CSV / TSV')}</summary>
     <input type="file" accept=".csv,.tsv" onChange={e=>{const file=e.target.files?.[0];if(file)void load(file)}}/>
     <p>{error}</p>
     {pending.length>0 && <><pre>{pending.map(c=>c.group+' · '+c.key+' · '+(c.before??'∅')+' → '+c.value).join('\n')}</pre>
