@@ -1,3 +1,4 @@
+import {approve} from './dialog'
 import {tr,message} from './locales'
 import {catalog} from './catalog'
 import { useEffect,useRef,useState } from 'react'
@@ -45,7 +46,7 @@ export function Native({autoRefresh,clean,refresh,copies,history,locked,lock}:{
     if(history) invoke<Op[]>('operations').then(setOps).catch(e=>setError(tr(String(e))))
   },[history,locked])
   async function commit(id?:number){
-    if(!window.confirm(id ? tr('Restore the previous file from local history?') :
+    if(!await approve(id ? tr('Restore the previous file from local history?') :
       message('Replace {0} reviewed files and keep local backups in SQLite?',copies.length))) return
     setBusy(true)
     try {

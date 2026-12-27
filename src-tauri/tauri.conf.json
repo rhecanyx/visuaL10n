@@ -5,5 +5,6 @@
   "identifier": "com.rhecanyx.visual10n",
   "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:1420", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
   "app": { "windows": [{ "title": "VisuaL10n", "width": 1100, "height": 720 }], "security": { "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost http://localhost:1420" } },
+  "plugins": { "updater": { "pubkey": "" } },
   "bundle": { "active": false }
 }

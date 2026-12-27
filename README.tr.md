@@ -1,6 +1,6 @@
 # VisuaL10n
 
-Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. Ön yüz derlendi. 21 Node testi ve ayrı derlenen 9 Rust testi geçti. Masaüstü uygulamasının tamamı henüz derlenemedi.
+Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. macOS arm64 üzerinde ön yüz ve masaüstü geliştirme sürümü derlendi. 21 Node ve 12 Rust testi geçti. Sunucusuz geliştirme sürümü için npm run desktop:standalone kullanılır. Bu komut imzalı yükleyici oluşturmaz.
 
 ## Kurulum ve kullanım
 

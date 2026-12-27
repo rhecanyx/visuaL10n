@@ -2,7 +2,7 @@
 
 [ Türkçe ](README.tr.md) · [Format profiles](docs/formats.md) · [CLI and CI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
 
-Local desktop localization studio by Rhecanyx. The frontend builds on macOS arm64. The first verification run passed 21 Node tests and 9 isolated Rust tests. Full desktop compilation remains blocked. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
+Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 21 Node and 12 Rust tests passed. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
 ## Workspace
 
@@ -31,7 +31,9 @@ The desktop database migration to schema 2 records encoding in new journal entri
 
 ## Development and later verification
 
-Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). The complete Rust dependency graph is still unresolved. Run `npm test` for the Node suite and open `/tests/browser-formats.html` on the Vite dev server for XML checks.
+If native folder watching fails, use `npm run dev:poll` or `npm run desktop:poll`. Vite checks frontend files every 500 ms and skips src-tauri. The desktop command runs Cargo directly. Restart it after Rust changes. Polling can use more CPU. Use npm run desktop:standalone to embed the production frontend in a debug executable under src-tauri/target/debug. This skips the Tauri CLI watcher and needs no Vite server at runtime. It does not sign or package an installer. In debug mode VISUAL10N_TEST_DATA_DIR can point to an existing absolute directory for a separate SQLite database.
+
+Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). The desktop dependency graph is pinned in src-tauri/Cargo.lock. Run cargo test --locked --manifest-path src-tauri/Cargo.toml for the native suite. Run `npm test` for the Node suite and open `/tests/browser-formats.html` on the Vite dev server for XML checks.
 
 - Install with `npm ci`. Use `npm run dev` for browser mode or `npm run desktop:dev` for native features.
 - Run `npm run typecheck` and `npm run build` in the verification phase. The GitHub workflow is manual.

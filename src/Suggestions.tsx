@@ -1,3 +1,4 @@
+import {approve} from './dialog'
 import type {JobCounter} from './report'
 import {estimate,amount} from './pricing'
 import {useRef} from 'react'
@@ -59,7 +60,7 @@ export function Suggestions({count,source,target,rows,save}:{count:JobCounter,so
       <pre>{text}</pre>
       <button disabled={!model||!text||!target||(!local&&reserved+cost>rates.limit)} onClick={async()=>{
         if(!text)return
-        if(!confirm(formatMessage('Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.',1,text.length,source,target,(local?'Ollama':'OpenAI')+' / '+model)))return
+        if(!await approve(formatMessage('Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.',1,text.length,source,target,(local?'Ollama':'OpenAI')+' / '+model)))return
         if(!local&&!reserve(cost)){setMessage(tr('Budget exceeded'));return}
         setBusy(true);setResult('');setMessage('')
         count('requested')
@@ -71,8 +72,8 @@ export function Suggestions({count,source,target,rows,save}:{count:JobCounter,so
       {row && result && <>
         <textarea aria-label={tr('Review suggestion')} value={result} onChange={e=>setResult(e.target.value)}/>
         <p>{check}</p>
-        <button disabled={!['Translated','Same as source'].includes(check)} onClick={()=>{
-          if(!confirm(tr('Use this suggestion as the current draft?')))return
+        <button disabled={!['Translated','Same as source'].includes(check)} onClick={async()=>{
+          if(!await approve(tr('Use this suggestion as the current draft?')))return
           count('accepted')
           save({id,locale:target,key:row.key,group:row.group,value:result,before:row.cells.get(target)?.value})
           setResult('')

@@ -29,3 +29,11 @@
 .grid-window td:last-child { font-size:11px; line-height:1.2 }
 .grid-window td:last-child button { display:block; padding:4px 7px }
 .topbar select { background:var(--panel); color:var(--text); border:1px solid var(--border); padding:5px }
+
+.review-dialog{width:min(420px,85vw);padding:24px;border:1px solid #64748b;border-radius:14px;background:#121c2a;color:#f8fafc;box-shadow:0 16px 60px #0006}
+.review-dialog::backdrop{background:#020617aa}
+.review-dialog form{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px}
+.review-dialog p,.review-dialog input{margin:0 0 8px;width:100%;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+.review-dialog button,.review-dialog input{font:inherit;padding:9px 14px;border:1px solid #64748b;border-radius:8px;color:inherit;background:transparent}
+.review-dialog button[type=submit]{background:#a3e635;color:#111827}
+.review-dialog :focus-visible{outline:2px solid #e2e8f0;outline-offset:3px}

@@ -1,3 +1,4 @@
+import {approve,requestText} from './dialog'
 import {markdown,summarize,type JobEvent,type ReviewRow} from './report'
 import {bytes,readInput,type Encoding} from './encoding'
 import {evaluate} from './rules'
@@ -69,11 +70,11 @@ export function Studio(props:Props) {
   },[dirty])
   const latest=useRef({dirty,busy,root,revision})
   latest.current={dirty,busy,root,revision}
-  function replace() {
-    return !dirty || window.confirm(tr('Discard session drafts and terminology? Export them first if needed.'))
+  async function replace() {
+    return !dirty || await approve(tr('Discard session drafts and terminology? Export them first if needed.'))
   }
   async function open(files?:File[],background=false) {
-    if (latest.current.busy || (background?latest.current.dirty:!replace())) return
+    if (latest.current.busy || (background?latest.current.dirty:!await replace())) return
     setProgress(0)
     setBusy(true)
     setError('')
@@ -166,7 +167,7 @@ export function Studio(props:Props) {
         try {
           const version=await invoke<string>('update',{approved:null})
           setUpdateStatus(version?tr('Available')+' · '+version:tr('No newer version'))
-          if(version && confirm(message('Download and install {0}? The app may close.',version))){
+          if(version && await approve(message('Download and install {0}? The app may close.',version))){
             await invoke('update',{approved:version})
             setUpdateStatus(tr('Installation requested. Restart the application.'))
           }
@@ -270,15 +271,21 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     setEditing('')
     mark()
   }
+  const [workspaceNotice,setWorkspaceNotice]=useState('')
+  useEffect(()=>setWorkspaceNotice(''),[page])
   async function persist(){
+    setWorkspaceNotice('')
+    setError('')
     try {
       await invoke('resources',{payload:JSON.stringify({terms,reviewed,changes,ignored,maxLength,rules})})
-      setError(tr('Saved terms, memory, rules and drafts on this device.'))
+      setWorkspaceNotice(tr('Saved terms, memory, rules and drafts on this device.'))
     } catch(e){setError(tr(String(e)))}
   }
   async function recover(){
-    if(!confirm(tr('Replace session terms, memory, rules and drafts with the saved workspace?')))return
+    if(!await approve(tr('Replace session terms, memory, rules and drafts with the saved workspace?')))return
     try {
+      setWorkspaceNotice('')
+      setError('')
       const saved=JSON.parse(await invoke<string>('resources',{payload:null}))
       if(!saved.terms)throw Error('No saved workspace')
       const restored:Change[]=saved.changes??[]
@@ -289,7 +296,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       }
       setHistory(restored);setCursor(restored.length)
       setTerms(saved.terms);setReviewed(saved.reviewed??[]);setIgnored(saved.ignored??{})
-      setMaxLength(saved.maxLength??0);if(saved.rules)setRules(saved.rules);setError(tr('Loaded saved workspace'));mark()
+      setMaxLength(saved.maxLength??0);if(saved.rules)setRules(saved.rules);setWorkspaceNotice(tr('Loaded saved workspace'));mark()
     } catch(e){setError(tr(String(e)))}
   }
   const [copy,setCopy] = useState<{file:string,text:string,diff:string}>()
@@ -299,12 +306,12 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   }
   function destination(e:Pick<Change,'group'|'locale'>){return data.mapping.get(JSON.stringify([e.group,e.locale]))}
   const [batch,setBatch]=useState<{file:string,text:string,original:string,diff:string}[]>([])
-  function restructure(id:string,action:'rename'|'delete'){
+  async function restructure(id:string,action:'rename'|'delete'){
     const row=data.rows.find(r=>r.id===id)!
     const path=row.cells.get(target)?.file
     const file=project.inputs.find(x=>x.path===path)
     if(!file || !file.path.endsWith('.json'))return
-    const key=action==='rename'?prompt(tr('New member name')):confirm(message('Preview removal of {0} in {1}?',row.key,file.path))?'':null
+    const key=action==='rename'?await requestText(tr('New member name')):await approve(message('Preview removal of {0} in {1}?',row.key,file.path))?'':null
     if(key===null)return
     try{
       const p=structural(file.text,row.key,action,key)
@@ -313,7 +320,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       if(parsed.warnings.length)throw Error(parsed.warnings.join(' · '))
       const change={file:file.path,original:file.text,text,diff:row.key+' · '+action+'\n− '+p.old+'\n+ '+p.next}
       setBatch([change]);setCopy(change);go('History')
-    }catch(e){alert(String(e))}
+    }catch(e){setError(String(e))}
   }
   function prepare(file:string) {
     setCopy(undefined)
@@ -443,8 +450,8 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
                 {reviewed.filter(x=>x.source===source && x.target===target).map(x=>({...x,score:similarity(x.term,r.original??"")})).filter(x=>x.score>=0.5).sort((a,b)=>b.score-a.score).slice(0,5).map((x,i)=><p key={i}>Reviewed · {Math.round(x.score*100)}% · {x.group} · {x.value}</p>)}
                 {memory.filter(m=>m.id!==r.id && m.original===r.original).slice(0,3).map(m=><p key={m.id}>Match · {m.value}</p>)}
               </form> : <div>{r.value??'—'}</div>}</td>
-            <td>{page==='Issues' && <button onClick={()=>{
-              const reason=prompt(tr('Why should this finding be ignored?'))?.trim()
+            <td>{page==='Issues' && <button onClick={async()=>{
+              const reason=(await requestText(tr('Why should this finding be ignored?')))?.trim()
               if(reason){setIgnored({...ignored,[ruleKey(r)]:reason});mark()}
             }}>{tr('Ignore')}</button>}{page==='Memory' && <button onClick={()=>{
               setReviewed([...reviewed.filter(m=>m.id!==r.id||m.source!==source||m.target!==target),{id:r.id,source,target,group:r.group,term:r.original!,value:r.value!}]);mark()
@@ -454,6 +461,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       <small>{filtered.length} results</small>
     </>}
     {page==='History' && <>
+      {workspaceNotice && <p role="status">{workspaceNotice}</p>}
       <p>{tr('Save locally on desktop or export before closing.')}</p>
       <button disabled={!cursor} onClick={()=>setCursor(cursor-1)}>{tr('Undo')}</button>
       <button disabled={cursor===history.length} onClick={()=>setCursor(cursor+1)}>{tr('Redo')}</button>

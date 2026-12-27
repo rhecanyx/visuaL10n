@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added a watcher-independent embedded desktop build, Cargo.lock, native CLI integration tests and debug-only SQLite isolation.
+- Fixed updater initialization without a configured channel. Added in-app confirmation and text dialogs for WebView actions and preserved the workspace load notice.
+- Verified on macOS arm64 with 21 Node and 12 Rust tests. Desktop JSON write and restore passed on disposable data. Standard Tauri CLI packaging remains unverified due to the file watcher failure.
+
+- Added opt-in frontend polling and a direct Cargo development launcher for environments where native folder watching fails.
+
 ### First verification run · 2026-12-27
 
 - Fixed a possible missing AI input and JSON insertion of literal dotted keys and contiguous array items. Added form names and accessible labels.

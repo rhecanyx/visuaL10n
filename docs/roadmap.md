@@ -1,6 +1,8 @@
 # Roadmap
 
-The [first consolidated run](../test.md) on macOS arm64 passed frontend type checking, production build, 21 Node tests and 9 isolated Rust tests. Chrome exercised synthetic editor and XML flows. Full desktop verification is blocked by Cargo registry access, missing git2 and file watcher startup.
+The [second verification run](../test.md) on macOS arm64 passed the frontend build, native debug build, 21 Node tests, 9 Rust unit tests, 3 native CLI integration tests, formatting and strict Clippy. The desktop smoke test covered folder selection, JSON preview, cancellation, apply, key history, restore and a workspace reload. Vite polling and an embedded frontend were exercised using an isolated macOS app.
+
+The standard Tauri CLI still fails during FSEvents startup in this environment. Use npm run desktop:standalone for a debug executable. Installer, signing, cross-platform and broader recovery checks remain open.
 
 | Phase | Code prepared | Verification and scope boundaries |
 |---|---|---|

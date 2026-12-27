@@ -1,3 +1,4 @@
+import {approve} from './dialog'
 import type {JobCounter} from './report'
 import {estimate,amount,type Rates} from './pricing'
 import {tr,message} from './locales'
@@ -26,7 +27,7 @@ export function Batch({count,rates,reserve,reserved,rows,source,target,model,loc
   async function run(list:Row[]){
     if(!model||!target||!list.length||size(list)>budget)return
     if(!local && cost(list)+reserved>rates.limit){setNotice(tr('Budget exceeded'));return}
-    if(!confirm(message('Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.',list.length,size(list),source,target,(local?'Ollama':'OpenAI')+' / '+model)))return
+    if(!await approve(message('Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.',list.length,size(list),source,target,(local?'Ollama':'OpenAI')+' / '+model)))return
     stop.current=false
     setRunning(true);setFailures([])
     try{

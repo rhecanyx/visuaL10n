@@ -25,6 +25,8 @@ pub fn apply_copy(app: AppHandle, state: State<Session>, edits: Vec<Edit>) -> Re
         return Err("Choose between 1 and 100 files".into());
     }
     let mut files = state.baseline.lock().map_err(err)?;
+    let plist_doctype =
+        regex::Regex::new(r#"<!DOCTYPE plist PUBLIC "[^"]*" "[^"]*">"#).map_err(err)?;
     let mut seen = std::collections::HashSet::new();
     for edit in &edits {
         let path = Path::new(&edit.path);
@@ -82,9 +84,7 @@ pub fn apply_copy(app: AppHandle, state: State<Session>, edits: Vec<Edit>) -> Re
                     serde_yaml_ng::from_str::<serde_yaml_ng::Value>(body).map_err(err)?;
                 }
                 "stringsdict" => {
-                    let clean = regex::Regex::new(r#"<!DOCTYPE plist PUBLIC "[^"]*" "[^"]*">"#)
-                        .map_err(err)?
-                        .replace(body, "");
+                    let clean = plist_doctype.replace(body, "");
                     roxmltree::Document::parse(&clean).map_err(err)?;
                 }
                 "ts" => {

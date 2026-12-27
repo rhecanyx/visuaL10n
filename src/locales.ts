@@ -97,6 +97,7 @@ const phrases = new Map([
   'Review|İnceleme|Prüfung|Révision|Revisión|Revisione',
   'Edit|Düzenle|Bearbeiten|Modifier|Editar|Modifica',
   'Save draft|Taslağı kaydet|Entwurf speichern|Enregistrer le brouillon|Guardar borrador|Salva bozza',
+  'Confirm|Onayla|Bestätigen|Confirmer|Confirmar|Conferma',
   'Cancel|İptal|Abbrechen|Annuler|Cancelar|Annulla',
   'Remove|Kaldır|Entfernen|Retirer|Quitar|Rimuovi',
   'Ignore|Yoksay|Ignorieren|Ignorer|Ignorar|Ignora',

@@ -6,7 +6,9 @@
 
 ## 27 Aralık 2026 doğrulama kaydı
 
-macOS arm64 üzerinde ön yüz üretim derlemesi, 21 Node testi ve uygulamadan ayrı derlenen dört Rust modülünde 9 test geçti. Chrome üzerinde sentetik çeviri matrisi, taslak önizleme ve altı XML tabanlı örnek denendi. Aşağıdaki geliştirme etiketleri için güncel kanıt [test.md](test.md) dosyasındadır. Tam Tauri uygulaması ve yükleyici doğrulanmadı. Web sayfasında genel biçim uyumluluğu, hazır indirme veya platform desteği ilan edilmemeli.
+macOS arm64 üzerinde geliştirme sürümü derlendi. 21 Node, 9 Rust birim ve 3 yerel CLI entegrasyon testi geçti. Gömülü arayüz Vite sunucusu olmadan açıldı. İki sentetik JSON dosyasıyla klasör seçimi, matris, taslak, fark önizleme, iptal, onaylı yazma, geçmiş ve geri yükleme denendi. Geri yüklenen dosyalar özgün kopyalarla bayt bayt eşleşti. Çalışma alanı kaydı yeniden başlatma sonrasında yüklendi.
+
+Bu sonuçlar yalnızca belirtilen geliştirme ortamı ve senaryoları kapsar. İmzalı yükleyici, genel biçim uyumluluğu ve diğer platformlar doğrulanmadı. İndirme bağlantısı açılmamalı. Ayrıntılar [test.md](test.md) dosyasındadır.
 
 ## Ürün kimliği
 
@@ -38,7 +40,7 @@ Bu bölüm web sitesi için geliştirme haberi olarak kullanılabilir. Çalışa
 
 - Proje seçiminde özel dosya ve dil eşlemesi, tarama ilerlemesi ve yüklü dosyaların isteğe bağlı izlenmesi kodlandı. Menü başlıkları altı dile çevrildi. İç ekranların çevirisi sürüyor.
 - Matris görünür satırları işler. Kaynak ve hedef dil karşılaştırması, eksik değer, yer tutucu, terim, uzunluk ve temel çoğul kontrolleri ile gerekçeli istisnalar eklendi.
-- Masaüstünde JSON değişikliklerini önizleme, seçili dosyaları onayla uygulama, yerel işlem günlüğü ve yedeğe dönme akışları yazıldı. Kurtarma ve veri bütünlüğü henüz doğrulanmadı.
+- Masaüstünde JSON değişikliklerini önizleme, seçili dosyaları onayla uygulama, yerel işlem günlüğü ve yedeğe dönme akışları yazıldı. Tek JSON dosyasıyla geri yükleme doğrulandı. Çok dosyalı çökme senaryoları bekliyor.
 - Sınırlı PHP, YAML, Apple strings ve properties kopya çıktıları ile PO, XML, Apple katalogları, ARB, XLIFF, RESX ve yorumlu JSON okuma kodu var. Tam biçim desteği doğrulanmadı.
 - Kaynak kodu referansları, Git farkı ve geçmişi, CSV/TSV içe aktarma önizlemesi, HTML, Markdown, CSV ve JSON çıktıları eklendi.
 - Taslak, sözlük ve gözden geçirilmiş çeviri belleği masaüstünde kullanıcı isteğiyle yerel olarak kaydedilebilir. Tek metin için Ollama veya OpenAI önerisi, kullanıcı incelemesi ve taslağa alma akışları kodlandı. Sağlayıcı entegrasyonları sınanmadı.

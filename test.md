@@ -1,5 +1,18 @@
 # VisuaL10n toplu doğrulama planı
 
+## 27 Aralık 2026 · İkinci tur — macOS arm64 masaüstü
+
+Bu kayıt ilk turdaki ağ ve tam Rust derleme engellerini günceller. Geçici proje klasörü, ayrı uygulama kimliği ve boş test veritabanı kullanıldı. Ücretli sağlayıcı veya gerçek güncelleme kanalı kullanılmadı.
+
+- [x] Ağ erişimi düzeldikten sonra Cargo önbelleğine ilk yazma izin hatası verdi. Genişletilmiş izinle bağımlılıklar indirildi. Cargo.lock oluşturuldu. cargo check ve cargo build --locked başarılı.
+- [x] npm run typecheck, npm run build ve npm test geçti. 21 Node testi başarılı. Tam src-tauri/Cargo.toml ile cargo test --locked çalıştı. 9 birim ve 3 CLI entegrasyon testi geçti. Yeni CLI testleri kaynak taraması, ignore kapsamı, rapor, fark, aktarım, eski satır reddi, eşikler, gerçek geçici dosyaya yazma ve yedek içeriğini kapsıyor.
+- [x] cargo fmt --check geçti. İlk Clippy çalışması döngü içinde iki regex oluşturulmasını bildirdi. Derlemeler döngü dışına alındı. cargo clippy --locked --all-targets -- -D warnings geçti.
+- [x] npm run desktop:poll ilk açılışta eksik plugins.updater yapılandırmasıyla kapandı. Yapılandırma eklendi. Kanal olmadan açılış ve güncelleme denetiminde No release channel configured mesajı gözlendi. Doğrudan süreçte macOS bağlantı hataları görüldü. Pencere doğrulaması aynı debug kodunun geçici .app paketiyle yapıldı.
+- [x] Vite polling ve macOS WebView ile klasör seçimi, iki sentetik JSON dosyası, üç anahtar ve sıfır bulgu görüldü. İlk yerel onay görünmediği için uygulama içi dialog eklendi. İptal taslağı korudu. Onaydan sonra yalnız iç içe menu.open değişti. Gerçek noktalı anahtar ve dizi değişmedi. Yeniden tarama ve yedekten dönüş sonrası cmp her iki dosyada geçti. SQLite journal kaydı restored, integrity_check sonucu ok.
+- [x] npm run desktop:standalone ile gömülü ön yüz derlendi. Test kimliğiyle oluşturulan .app, 1420 portunda sunucu yokken tauri://localhost/ üzerinden açıldı. Klasör taraması ve önceki işlem geçmişi görüldü. Yerel çalışma alanı kaydedildi. Başarı bildiriminin erken silinmesi düzeltildikten sonra tekrar derlendi ve sonraki açılışta Loaded saved workspace görüldü.
+- [ ] npm run tauri -- build --no-bundle standart CLI dosya izleyicisi FSEventStreamStart hatası verdi. İki denemede de aynı. Standart paketleme, imzalama, Windows/Linux, gerçek güncelleme ve kapsamlı platform kontrolleri açık. Aşağıdaki diğer açık kutular toplu olarak geçmiş sayılmaz.
+
+
 ## 27 Aralık 2026 · İlk toplu doğrulama
 
 macOS arm64, Node 24.16.0, npm 11.13.0, Cargo 1.99.1. Yalnız sentetik dosyalar ve geçici dizinler kullanıldı. Kısmen uygulanan adımların kutuları açık bırakıldı. Aşağıdaki kayıt, önceki bölümlerdeki “çalıştırılmadı” ifadelerinden daha günceldir.
@@ -16,6 +29,9 @@ macOS arm64, Node 24.16.0, npm 11.13.0, Cargo 1.99.1. Yalnız sentetik dosyalar 
 | Tam masaüstü | Cargo check iki denemede index.crates.io DNS hatası verdi. Çevrimdışı check, build, test ve Clippy git2 eksikliğinde durdu. Tauri build --no-bundle iki denemede FSEventStreamStart hatası verdi. Tam Rust uygulaması, yerel CLI, IPC, klasör taraması, toplu geri alma, sağlayıcılar, imzalama ve dağıtım henüz doğrulanmadı. |
 
 ## A · Kurulum ve derleme
+
+- [x] macOS üzerinde klasör izleme EMFILE verirken Vite polling modunda localhost:1420 HTTP 200 döndü ve geçici TypeScript dosyası için change olayı alındı. npm run typecheck ve node --check scripts/desktop-poll.mjs geçti.
+- [ ] npm run desktop:poll ile çevrimiçi tam başlatma, pencere, IPC ve kapatınca portun serbest kalmasını doğrula. Çevrimdışı deneme Tauri izleyicisine takılmadan Cargo’ya ulaştı ve eksik git2 nedeniyle 101 ile durdu.
 
 - [ ] Temiz kopyada Node 24 ile npm ci, npm run typecheck ve npm run build çalıştır. Çıktıdaki CSS, JS ve giriş sayfasını aç.
 - [ ] src-tauri altında Cargo bağımlılıklarını çöz, Cargo.lock değişikliklerini incele. cargo fmt --check, cargo clippy --all-targets -- -D warnings ve cargo test çalıştır. Sıfır test sonucunu özellik kanıtı sayma.

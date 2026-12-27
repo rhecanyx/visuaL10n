@@ -36,6 +36,18 @@ fn err(e: impl std::fmt::Display) -> String {
 
 pub(crate) fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
     let dir = app.path().app_data_dir().map_err(err)?;
+    // Keep desktop QA sessions separate from the user's journal and recents.
+    #[cfg(debug_assertions)]
+    let dir = match std::env::var_os("VISUAL10N_TEST_DATA_DIR") {
+        Some(path) => {
+            let path = PathBuf::from(path);
+            if !path.is_absolute() || !path.is_dir() {
+                return Err("Expected an existing absolute test data directory".into());
+            }
+            path
+        }
+        None => dir,
+    };
     fs::create_dir_all(&dir).map_err(err)?;
     let db = Connection::open(dir.join("studio.sqlite")).map_err(err)?;
     crate::migrations::migrate(&db)?;
@@ -142,6 +154,7 @@ fn collect(
 ) -> Result<Snapshot, String> {
     let mut out = Snapshot::default();
     let mut bytes = 0;
+    let yaml_special = regex::Regex::new(r"(?m)(?:^|[\s,\[{])(?:!|[&*][^\s]+)").map_err(err)?;
     let walker = project_walk(root);
     for (index, entry) in walker.enumerate() {
         if stop.load(Ordering::Relaxed) {
@@ -270,10 +283,7 @@ fn collect(
                 }
             }
             if matches!(ext, "yaml" | "yml") {
-                if regex::Regex::new(r"(?m)(?:^|[\s,\[{])(?:!|[&*][^\s]+)")
-                    .map_err(err)?
-                    .is_match(&text)
-                {
+                if yaml_special.is_match(&text) {
                     out.files.push(FileData {
                         path,
                         text,
