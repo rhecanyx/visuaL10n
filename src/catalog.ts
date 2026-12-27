@@ -1,12 +1,12 @@
 import {inline} from './xml.ts'
 import {schema} from './icu.ts'
-import {literals,literalFormat,gettext,jsonComments} from './formats.ts'
+import {type PoDetails,literals,literalFormat,gettext,jsonComments} from './formats.ts'
 export type InputFile = { path: string, text: string, raw?:string|null, language?:string, group?:string }
 export type Snapshot = {
   files: InputFile[], references: { path: string, line: number, key: string }[],
   sources: number, warnings: string[]
 }
-export type Cell = { file: string, value: string }
+export type Cell = { file: string, value: string, po?:PoDetails }
 export type Row = { group: string, key: string, id: string, cells: Map<string, Cell> }
 export type Catalog = ReturnType<typeof catalog>
 
@@ -41,6 +41,7 @@ export function identify(path: string) {
   return { language: Intl.getCanonicalLocales(language.replaceAll('_','-'))[0], group: [...parts, group].join('/') }
 }
 
+const notes=new WeakMap<InputFile,Map<string,PoDetails>>()
 function entries(file: InputFile) {
   const values = new Map<string,string>()
   function add(key:string, value:string) {
@@ -77,7 +78,9 @@ function entries(file: InputFile) {
       else if(key && val && !node.hasAttribute('type') && !node.hasAttribute('mimetype'))add(key,inline(val))
     }
   } else if (/\.pot?$/.test(file.path)) {
-    for(const [key,value] of gettext(text))add(key,value)
+    const details=new Map<string,PoDetails>()
+    notes.set(file,details)
+    for(const [key,value] of gettext(text,details))add(key,value)
   } else if (literalFormat.test(file.path) && !file.raw) {
     for(const row of literals(file.path,text))add(row.key,row.value)
   } else {
@@ -157,7 +160,7 @@ export function catalog(snapshot: Snapshot) {
       for (const [key,value] of values) {
         const id = JSON.stringify([group,key])
         const row = rows.get(id) ?? { id, group, key, cells: new Map<string,Cell>() }
-        row.cells.set(language, {file:file.path,value})
+        row.cells.set(language, {file:file.path,value,po:notes.get(file)?.get(key)})
         rows.set(id,row)
       }
     } catch (e) { warnings.push(file.path + ' · ' + String(e)) }

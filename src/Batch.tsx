@@ -1,5 +1,5 @@
 import {estimate,amount,type Rates} from './pricing'
-import {tr} from './locales'
+import {tr,message} from './locales'
 import {useRef,useState,useEffect} from 'react'
 import {invoke} from '@tauri-apps/api/core'
 import {quality,type Row} from './catalog'
@@ -24,15 +24,15 @@ export function Batch({rates,reserve,reserved,rows,source,target,model,local,sav
   useEffect(()=>()=>cancel(),[])
   async function run(list:Row[]){
     if(!model||!target||!list.length||size(list)>budget)return
-    if(!local && cost(list)+reserved>rates.limit){setNotice('Budget exceeded');return}
-    if(!confirm('Send '+list.length+' strings ('+size(list)+' characters) from '+source+' to '+target+' via '+(local?'Ollama':'paid OpenAI')+' / '+model+'? Retrying may incur additional charges.'))return
+    if(!local && cost(list)+reserved>rates.limit){setNotice(tr('Budget exceeded'));return}
+    if(!confirm(message('Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.',list.length,size(list),source,target,(local?'Ollama':'OpenAI')+' / '+model)))return
     stop.current=false
     setRunning(true);setFailures([])
     try{
       for(const r of list){
         if(stop.current)break
         const text=r.cells.get(source)!.value
-        if(!local&&!reserve(cost([r]))){setNotice('Budget exceeded');break}
+        if(!local&&!reserve(cost([r]))){setNotice(tr('Budget exceeded'));break}
         active.current=crypto.randomUUID()
         setNotice(r.key)
         try{
@@ -44,7 +44,7 @@ export function Batch({rates,reserve,reserved,rows,source,target,model,local,sav
           if(!stop.current)setFailures(prev=>[...prev,r])
         }finally{active.current=''}
       }
-    }finally{setRunning(false);setNotice(stop.current?'Cancelled':'Review results')}
+    }finally{setRunning(false);setNotice(stop.current?tr('Cancelled'):tr('Review results'))}
   }
   return <details><summary>{tr('Batch · missing translations')}</summary>
     <label>{tr('Requests')} <input type="number" min={1} max={50} value={limit} onChange={e=>setLimit(Math.max(1,Math.min(50,Math.floor(+e.target.value))))}/></label>
@@ -53,7 +53,7 @@ export function Batch({rates,reserve,reserved,rows,source,target,model,local,sav
     {candidates.map(r=><p key={r.id}>{r.group} / {r.key} · {r.cells.get(source)?.value}</p>)}
     {running?<button onClick={cancel}>{tr('Stop batch')}</button>:<button disabled={!model||!target||!candidates.length||size(candidates)>budget} onClick={()=>void run(candidates)}>{tr('Request batch')}</button>}
     <p role="status">{notice}</p>
-    {!!failures.length && <button disabled={running||size(failures)>budget} onClick={()=>void run(failures)}>Retry {failures.length} failed requests</button>}
+    {!!failures.length && <button disabled={running||size(failures)>budget} onClick={()=>void run(failures)}>{message('Retry {0} failed requests',failures.length)}</button>}
     {suggestions.map(s=><div key={s.id}><strong>{s.key}</strong>
       <textarea aria-label={s.key} value={s.value} onChange={e=>setSuggestions(suggestions.map(x=>x.id===s.id?{...x,value:e.target.value}:x))}/>
       <button disabled={running||!['Translated','Same as source'].includes(quality(rows.find(x=>x.id===s.id)?.cells.get(source)?.value,s.value,target))} onClick={()=>{

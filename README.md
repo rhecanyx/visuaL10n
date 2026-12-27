@@ -18,7 +18,7 @@ Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/
 - Run `npm run typecheck` and `npm run build` in the verification phase. The GitHub workflow is manual.
 - Use `npm run validate -- en.json tr.json`. Optional first arguments are scan, diff, report or export. Validation exits with 0 for no blocking findings, 1 for blocking findings and 2 for invalid input.
 - Use `npm run import -- --dry-run en.json tr.json matrix.csv` to preview spreadsheet changes.
-- The native executable accepts `scan FOLDER` and `references FOLDER`. Both modes are read-only. Native JSON commands include `validate SOURCE TARGET` and `apply SOURCE TARGET REVIEWED_COPY --dry-run`. Replacing the flag with `--write` backs up the target and replaces its entire contents with the reviewed copy.
+- The native executable accepts `scan FOLDER` and `references FOLDER`. Both modes are read-only. Native commands include `validate SOURCE TARGET` and `apply SOURCE TARGET REVIEWED_COPY --dry-run`. Replacing the flag with `--write` backs up the target and replaces its entire contents with the reviewed copy.
 - Run `npm run benchmark` for synthetic measurements. Generate platform icons with `npm run desktop:icons` before `npm run desktop:package`. These scripts have not been executed.
 
 [Specification](VisuaL10n-Codex-Proje-Baslangic.md) · [Architecture](docs/architecture.md) · [Website source](rhecanyx.md)
@@ -27,6 +27,12 @@ The [local website draft](website/index.html) references the repository branding
 
 ## Latest unverified changes
 
-Folder watching refreshes clean workspaces and attempts unique move matching. Manual mappings use `path | language | group`. The native validator also accepts ARB, YAML, JSON5, JSONC, Android XML, RESX and XLIFF text. Native apply remains JSON-only.
+Folder watching refreshes clean workspaces and attempts unique move matching. Manual mappings use `path | language | group`. The native validator also accepts ARB, YAML, JSON5, JSONC, Android XML, RESX and XLIFF text. Native apply requires matching file extensions and rejects PHP. Review the entire replacement, including metadata.
 
 OpenAI requests require model rates per million tokens and a local USD estimate limit. The single and batch forms share a reservation for the current panel. Actual charges are set by the provider. No live service, release or signing checks have been performed.
+
+## Project settings and release preparation
+
+Export workspace.json in Reports. The file includes terminology and target plural categories. Pass it after the file arguments with `--config workspace.json` to the Node validator or native validate and apply commands. The native validator also reads static PHP arrays, PO, strings and properties. Example preview command: `visual10n apply en.yaml tr.yaml reviewed.yaml --dry-run --config workspace.json`.
+
+See [distribution preparation](docs/distribution.md) for the separate signing profile and offline update manifest generator. Neither has been run.

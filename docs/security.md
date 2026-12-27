@@ -19,3 +19,5 @@ Batch suggestions use sequential requests, with explicit confirmation, request c
 Model prices are entered by the user. OpenAI requests reserve estimated USD from one mounted suggestions panel using the UTF-8 length of the escaped text, an allowance for instructions and 2,048 output tokens. Reservations include failures and retries. Leaving the panel resets them. This is a local estimate only. Provider billing and tokenization may differ.
 
 The file watcher can refresh a clean snapshot. Move matching requires an unambiguous content match. JSON5 and Apple edits use existing string locations, with unsupported or ambiguous paths requiring manual review.
+
+Settings exports now include glossary terms and plural profiles. Review them before sharing. CLI apply accepts matching supported formats and rejects PHP, format mismatches and removal of previously recognized keys. The replacement file must be reviewed in full because parsed strings do not represent all file metadata. Signed distribution preparation is described in [distribution.md](distribution.md).

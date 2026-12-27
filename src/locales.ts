@@ -12,6 +12,31 @@ export function label(language:string,key:string) {
 }
 
 const phrases = new Map([
+  'New member name|Yeni anahtar adı|Neuer Schlüsselname|Nouveau nom de clé|Nuevo nombre de clave|Nuovo nome della chiave',
+  'Why should this finding be ignored?|Bu bulgu neden yoksayılmalı?|Warum diesen Befund ignorieren?|Pourquoi ignorer ce résultat ?|¿Por qué ignorar este resultado?|Perché ignorare questo risultato?',
+  'Discard session drafts and terminology? Export them first if needed.|Oturumdaki taslaklar ve terimler silinsin mi? Gerekirse önce dışa aktarın.|Entwürfe und Begriffe verwerfen? Bei Bedarf vorher exportieren.|Abandonner les brouillons et les termes ? Exportez-les au besoin.|¿Descartar borradores y términos? Expórtalos antes si hace falta.|Scartare bozze e termini? Se necessario esportali prima.',
+  'Replace session terms, memory, rules and drafts with the saved workspace?|Terimler, bellek, kurallar ve taslaklar kayıtlı çalışma alanıyla değiştirilsin mi?|Begriffe, Speicher, Regeln und Entwürfe durch gespeicherte Daten ersetzen?|Remplacer termes, mémoire, règles et brouillons par la sauvegarde ?|¿Sustituir términos, memoria, reglas y borradores por los guardados?|Sostituire termini, memoria, regole e bozze con i dati salvati?',
+  'Use this suggestion as the current draft?|Bu öneri güncel taslak olsun mu?|Vorschlag als Entwurf übernehmen?|Utiliser cette suggestion comme brouillon ?|¿Usar esta sugerencia como borrador?|Usare il suggerimento come bozza?',
+  'Credential updated|Anahtar güncellendi|Schlüssel aktualisiert|Clé mise à jour|Clave actualizada|Chiave aggiornata',
+  'Credential deleted|Anahtar silindi|Schlüssel gelöscht|Clé supprimée|Clave eliminada|Chiave eliminata',
+  'No newer version|Daha yeni sürüm yok|Keine neuere Version|Aucune mise à jour|Sin actualizaciones|Nessun aggiornamento',
+  'Available|Kullanılabilir|Verfügbar|Disponible|Disponible|Disponibile',
+  'Installation requested. Restart the application.|Kurulum istendi. Uygulamayı yeniden başlatın.|Installation angefordert. App neu starten.|Installation demandée. Relancez l’application.|Instalación solicitada. Reinicia la aplicación.|Installazione richiesta. Riavvia la app.',
+  'Loaded saved workspace|Kayıtlı çalışma alanı yüklendi|Arbeitsbereich geladen|Espace chargé|Espacio cargado|Area di lavoro caricata',
+  'Saved terms, memory, rules and drafts on this device.|Terimler, bellek, kurallar ve taslaklar bu cihaza kaydedildi.|Begriffe, Speicher, Regeln und Entwürfe lokal gespeichert.|Termes, mémoire, règles et brouillons enregistrés.|Términos, memoria, reglas y borradores guardados.|Termini, memoria, regole e bozze salvati.',
+  'Restore the previous file from local history?|Önceki dosya yerel geçmişten geri yüklensin mi?|Vorherige Datei wiederherstellen?|Restaurer la version précédente ?|¿Restaurar la versión anterior?|Ripristinare la versione precedente?',
+  'No changes|Değişiklik yok|Keine Änderungen|Aucun changement|Sin cambios|Nessuna modifica',
+  'Cancelled|İptal edildi|Abgebrochen|Annulé|Cancelado|Annullato',
+  'Review results|Sonuçları incele|Ergebnisse prüfen|Vérifier les résultats|Revisar resultados|Rivedi risultati',
+  'Download and install {0}? The app may close.|{0} sürümü indirilip kurulsun mu? Uygulama kapanabilir.|{0} installieren? Die App kann sich schließen.|Installer {0} ? L’application peut se fermer.|¿Instalar {0}? La aplicación puede cerrarse.|Installare {0}? La app potrebbe chiudersi.',
+  'Preview removal of {0} in {1}?|{1} içindeki {0} anahtarının silinmesi önizlensin mi?|Löschen von {0} in {1} anzeigen?|Prévisualiser la suppression de {0} dans {1} ?|¿Ver eliminación de {0} en {1}?|Anteprima eliminazione di {0} in {1}?',
+  'Replace {0} reviewed files and keep local backups in SQLite?|İncelenen {0} dosya değiştirilip yerel yedekler SQLite içinde tutulsun mu?|{0} Dateien ersetzen und lokal in SQLite sichern?|Remplacer {0} fichiers et conserver les sauvegardes SQLite ?|¿Reemplazar {0} archivos y guardar copias en SQLite?|Sostituire {0} file e salvare copie locali in SQLite?',
+  'Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.|{2} dilinden {3} diline {0} metin ({1} karakter) {4} üzerinden gönderilsin mi? Tekrarlar ücretli olabilir.|{0} Texte ({1} Zeichen) von {2} nach {3} über {4} senden? Wiederholungen können kostenpflichtig sein.|Envoyer {0} textes ({1} caractères) de {2} vers {3} via {4} ? Une nouvelle tentative peut être facturée.|¿Enviar {0} textos ({1} caracteres) de {2} a {3} vía {4}? Los reintentos pueden tener coste.|Inviare {0} testi ({1} caratteri) da {2} a {3} tramite {4}? I nuovi tentativi possono avere costi.',
+  'Watch loaded files|Yüklü dosyaları izle|Dateien überwachen|Surveiller les fichiers|Vigilar archivos|Monitora file',
+  'External changes|Dış değişiklikler|Externe Änderungen|Modifications externes|Cambios externos|Modifiche esterne',
+  'Disk changed. Export remaining drafts and reopen the folder to refresh the snapshot.|Diskte değişiklik olabilir. Taslakları dışa aktarıp klasörü yeniden açın.|Entwürfe exportieren und Ordner neu öffnen.|Exportez les brouillons et rouvrez le dossier.|Exporta los borradores y vuelve a abrir la carpeta.|Esporta le bozze e riapri la cartella.',
+  'Apply {0} reviewed files|İncelenen {0} dosyayı uygula|{0} Dateien anwenden|Appliquer {0} fichiers|Aplicar {0} archivos|Applica {0} file',
+  'Retry {0} failed requests|Başarısız {0} isteği yeniden dene|{0} Anfragen wiederholen|Relancer {0} requêtes|Reintentar {0} solicitudes|Riprova {0} richieste',
   'Main navigation|Ana menü|Hauptnavigation|Navigation principale|Navegación principal|Navigazione principale',
   'Open menu|Menüyü aç|Menü öffnen|Ouvrir le menu|Abrir menú|Apri menu',
   'Close menu|Menüyü kapat|Menü schließen|Fermer le menu|Cerrar menú|Chiudi menu',
@@ -115,4 +140,8 @@ const phrases = new Map([
 export function tr(key:string){
   const code=localStorage.getItem('navigation')??'en'
   return phrases.get(key)?.[Object.keys(languages).indexOf(code)]??label(code,key)
+}
+
+export function message(key:string,...args:(string|number)[]){
+  return tr(key).replace(/\{(\d+)\}/g,(_,index)=>String(args[Number(index)]??''))
 }

@@ -1,8 +1,17 @@
+import { evaluate } from '../src/rules.ts'
 import { readFile, lstat } from 'node:fs/promises'
 import { basename } from 'node:path'
-import { catalog, quality, csv } from '../src/catalog.ts'
+import { catalog, csv } from '../src/catalog.ts'
 
 async function validate(paths) {
+  const config=paths.indexOf('--config')
+  let policy={}
+  if(config>=0){
+    const [,file]=paths.splice(config,2)
+    const stat=await lstat(file)
+    if(!stat.isFile()||stat.size>2097152)throw Error('Invalid workspace settings')
+    policy=JSON.parse(await readFile(file,'utf8'))
+  }
   if (paths.length < 2 || paths.length > 100) throw Error('Expected source and targets, e.g. en.json tr.json de.json')
   const files = []
   let total = 0
@@ -22,7 +31,7 @@ async function validate(paths) {
   for (const row of data.rows) {
     for (const locale of data.locales) {
       if (locale===source) continue
-      const status = quality(row.cells.get(source)?.value,row.cells.get(locale)?.value,locale)
+      const status = evaluate(row.cells.get(source)?.value,row.cells.get(locale)?.value,source,locale,policy)
       if (status!=='Translated' && status!=='Absent') findings.push({key:row.key,locale,status})
     }
   }

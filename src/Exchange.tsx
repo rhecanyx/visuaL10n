@@ -32,7 +32,7 @@ export function ImportSheet({source,target,data,apply}:{source:string,target:str
         changes.push({id,key,group,locale:target,before,value})
       }
       setPending(changes)
-      if(!changes.length)setError('No changes')
+      if(!changes.length)setError(tr('No changes'))
     }catch(e){setError(tr(String(e)))}
   }
   return <details><summary>{tr('Import CSV / TSV')}</summary>

@@ -1,6 +1,7 @@
 use std::{collections::BTreeMap,fs,io::Read,path::Path};
 use serde_json::Value;
 use regex::Regex;
+use crate::rules::{schema,Policy};
 
 fn read(file:&str)->Result<String,String>{
     let p=Path::new(file);
@@ -54,11 +55,49 @@ fn parse(file:&str,text:&str)->Result<BTreeMap<String,String>,String>{
                 }
             }
         }
+        "properties"|"strings"|"php"=>{
+            let pattern=match ext{
+                "php"=>{crate::scanner::php_shape(text)?;r#"(?m)['"]([\w.-]+)['"]\s*=>\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")"#},
+                "strings"=>r#"(?m)^\s*"([^"\\]+)"\s*=\s*("(?:[^"\\]|\\.)*")\s*;\s*$"#,
+                _=>r"(?m)^[ \t]*([^#!\s=:][^\s=:]*)\s*[:=][ \t]*(.*)$"
+            };
+            let re=Regex::new(pattern).map_err(|e|e.to_string())?;
+            for m in re.captures_iter(text){
+                let raw=&m[2];
+                let value=if ext=="properties"{raw.trim_end_matches('\r').to_owned()}
+                else if raw.starts_with('\''){raw[1..raw.len()-1].replace("\\'","'").replace("\\\\","\\")}
+                else{serde_json::from_str::<String>(raw).map_err(|e|e.to_string())?};
+                if map.insert(m[1].to_owned(),value).is_some(){return Err("Duplicate key".into())}
+            }
+        }
+        "po"=>{
+            let normalized=text.replace("\r\n","\n");
+            for block in normalized.split("\n\n"){
+                let mut fields=BTreeMap::<String,String>::new();
+                let mut field=String::new();
+                for line in block.lines().map(str::trim).filter(|l|!l.is_empty()&&!l.starts_with('#')){
+                    let pos=line.find('"').ok_or("Malformed PO field")?;
+                    if pos>0{
+                        field=line[..pos].trim().to_string();
+                        if fields.contains_key(&field){return Err("Duplicate PO field".into())}
+                    }
+                    let value:String=serde_json::from_str(&line[pos..]).map_err(|e|e.to_string())?;
+                    fields.entry(field.clone()).or_default().push_str(&value);
+                }
+                let Some(id)=fields.get("msgid").filter(|id|!id.is_empty())else{continue};
+                for (name,value) in &fields{
+                    if let Some(index)=name.strip_prefix("msgstr"){
+                        let key=serde_json::json!([fields.get("msgctxt"),id,index]).to_string();
+                        if map.insert(key,value.clone()).is_some(){return Err("Duplicate PO key".into())}
+                    }
+                }
+            }
+        }
         _=>return Err("Unsupported CLI input format".into())
     }
     Ok(map)
 }
-fn validate(left:BTreeMap<String,String>,mut right:BTreeMap<String,String>)->Result<Vec<(String,String)>,String>{
+fn validate(policy:&Policy,left:BTreeMap<String,String>,mut right:BTreeMap<String,String>)->Result<Vec<(String,String)>,String>{
     if left.is_empty(){return Err("Empty source".into())}
     let re=Regex::new(r"\{\{\w+\}\}|\{\w+\}|%\{\w+\}|%(?:\d+\$)?[sd@]|:\w+").map_err(|e|e.to_string())?;
     let tokens=|s:&str|{
@@ -67,14 +106,19 @@ fn validate(left:BTreeMap<String,String>,mut right:BTreeMap<String,String>)->Res
     };
     let markup=Regex::new(r"</?[\w:-]+[^>]*>|https?://[^\s)]+").map_err(|e|e.to_string())?;
     let tags=|s:&str|markup.find_iter(s).map(|m|m.as_str().to_owned()).collect::<Vec<_>>();
+    let icu=Regex::new(r"\{[^,{}]+,\s*(plural|selectordinal|select|number|date|time|spellout|ordinal|duration)\b").map_err(|e|e.to_string())?;
+    let neutral=Policy::default();
     let mut issues=Vec::new();
     for (key,original) in left{
         let status=match right.remove(&key){
             None=>"Missing",
             Some(v) if v.trim().is_empty()=>"Empty",
-            Some(v) if tokens(&original)!=tokens(&v)=>"Placeholder mismatch",
+            Some(v) if (icu.is_match(&original)||icu.is_match(&v)) &&
+                (schema(&original,&neutral).is_none()||schema(&original,&neutral)!=schema(&v,policy))=>"ICU argument mismatch",
+            Some(v) if !icu.is_match(&original)&&tokens(&original)!=tokens(&v)=>"Placeholder mismatch",
             Some(v) if tags(&original)!=tags(&v)=>"Markup or link mismatch",
             Some(v) if original.matches('\n').count()!=v.matches('\n').count()=>"Line breaks",
+            Some(v) if policy.check(&original,&v).is_some()=>policy.check(&original,&v).unwrap_or("Rule"),
             Some(v) if v==original=>"Same as source",
             _=>continue
         };
@@ -84,18 +128,34 @@ fn validate(left:BTreeMap<String,String>,mut right:BTreeMap<String,String>)->Res
     Ok(issues)
 }
 pub fn run(args:&[String])->Result<i32,String>{
+    let (args,policy)=match args{
+        [rest @ ..,flag,config] if flag=="--config"=>{
+            let policy:Policy=serde_json::from_str(&read(config)?).map_err(|e|e.to_string())?;
+            (rest,policy)
+        },
+        _=>(args,Policy::default())
+    };
     match args {
         [mode,src,dst] if mode=="validate"=>{
-            let findings=validate(parse(src,&read(src)?)?,parse(dst,&read(dst)?)?)?;
+            let findings=validate(&policy,parse(src,&read(src)?)?,parse(dst,&read(dst)?)?)?;
             println!("{}",serde_json::json!({"findings":findings}));
             Ok(i32::from(findings.iter().any(|(_,s)|!matches!(s.as_str(),"Same as source"|"Extra"))))
         }
         [mode,src,dst,candidate,flag] if mode=="apply" && (flag=="--dry-run"||flag=="--write")=>{
-            if ![src,dst,candidate].iter().all(|p|p.ends_with(".json")){return Err("Apply requires JSON".into())}
+            let extension=Path::new(dst).extension().ok_or("Missing target format")?;
+            if [src,candidate].iter().any(|file|Path::new(file).extension()!=Some(extension)){
+                return Err("Source, destination and reviewed copy must use the same format".into())
+            }
             let source=read(src)?;
             let original=read(dst)?;
             let edited=read(candidate)?;
-            let findings=validate(parse(src,&source)?,parse(candidate,&edited)?)?;
+            if extension=="php"{return Err("Use desktop review for PHP".into())}
+            let baseline=parse(dst,&original)?;
+            let proposed=parse(candidate,&edited)?;
+            if baseline.keys().any(|key|!proposed.contains_key(key)){
+                return Err("Reviewed copy removes existing keys".into())
+            }
+            let findings=validate(&policy,parse(src,&source)?,proposed)?;
             if findings.iter().any(|(_,s)| !matches!(s.as_str(),"Same as source"|"Extra")){
                 println!("{}",serde_json::json!({"findings":findings}));return Ok(1)
             }

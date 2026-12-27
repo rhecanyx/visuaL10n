@@ -25,7 +25,7 @@ export function segmentPatch(file:InputFile,edits:Draft[]){
       }
     }
   }else{
-    if(/<!\[CDATA\[|<!ENTITY/i.test(text))throw Error('Requires XML review')
+    if(/<!ENTITY/i.test(text))throw Error('Requires XML review')
     const masked=text.replace(/<!--[\s\S]*?-->/g,s=>' '.repeat(s.length))
     if(file.path.endsWith('.stringsdict')){
       const body=text.replace(/<!DOCTYPE plist PUBLIC "[^"]*" "[^"]*">/,'')

@@ -2,7 +2,8 @@
 export function inline(node:Element){
   let id=0
   function render(child:ChildNode):string{
-    if(child.nodeType===3)return child.textContent??''
+    if(child.nodeType===3||child.nodeType===4)return child.textContent??''
+    if(child.nodeType===8)return ''
     if(child.nodeType!==1)throw Error('Unsupported XML content')
     const el=child as Element
     const name=el.tagName+'#'+id++
@@ -13,6 +14,11 @@ export function inline(node:Element){
 export function encodeXml(old:string,next:string){
   const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   if(!old.includes('<'))return escape(next)
+  if(/^<!\[CDATA\[(?:(?!\]\]>)[\s\S])*\]\]>$/.test(old)){
+    if(next.includes(']]>'))throw Error('Invalid CDATA terminator')
+    return '<![CDATA['+next+']]>'
+  }
+  if(/<!--|<!\[CDATA\[/.test(old))throw Error('Mixed XML metadata needs manual review')
   const tags:string[]=[],markers:string[]=[],stack:string[]=[]
   let id=0
   for(const match of old.matchAll(/<(\/?)([\w:.-]+)(?:[^<>"']|"[^"]*"|'[^']*')*>/g)){

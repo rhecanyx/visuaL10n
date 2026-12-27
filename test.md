@@ -140,3 +140,18 @@ Bu bölümdeki bütün maddeler bekliyor. Önceki turlarda salt okunur veya elle
 - [ ] Gerçek sağlayıcı çağırmadan, sahte yanıtlarla OpenAI isteklerinde model fiyatı, pozitif USD sınırı, tekli ve toplu ortak rezerv, tekrar deneme, iptal ve eşzamanlı istekleri dene. Limit aşımında ağ isteği çıkmamalı. Model değişince fiyatlar sıfırlanmalı. Yerel sağlayıcı fiyat gerektirmemeli. Tahmini rezervi gerçek fatura gibi göstermemeli.
 - [ ] Rust validate için JSON, JSONC, JSON5, YAML, ARB, XML, XLIFF ve RESX çiftleri kullan. Node ve arayüzle ortak kuralları karşılaştır. CLI apply genişletilmiş biçimlerde yazmayı reddetmeli. UI ve CLI için boş kaynak, metadata, markup ve satır sonu kapsamını belgeleyin.
 - [ ] Son aşamada izole kopyada bağımlılık çözümleme, tür denetimi, Rust kontrolleri, derleme, çalışma zamanı, CI, yarış/çökme kurtarma, platform paketleri ve imzalı güncelleme provasını A–G ile birleştir. Yayın ve ücretli istek başlatma.
+
+## I · Proje kuralları, biçimler ve dağıtım hazırlığı
+
+Bu bölümdeki maddeler çalıştırılmadı. Önceki bölümlerde belirtilen JSON ile sınırlı CLI yazımı ve CDATA davranışı bu turda değişti. Gerçek kullanıcı dosyaları yerine geçici kopyalar kullan.
+
+- [ ] Menü dilini altı dil arasında değiştir. Silme, geri alma, anahtar adı, güncelleme, AI onayı, toplu tekrar ve SQLite bildirimlerinde yer tutucuların doğru sayı, yol, sürüm ve modelle değiştiğini kontrol et. Kullanıcı metnindeki süslü parantezler ikinci kez yorumlanmamalı.
+- [ ] Reports ekranından workspace.json dışa aktar. Dosyada hedefe ait kardinal ve sıra sayısı sınıfları, eşlemeler, terimler, uzunluk ve noktalama ayarları olmalı. Kimlik bilgisi ve taslak içeriği bulunmamalı.
+- [ ] npm run validate -- en.json tr.json --config workspace.json ve visual10n validate en.json tr.json --config workspace.json sonuçlarını aynı dil çiftinin matris bulgularıyla karşılaştır. Boşluk, Unicode uzunluk, yasaklı sözcük, tercih edilen çeviri, son noktalama ve hatalı ayar şemalarını ayrı dene.
+- [ ] ICU iç içe select, plural, selectordinal, offset, tam sayı dalları, yinelenen seçenek, other eksikliği, tırnaklı ayraçlar, stil ve derinlik sınırı için yerel CLI ve arayüz sonuçlarını kaydet. Ayarsız CLI ile dışa aktarılan hedef sınıfları kullanılan CLI arasındaki farkı kontrol et.
+- [ ] Yerel validate ile PHP sabit dizi, PO bağlam ve çoğul, Apple strings ve properties girdilerini karşılaştır. Dinamik PHP çalıştırılmamalı. Farklı biçimleri aynı dosya grubu gibi yazmaya çalışma engellenmeli.
+- [ ] Her yazılabilir CLI biçiminde visual10n apply SOURCE TARGET COPY --dry-run --config workspace.json ile başla. Hedefin değişmediğini doğrula. Geçici hedefte --write kullan, yedek içeriğini karşılaştır. Eski anahtar kaybı, bozuk biçim, eşit kaynak ve hedef, dış düzenleme, eksik alan ve PHP yazımı engellenmeli.
+- [ ] JSON5 içinde kaçışlı tek ve çift tırnak, Unicode ve hex, satır devamı, köşeli parantezli gerçek anahtar ve dizi indisini karşılaştır. Önceki değer farklıysa yama oluşmamalı. Apple kataloglarında aynı metne sahip farklı varyantları ayrı dene.
+- [ ] PO yorum, referans, bağlam, msgid_plural ve fuzzy bayrağını matriste incele. Fuzzy çeviriler gözden geçirilmiş belleğe kendiliğinden eklenmemeli. Kaydetme sonrası diğer alanlar aynı kalmalı.
+- [ ] Tek CDATA düğümünde özel karakterleri değiştir ve ayraçların korunduğunu denetle. Geçersiz kapanış dizisi, yorum ve düz metinle karışık CDATA kayıplı yazılmamalı.
+- [ ] Dağıtım provasını docs/distribution.md ile izole ortamda yap. Eksik anahtar, ayrı platform imzası, eksik .sig, hatalı URL, yinelenen platform, aynı dosya adı ve mevcut latest.json için beklenen hataları incele. İmza geçerliliğini ayrıca doğrula. Gerçek yayın yapma.

@@ -1,6 +1,6 @@
 import {estimate,amount} from './pricing'
 import {useRef} from 'react'
-import {tr} from './locales'
+import {tr,message as formatMessage} from './locales'
 import {Batch} from './Batch'
 import {invoke} from '@tauri-apps/api/core'
 import {useState} from 'react'
@@ -44,12 +44,12 @@ export function Suggestions({source,target,rows,save}:{source:string,target:stri
         e.preventDefault()
         const secret=String(new FormData(e.currentTarget).get('key')).trim()
         e.currentTarget.reset()
-        try{await invoke('store_key',{secret});setMessage('Credential updated')}
+        try{await invoke('store_key',{secret});setMessage(tr('Credential updated'))}
         catch(e){setMessage(tr(String(e)))}
       }}>
         <input name="key" type="password" autoComplete="off" placeholder={tr('OpenAI key')} required/>
         <button>{tr('Save to OS vault')}</button>
-        <button type="button" onClick={()=>void invoke('store_key',{secret:''}).then(()=>setMessage('Credential deleted')).catch(e=>setMessage(tr(String(e))))}>{tr('Remove key')}</button>
+        <button type="button" onClick={()=>void invoke('store_key',{secret:''}).then(()=>setMessage(tr('Credential deleted'))).catch(e=>setMessage(tr(String(e))))}>{tr('Remove key')}</button>
       </form>}
       <select aria-label={tr('Source key')} value={id} onChange={e=>{select(e.target.value);setResult('')}}>
         <option value="">{tr('Choose one source string')}</option>
@@ -57,8 +57,8 @@ export function Suggestions({source,target,rows,save}:{source:string,target:stri
       </select>
       <pre>{text}</pre>
       <button disabled={!model||!text||!target||(!local&&reserved+cost>rates.limit)} onClick={async()=>{
-        if(!confirm('Send the displayed string and '+source+' → '+target+' to '+(local?'local Ollama':'OpenAI (charges may apply)')+' using '+model+'?'))return
-        if(!local&&!reserve(cost)){setMessage('Budget exceeded');return}
+        if(!confirm(formatMessage('Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.',1,text.length,source,target,(local?'Ollama':'OpenAI')+' / '+model)))return
+        if(!local&&!reserve(cost)){setMessage(tr('Budget exceeded'));return}
         setBusy(true);setResult('');setMessage('')
         try{setResult(await invoke<string>('suggest',{text,source,target,model,local}))}
         catch(e){setMessage(tr(String(e)))}
@@ -69,7 +69,7 @@ export function Suggestions({source,target,rows,save}:{source:string,target:stri
         <textarea aria-label={tr('Review suggestion')} value={result} onChange={e=>setResult(e.target.value)}/>
         <p>{check}</p>
         <button disabled={!['Translated','Same as source'].includes(check)} onClick={()=>{
-          if(!confirm('Use this suggestion as the current draft?'))return
+          if(!confirm(tr('Use this suggestion as the current draft?')))return
           save({id,locale:target,key:row.key,group:row.group,value:result,before:row.cells.get(target)?.value})
           setResult('')
         }}>{tr('Accept as draft')}</button>

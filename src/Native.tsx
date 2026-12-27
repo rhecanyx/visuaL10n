@@ -1,4 +1,4 @@
-import {tr} from './locales'
+import {tr,message} from './locales'
 import {catalog} from './catalog'
 import { useEffect,useRef,useState } from 'react'
 import {invoke} from '@tauri-apps/api/core'
@@ -34,7 +34,7 @@ export function Native({autoRefresh,clean,refresh,copies,history,locked,lock}:{
       try {
         const paths=await invoke<string[]>('changed')
         if(active && paths.length && latest.current.clean)latest.current.autoRefresh()
-        if(active) setWarning(paths.length?'External changes · '+paths.join(', '):'')
+        if(active) setWarning(paths.length?tr('External changes')+' · '+paths.join(', '):'')
       } catch(e){if(active)setError(tr(String(e)))}
       if(active) window.setTimeout(()=>{if(active)void poll()},10000)
     }
@@ -45,8 +45,8 @@ export function Native({autoRefresh,clean,refresh,copies,history,locked,lock}:{
     if(history) invoke<Op[]>('operations').then(setOps).catch(e=>setError(tr(String(e))))
   },[history,locked])
   async function commit(id?:number){
-    if(!window.confirm(id ? 'Restore the previous file from local history?' :
-      'Replace '+copies.length+' reviewed files and keep local backups in SQLite?')) return
+    if(!window.confirm(id ? tr('Restore the previous file from local history?') :
+      message('Replace {0} reviewed files and keep local backups in SQLite?',copies.length))) return
     setBusy(true)
     try {
       if(id) await invoke('restore',{id})
@@ -56,14 +56,14 @@ export function Native({autoRefresh,clean,refresh,copies,history,locked,lock}:{
     finally {setBusy(false)}
   }
   return <>
-    <label><input type="checkbox" checked={watch} onChange={e=>setWatch(e.target.checked)}/> Watch loaded files</label>
+    <label><input type="checkbox" checked={watch} onChange={e=>setWatch(e.target.checked)}/> {tr('Watch loaded files')}</label>
     {warning && <p role="alert">{warning}<button onClick={refresh}>{tr('Refresh snapshot')}</button></p>}
     {error && <p role="alert">{error}</p>}
-    {locked && <p role="alert">Disk changed. Export remaining drafts and reopen the folder to refresh the snapshot.</p>}
+    {locked && <p role="alert">{tr('Disk changed. Export remaining drafts and reopen the folder to refresh the snapshot.')}</p>}
     {history && <section className="ui-panel">
       <h2>{tr('Disk history')}</h2>
       {copies.map(c=><div key={c.file}><strong>{c.file}</strong><pre>{c.diff}</pre></div>)}
-      {copies.length>0 && <button disabled={busy||locked} onClick={()=>void commit()}>Apply {copies.length} reviewed files</button>}
+      {copies.length>0 && <button disabled={busy||locked} onClick={()=>void commit()}>{message('Apply {0} reviewed files',copies.length)}</button>}
       {details && <pre>{details}</pre>}
       {ops.map(([id,file,status,time])=><p key={id}>{new Date(time*1000).toLocaleString()} · {file} · {status}
         <button onClick={()=>void inspect(id,file)}>{tr('Key history')}</button>{status!=='restored' && <button disabled={busy||locked} onClick={()=>void commit(id)}>{tr('Restore backup')}</button>}</p>)}

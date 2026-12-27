@@ -1,3 +1,4 @@
+mod rules;
 mod cli;
 mod updates;
 mod scanner;

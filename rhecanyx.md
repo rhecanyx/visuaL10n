@@ -57,6 +57,12 @@ Bu bölüm web sitesi için geliştirme haberi olarak kullanılabilir. Çalışa
 - OpenAI tekli ve toplu önerileri için kullanıcı fiyatına dayalı ortak tahmini maliyet kontrolü eklendi. Panelden çıkıldığında hesap sıfırlanır.
 - Komut satırı doğrulama kapsamı genişletildi. Biçim desteği, platformlar ve güvenli yazma iddiaları test sonuçları beklenerek yayımlanmalı.
 
+### Proje kuralları ve sürüm hazırlığı · Doğrulanmadı
+
+- Proje ayarları terimler, dil çiftine ait çoğul sınıfları ve kalite kurallarıyla dışa aktarılacak şekilde genişletildi. Komut satırında bu ayarları okuyan doğrulama ve aynı biçimdeki incelenmiş kopyayı uygulama kodu eklendi.
+- PO için bağlam, yorum, kaynak referansı, çoğul metni ve inceleme gerektiren fuzzy işareti görünümü eklendi. XML tek CDATA bloğunu koruma ve JSON5 kaçışlı anahtar eşleme kodu güncellendi.
+- Dinamik onay mesajları altı dile bağlandı. İmzalı paketleme profili ve yerel güncelleme manifesti hazırlığı eklendi. Henüz imzalanmış uygulama, çalışan dağıtım kanalı veya doğrulanmış indirme bağlantısı yok.
+
 ## Temel değer önerisi
 
 VisuaL10n, farklı dillerdeki dosyaları ve ad alanlarını görsel bir matriste bir araya getirmeyi; eksik, boş, tutarsız veya geçersiz çevirileri kanıtlarıyla göstermeyi; değişiklikleri dosyaya yazmadan önce gerçek fark olarak inceletmeyi amaçlar. Kaynak kodundaki çeviri anahtarı kullanımları, Git değişiklikleri, yerel çeviri belleği ve isteğe bağlı AI önerileri aynı çalışma alanında erişilebilir olacaktır. Ürün, geliştiricinin mevcut dosya ve Git akışına uyacak şekilde tasarlanır.

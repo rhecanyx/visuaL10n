@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added configurable native validation, ICU comparison, shared Node and UI project rules and additional CLI input and replacement formats.
+- Added PO review metadata, CDATA preservation, escaped key handling and localized confirmations.
+- Added an opt-in signed bundle profile and offline update manifest preparation. All changes remain unverified.
+
 - Added automatic clean-project refresh, locale aliases, scoped namespace hints and dynamic reference candidates.
 - Added localized labels, extended CLI inputs, typed ICU styles, XML code markers and Apple and JSON5 editing paths.
 - Added a shared request estimate for single and batch translation. All changes await consolidated verification.

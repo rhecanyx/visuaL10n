@@ -47,7 +47,8 @@ export function jsonComments(text:string){
     .replace(/"(?:[^"\\]|\\.)*"|,(?=\s*[}\]])/g,m=>m===','?'':m)
 }
 
-export function gettext(text:string){
+export type PoDetails={context?:string,plural?:string,flags:string[],comments:string[],references:string[]}
+export function gettext(text:string,details?:Map<string,PoDetails>){
   const values=new Map<string,string>()
   for(const block of text.split(/\r?\n\s*\r?\n/)){
     const fields=new Map<string,string>()
@@ -67,6 +68,13 @@ export function gettext(text:string){
     for(const [k,v] of fields)if(k.startsWith('msgstr')){
       const key=JSON.stringify([fields.get('msgctxt')??null,id,k.slice(6)])
       if(values.has(key))throw Error('Duplicate PO entry')
+      const notes=block.split(/\r?\n/).filter(l=>l.startsWith('#'))
+      details?.set(key,{
+        context:fields.get('msgctxt'),plural:fields.get('msgid_plural'),
+        flags:notes.filter(x=>x.startsWith('#,')).flatMap(x=>x.slice(2).split(',').map(v=>v.trim())),
+        comments:notes.filter(x=>/^#(?: |\.|$)/.test(x)),
+        references:notes.filter(x=>x.startsWith('#:')).map(x=>x.slice(2).trim())
+      })
       values.set(key,v)
     }
   }

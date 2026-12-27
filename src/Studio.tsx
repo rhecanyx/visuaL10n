@@ -1,4 +1,5 @@
-import {tr} from './locales'
+import {evaluate} from './rules'
+import {tr,message} from './locales'
 import {structural} from './structure'
 import {Suggestions} from './Suggestions'
 import {ImportSheet} from './Exchange'
@@ -7,7 +8,7 @@ import {Native} from './Native'
 import { listen } from '@tauri-apps/api/event'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { catalog, csv, quality, type Catalog, type Snapshot } from './catalog'
+import { catalog, csv, type Catalog, type Snapshot } from './catalog'
 import type { ModuleName } from './ModuleView'
 import { preview, type Draft as Change } from './patch'
 import './studio.css'
@@ -55,7 +56,7 @@ export function Studio(props:Props) {
   const latest=useRef({dirty,busy,root,revision})
   latest.current={dirty,busy,root,revision}
   function replace() {
-    return !dirty || window.confirm('Discard session drafts and terminology? Export them first if needed.')
+    return !dirty || window.confirm(tr('Discard session drafts and terminology? Export them first if needed.'))
   }
   async function open(files?:File[],background=false) {
     if (latest.current.busy || (background?latest.current.dirty:!replace())) return
@@ -146,10 +147,10 @@ export function Studio(props:Props) {
       <button disabled={dirty||busy} onClick={async()=>{
         try {
           const version=await invoke<string>('update',{approved:null})
-          setUpdateStatus(version?'Available · '+version:'No newer version')
-          if(version && confirm('Download and install signed version '+version+'? The app may close.')){
+          setUpdateStatus(version?tr('Available')+' · '+version:tr('No newer version'))
+          if(version && confirm(message('Download and install {0}? The app may close.',version))){
             await invoke('update',{approved:version})
-            setUpdateStatus('Installation requested. Restart the application.')
+            setUpdateStatus(tr('Installation requested. Restart the application.'))
           }
         }catch(e){setUpdateStatus(tr(String(e)))}
       }}>{tr('Check for updates')}</button>
@@ -211,17 +212,10 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     const original = row.cells.get(source)?.value
     const before = row.cells.get(target)?.value
     const value = drafts.get(row.id+target)?.value ?? before
-    const conflict=terms.some(x=>x.source===source && x.target===target && original?.includes(x.term) && value && !value.includes(x.value))
-    let status=quality(original,value,target)
-    if(value && original && ['Translated','Same as source'].includes(status)){
-      const space=(s:string)=>[s.match(/^\s*/)?.[0],s.match(/\s*$/)?.[0]].join('|')
-      if(conflict)status='Terminology'
-      else if(maxLength && [...value].length>maxLength)status='Length limit'
-      else if(rules.preserveWhitespace && space(original)!==space(value))status='Whitespace'
-      else if(rules.checkPunctuation && original.match(/[.!?…]$/)?.[0]!==value.match(/[.!?…]$/)?.[0])status='Punctuation'
-      else if(rules.forbidden.split(',').some(term=>term.trim() && value.includes(term.trim())))status='Forbidden term'
-    }
-    return {...row, original,before,value,status}
+    const status=evaluate(original,value,source,target,{terms,maxLength,rules})
+    const po=row.cells.get(target)?.po
+    if(po?.flags.includes('fuzzy') && ['Translated','Same as source'].includes(status))status='Fuzzy'
+    return {...row, original,before,value,status,po}
   }).filter(r=>r.status!=='Absent'),[data,source,target,drafts,terms,maxLength,rules])
   const sourceRows = rows.filter(r=>r.original!==undefined)
   const ruleKey=(r:typeof rows[number])=>JSON.stringify([r.id,source,target,r.status,r.value])
@@ -252,11 +246,11 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   async function persist(){
     try {
       await invoke('resources',{payload:JSON.stringify({terms,reviewed,changes,ignored,maxLength,rules})})
-      setError('Saved terms, memory, rules and drafts on this device.')
+      setError(tr('Saved terms, memory, rules and drafts on this device.'))
     } catch(e){setError(tr(String(e)))}
   }
   async function recover(){
-    if(!confirm('Replace session terms, memory, rules and drafts with the saved workspace?'))return
+    if(!confirm(tr('Replace session terms, memory, rules and drafts with the saved workspace?')))return
     try {
       const saved=JSON.parse(await invoke<string>('resources',{payload:null}))
       if(!saved.terms)throw Error('No saved workspace')
@@ -268,7 +262,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       }
       setHistory(restored);setCursor(restored.length)
       setTerms(saved.terms);setReviewed(saved.reviewed??[]);setIgnored(saved.ignored??{})
-      setMaxLength(saved.maxLength??0);if(saved.rules)setRules(saved.rules);setError('Loaded saved workspace');mark()
+      setMaxLength(saved.maxLength??0);if(saved.rules)setRules(saved.rules);setError(tr('Loaded saved workspace'));mark()
     } catch(e){setError(tr(String(e)))}
   }
   const [copy,setCopy] = useState<{file:string,text:string,diff:string}>()
@@ -279,7 +273,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     const path=row.cells.get(target)?.file
     const file=project.inputs.find(x=>x.path===path)
     if(!file || !file.path.endsWith('.json'))return
-    const key=action==='rename'?prompt('New member name'):confirm('Preview removal of '+row.key+' in '+file.path+'?')?'':null
+    const key=action==='rename'?prompt(tr('New member name')):confirm(message('Preview removal of {0} in {1}?',row.key,file.path))?'':null
     if(key===null)return
     try{
       const p=structural(file.text,row.key,action,key)
@@ -298,7 +292,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       const edits=changes.filter(e=>destination(e)===file)
       for(const edit of edits) {
         const base=data.rows.find(r=>r.id===edit.id)?.cells.get(source)?.value
-        if(source===edit.locale || !['Translated','Same as source'].includes(quality(base,edit.value,edit.locale)))
+        if(source===edit.locale || !['Translated','Same as source'].includes(evaluate(base,edit.value,source,edit.locale,{terms,maxLength,rules})))
           throw Error('Review source language, empty values and placeholders first.')
       }
       const result=preview(input,edits)
@@ -307,7 +301,16 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       if(/\.(json|jsonc|json5|xcstrings|php|yaml|yml|po|stringsdict|xml|arb|resx|xlf|xliff|properties|strings)$/.test(file))setBatch(items=>[...items.filter(x=>x.file!==file),item])
     } catch(e) {setError(tr(String(e)))}
   }
-  useEffect(()=>{setCopy(undefined);setBatch([]);setError('')},[cursor,history,source,target])
+  useEffect(()=>{setCopy(undefined);setBatch([]);setError('')},[cursor,history,source,target,terms,maxLength,rules])
+  function exportSettings(){
+    let pluralCategories:string[]=[],ordinalCategories:string[]=[]
+    try{
+      pluralCategories=[...new Intl.PluralRules(target).resolvedOptions().pluralCategories]
+      ordinalCategories=[...new Intl.PluralRules(target,{type:'ordinal'}).resolvedOptions().pluralCategories]
+    }catch{/* custom language aliases have no built-in plural data */}
+    const mappings=project.inputs.filter(f=>f.language).map(({path,language,group})=>({path,language,group}))
+    download('workspace.json',JSON.stringify({source,target,rules,maxLength,terms,mappings,pluralCategories,ordinalCategories},null,2))
+  }
   const report = {name:name.split(/[\\/]/).pop(),source,target,files:data.files,sourceKeys:sourceRows.length,
     filled:target?filled:null, warnings:data.warnings, draftCount:drafts.size,
     issues:issues.map(({group,key,status})=>({group,key,status}))}
@@ -372,7 +375,9 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
         <tbody>
           {start>0 && <tr aria-hidden="true" style={{height:start*84}}/>}
           {filtered.slice(start,start+40).map(r=>
-          <tr key={r.id}><td><div>{r.key}<small>{r.group}</small></div></td><td><div>{r.original??'—'}</div></td>
+          <tr key={r.id}><td><div>{r.key}<small>{r.group}</small>{r.po && <details><summary>PO</summary>
+              <pre>{[r.po.context,r.po.plural,...r.po.flags,...r.po.comments,...r.po.references].filter(Boolean).join('\n')}</pre>
+            </details>}</div></td><td><div>{r.original??'—'}</div></td>
             <td>{editing===r.id && page==='Translations' ?
               <form onSubmit={e=>{
                 e.preventDefault()
@@ -389,7 +394,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
                 {memory.filter(m=>m.id!==r.id && m.original===r.original).slice(0,3).map(m=><p key={m.id}>Match · {m.value}</p>)}
               </form> : <div>{r.value??'—'}</div>}</td>
             <td>{page==='Issues' && <button onClick={()=>{
-              const reason=prompt('Why should this finding be ignored?')?.trim()
+              const reason=prompt(tr('Why should this finding be ignored?'))?.trim()
               if(reason){setIgnored({...ignored,[ruleKey(r)]:reason});mark()}
             }}>{tr('Ignore')}</button>}{page==='Memory' && <button onClick={()=>{
               setReviewed([...reviewed,{source,target,group:r.group,term:r.original!,value:r.value!}]);mark()
@@ -417,7 +422,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
         <pre>− {x.before??'∅'}{'\n'}+ {x.value}</pre></section>)}
     </>}
     {page==='Reports' && <>
-      <button onClick={()=>download('workspace.json',JSON.stringify({source,target,rules,maxLength,mappings:project.inputs.filter(f=>f.language).map(({path,language,group})=>({path,language,group}))},null,2))}>{tr('Export settings')}</button>
+      <button onClick={exportSettings}>{tr('Export settings')}</button>
       <button onClick={()=>download('report.md','# Translation review\n\n'+report.issues.map(x=>'- '+[x.group,x.key,x.status].join(' · ').replace(/[<>]/g,'')).join('\n'))}>Markdown</button>
       <button onClick={()=>download('report.html','<!doctype html><meta charset="utf-8"><title>Translation review</title><pre>'+JSON.stringify(report,null,2).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre>')}>HTML</button>
       <pre>{JSON.stringify({...report,issues:report.issues.length},null,2)}</pre>
