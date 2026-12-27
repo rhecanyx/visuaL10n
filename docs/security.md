@@ -15,3 +15,7 @@ The manual updater requires VISUAL10N_UPDATE_URL and VISUAL10N_UPDATE_PUBLIC_KEY
 The journal now covers supported literal PHP, YAML, PO, XML, ARB and related text formats as well as JSON. PHP is limited to static return arrays with unchanged key order. Use disposable data until the pending race and recovery checks pass. Native CLI apply accepts a complete reviewed replacement JSON file. It creates a separate backup in the target directory for explicit writes. The CLI does not create a desktop journal entry.
 
 Batch suggestions use sequential requests, with explicit confirmation, request count and character caps. These are not currency limits. A cancelled request may already have reached the provider. Retrying requires another confirmation.
+
+Model prices are entered by the user. OpenAI requests reserve estimated USD from one mounted suggestions panel using the UTF-8 length of the escaped text, an allowance for instructions and 2,048 output tokens. Reservations include failures and retries. Leaving the panel resets them. This is a local estimate only. Provider billing and tokenization may differ.
+
+The file watcher can refresh a clean snapshot. Move matching requires an unambiguous content match. JSON5 and Apple edits use existing string locations, with unsupported or ambiguous paths requiring manual review.

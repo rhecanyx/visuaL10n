@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added automatic clean-project refresh, locale aliases, scoped namespace hints and dynamic reference candidates.
+- Added localized labels, extended CLI inputs, typed ICU styles, XML code markers and Apple and JSON5 editing paths.
+- Added a shared request estimate for single and batch translation. All changes await consolidated verification.
+
 ### Awaiting consolidated verification
 
 - Expanded localized controls, watched folder discovery, cached refresh, structural JSON edits and restricted writes for additional profiles.

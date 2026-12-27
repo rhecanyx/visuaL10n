@@ -9,8 +9,8 @@ async function validate(paths) {
   for (const path of paths) {
     const stat = await lstat(path)
     total += stat.size
-    if (!stat.isFile() || !path.endsWith('.json') || stat.size > 2097152 || total > 67108864)
-      throw Error('Choose regular JSON files up to 2 MiB each and 64 MiB total.')
+    if (!stat.isFile() || !/\.(json|jsonc|arb|php|ya?ml|strings|po|properties)$/.test(path) || stat.size > 2097152 || total > 67108864)
+      throw Error('Choose regular locale files up to 2 MiB each and 64 MiB total.')
     files.push({path:basename(path),text:new TextDecoder('utf-8',{fatal:true}).decode(await readFile(path))})
   }
   const snapshot = {files,warnings:[],references:[],sources:0}

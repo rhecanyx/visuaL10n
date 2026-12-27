@@ -33,7 +33,7 @@ export function ImportSheet({source,target,data,apply}:{source:string,target:str
       }
       setPending(changes)
       if(!changes.length)setError('No changes')
-    }catch(e){setError(String(e))}
+    }catch(e){setError(tr(String(e)))}
   }
   return <details><summary>{tr('Import CSV / TSV')}</summary>
     <input type="file" accept=".csv,.tsv" onChange={e=>{const file=e.target.files?.[0];if(file)void load(file)}}/>

@@ -1,11 +1,11 @@
 import {tr} from './locales'
 import {catalog} from './catalog'
-import { useEffect,useState } from 'react'
+import { useEffect,useRef,useState } from 'react'
 import {invoke} from '@tauri-apps/api/core'
 
 type Op=[number,string,string,number]
-export function Native({refresh,copies,history,locked,lock}:{
-  refresh:()=>void,copies:{file:string,text:string,original:string,diff:string}[],history:boolean,locked:boolean,lock:()=>void
+export function Native({autoRefresh,clean,refresh,copies,history,locked,lock}:{
+  autoRefresh:()=>void,clean:boolean,refresh:()=>void,copies:{file:string,text:string,original:string,diff:string}[],history:boolean,locked:boolean,lock:()=>void
 }) {
   const [details,setDetails]=useState('')
   async function inspect(id:number,path:string){
@@ -18,28 +18,31 @@ export function Native({refresh,copies,history,locked,lock}:{
       }
       const before=parse(a),after=parse(b)
       setDetails([path,...[...new Set([...before.keys(),...after.keys()])].filter(k=>before.get(k)!==after.get(k)).map(k=>k+'\n− '+(before.get(k)??'∅')+'\n+ '+(after.get(k)??'∅'))].join('\n'))
-    }catch(e){setError(String(e))}
+    }catch(e){setError(tr(String(e)))}
   }
   const [ops,setOps]=useState<Op[]>([])
   const [warning,setWarning]=useState('')
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
   const [watch,setWatch]=useState(false)
+  const latest=useRef({autoRefresh,clean})
+  latest.current={autoRefresh,clean}
   useEffect(()=>{
     if(!watch) return
     let active=true
     async function poll(){
       try {
         const paths=await invoke<string[]>('changed')
+        if(active && paths.length && latest.current.clean)latest.current.autoRefresh()
         if(active) setWarning(paths.length?'External changes · '+paths.join(', '):'')
-      } catch(e){if(active)setError(String(e))}
+      } catch(e){if(active)setError(tr(String(e)))}
       if(active) window.setTimeout(()=>{if(active)void poll()},10000)
     }
     void poll()
     return ()=>{active=false}
   },[watch])
   useEffect(()=>{
-    if(history) invoke<Op[]>('operations').then(setOps).catch(e=>setError(String(e)))
+    if(history) invoke<Op[]>('operations').then(setOps).catch(e=>setError(tr(String(e))))
   },[history,locked])
   async function commit(id?:number){
     if(!window.confirm(id ? 'Restore the previous file from local history?' :
@@ -49,7 +52,7 @@ export function Native({refresh,copies,history,locked,lock}:{
       if(id) await invoke('restore',{id})
       else await invoke('apply_copy',{edits:copies.map(c=>({path:c.file,original:c.original,edited:c.text}))})
       lock()
-    } catch(e){setError(String(e));lock()}
+    } catch(e){setError(tr(String(e)));lock()}
     finally {setBusy(false)}
   }
   return <>

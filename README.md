@@ -24,3 +24,9 @@ Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/
 [Specification](VisuaL10n-Codex-Proje-Baslangic.md) · [Architecture](docs/architecture.md) · [Website source](rhecanyx.md)
 
 The [local website draft](website/index.html) references the repository branding directory. It has not been deployed.
+
+## Latest unverified changes
+
+Folder watching refreshes clean workspaces and attempts unique move matching. Manual mappings use `path | language | group`. The native validator also accepts ARB, YAML, JSON5, JSONC, Android XML, RESX and XLIFF text. Native apply remains JSON-only.
+
+OpenAI requests require model rates per million tokens and a local USD estimate limit. The single and batch forms share a reservation for the current panel. Actual charges are set by the provider. No live service, release or signing checks have been performed.

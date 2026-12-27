@@ -46,8 +46,16 @@ Bu bölüm web sitesi için geliştirme haberi olarak kullanılabilir. Çalışa
 - İç içe JSON anahtarları, hedef anahtar adı değişikliği ve silme önizlemesi eklendi. Kısıtlı PHP, YAML, PO, XML ve ilişkili biçimler için dosya uygulama kodu yazıldı. Karmaşık varyantların desteği henüz doğrulanmadı.
 - Menü ve ortak kontroller altı dile bağlandı. Bazı açıklamalar ve hata metinleri İngilizce kaldı.
 - ICU seçim ve çoğul yapıları, terim, boşluk ve noktalama denetimleri genişletildi. Vue kaynak incelemesi ve işlem geçmişinde anahtar farkları eklendi.
-- İncelenmiş bellekte benzerlik sıralaması ve toplu öneriler için istek sayısı, karakter sınırı, iptal ve elle tekrar deneme eklendi. Parasal maliyet sınırı bulunmuyor.
+- İncelenmiş bellekte benzerlik sıralaması ve toplu öneriler için istek sayısı, karakter sınırı, iptal ve elle tekrar deneme eklendi. Kullanıcının girdiği birim fiyatlarla panel bazında tahmini USD sınırı eklendi. Sağlayıcı faturası bu tahminden farklı olabilir.
 - Yerel JSON5 okuma, JSON komut satırı doğrulaması ve incelenmiş kopyayı yedekle uygulama kodlandı. Web sitesi taslağı yereldir. Test, imza ve yayın bekliyor.
+
+### Son eklemeler · Toplu test bekliyor
+
+- Taslaksız klasörlerde otomatik yenileme ve benzersiz içerik eşleşmesiyle taşınmış dosya eşlemesini koruma kodlandı.
+- JSON5 ve Apple kataloglarında mevcut metinlere yönelik düzenlemeler, XML satır içi kod işaretleri, çoklu XLIFF segmentleri ve ek ICU biçimleri için kod eklendi.
+- Kaynak taramasında kapsam ve takma adlar ile dinamik anahtar önekleri değerlendiriliyor. Çalışma zamanına bağlı kullanımlar aday olarak kalıyor.
+- OpenAI tekli ve toplu önerileri için kullanıcı fiyatına dayalı ortak tahmini maliyet kontrolü eklendi. Panelden çıkıldığında hesap sıfırlanır.
+- Komut satırı doğrulama kapsamı genişletildi. Biçim desteği, platformlar ve güvenli yazma iddiaları test sonuçları beklenerek yayımlanmalı.
 
 ## Temel değer önerisi
 

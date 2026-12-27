@@ -1,3 +1,4 @@
+import {inline} from './xml.ts'
 import {schema} from './icu.ts'
 import {literals,literalFormat,gettext,jsonComments} from './formats.ts'
 export type InputFile = { path: string, text: string, raw?:string|null, language?:string, group?:string }
@@ -20,7 +21,12 @@ export function identify(path: string) {
   const suffix = stem.match(/[._]([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)$/)
   let language = ''
   let group = name
-  if (locale.test(stem) && !parts.some(x=>locale.test(x) && !['src','app','lib','res'].includes(x)) && !suffix) {
+  const lproj=parts.findIndex(x=>x.endsWith('.lproj'))
+  if(lproj>=0){
+    language=parts[lproj].slice(0,-6)
+    if(language==='Base')language='und'
+    parts[lproj]='{locale}.lproj'
+  }else if (locale.test(stem) && !parts.some(x=>locale.test(x) && !['src','app','lib','res'].includes(x)) && !suffix) {
     language = stem
     group = name.replace(stem, '{locale}')
   } else if (suffix) {
@@ -61,12 +67,14 @@ function entries(file: InputFile) {
     const doc = new DOMParser().parseFromString(text, 'application/xml')
     if (doc.querySelector('parsererror')) throw Error('Invalid XML')
     for(const item of doc.querySelectorAll('resources > plurals > item')){
-      if(!item.children.length)add(JSON.stringify([item.parentElement?.getAttribute('name'),item.getAttribute('quantity')]),item.textContent??'')
+      add(JSON.stringify([item.parentElement?.getAttribute('name'),item.getAttribute('quantity')]),inline(item))
     }
     for (const node of doc.querySelectorAll('resources > string, root > data, trans-unit, unit')) {
       const key = node.getAttribute('name') ?? node.getAttribute('id')
       const val = node.localName === 'string' ? node : node.querySelector('value, target')
-      if (key && val && !val.children.length) add(key, val.textContent ?? '')
+      const targets=node.querySelectorAll('segment > target')
+      if(key && targets.length>1)targets.forEach((t,i)=>add(JSON.stringify([key,i]),inline(t)))
+      else if(key && val && !node.hasAttribute('type') && !node.hasAttribute('mimetype'))add(key,inline(val))
     }
   } else if (/\.pot?$/.test(file.path)) {
     for(const [key,value] of gettext(text))add(key,value)
@@ -127,7 +135,10 @@ export function catalog(snapshot: Snapshot) {
           if(!variants.size)variants.set(JSON.stringify([key]),new Map())
           for(const [name,cells] of variants){
             if(!cells.has(source))cells.set(source,{file:file.path,value:key})
-            for(const locale of cells.keys())locales.add(locale)
+            for(const locale of cells.keys()){
+              locales.add(locale)
+              mapping.set(JSON.stringify([file.path,locale]),file.path)
+            }
             const id=JSON.stringify([file.path,name])
             rows.set(id,{id,key:name,group:file.path,cells})
           }
@@ -172,13 +183,13 @@ export function csv(rows:string[][]) {
 }
 
 export function quality(source:string|undefined,target:string|undefined,locale:string){
-  if(source && target && /\{[^,{}]+,\s*(plural|selectordinal|select|number|date|time)\b/.test(source+target)){
+  if(source && target && /\{[^,{}]+,\s*(plural|selectordinal|select|number|date|time|spellout|ordinal|duration)\b/.test(source+target)){
     try{
       if(schema(source)!==schema(target,locale))return 'ICU argument mismatch'
     }catch(e){return e instanceof Error ? e.message : 'Invalid ICU'}
-    return source===target?'Same as source':'Translated'
   }
-  const base=diagnose(source,target)
+  const base=source && target && /\{[^,{}]+,\s*(plural|selectordinal|select|number|date|time|spellout|ordinal|duration)\b/.test(source+target)
+    ? (source===target?'Same as source':'Translated') : diagnose(source,target)
   if(!source||!target||base!=='Translated')return base
   const markup=(s:string)=>s.match(/<\/?[\w:-]+[^>]*>|https?:\/\/[^\s)]+/g)?.join('|')??''
   if(markup(source)!==markup(target))return 'Markup or link mismatch'

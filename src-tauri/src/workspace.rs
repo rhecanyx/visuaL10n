@@ -68,12 +68,12 @@ pub struct Snapshot {
 pub fn cancel(state: State<Session>) { state.cancelled.store(true, Ordering::Relaxed); }
 
 #[tauri::command]
-pub async fn scan(app: tauri::AppHandle, state: State<'_, Session>, sources: bool) -> Result<Snapshot, String> {
+pub async fn scan(app: tauri::AppHandle, state: State<'_, Session>, sources: bool, include:Vec<String>) -> Result<Snapshot, String> {
     let root = state.path()?;
     state.cancelled.store(false, Ordering::Relaxed);
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Session>();
-        let result = collect(&root, sources, &session.cancelled, |index| {let _=app.emit("scan-progress",index);})?;
+        let result = collect(&root, sources, &include, &session.cancelled, |index| {let _=app.emit("scan-progress",index);})?;
         if root != session.path()? || session.cancelled.load(Ordering::Relaxed) {return Err("Scan cancelled".into())}
         *session.baseline.lock().map_err(err)? = result.files.iter()
             .map(|file| (root.join(&file.path),file.raw.as_ref().unwrap_or(&file.text).clone())).collect();
@@ -83,7 +83,7 @@ pub async fn scan(app: tauri::AppHandle, state: State<'_, Session>, sources: boo
     }).await.map_err(err)?
 }
 
-fn collect(root: &Path, sources: bool, stop: &AtomicBool, progress: impl Fn(usize)) -> Result<Snapshot, String> {
+fn collect(root: &Path, sources: bool, include:&[String], stop: &AtomicBool, progress: impl Fn(usize)) -> Result<Snapshot, String> {
     let mut out = Snapshot::default();
     let mut bytes = 0;
     let walker = project_walk(root);
@@ -96,10 +96,11 @@ fn collect(root: &Path, sources: bool, stop: &AtomicBool, progress: impl Fn(usiz
         let file = entry.path();
         let ext = file.extension().and_then(|x| x.to_str()).unwrap_or("");
         let path = file.strip_prefix(root).map_err(err)?.to_string_lossy().replace('\\', "/");
+        let explicit=include.contains(&path);
         let source = matches!(ext, "js"|"jsx"|"ts"|"tsx"|"vue") ||
-            (ext=="php" && !locale_path(&path));
+            (ext=="php" && !explicit && !locale_path(&path));
         if !(if source { sources } else { matches!(ext, "xcstrings"|"stringsdict"|"php"|"strings"|"jsonc"|"json5"|"pot"|"json"|"yaml"|"yml"|"arb"|"po"|"xml"|"properties"|"resx"|"xlf"|"xliff") }) { continue }
-        if !source && ext!="xcstrings" && !locale_path(&path) { continue }
+        if !source && !explicit && ext!="xcstrings" && !locale_path(&path) { continue }
         if file.canonicalize().map_err(err)? != file || !file.starts_with(root) { return Err("Path changed during scan".into()) }
         let mut data = Vec::new();
         fs::File::open(file).map_err(err)?.take(2_097_153).read_to_end(&mut data).map_err(err)?;
@@ -140,6 +141,7 @@ pub(crate) fn locale_path(path: &str) -> bool {
     use std::sync::OnceLock;
     static LOCALE: OnceLock<Regex> = OnceLock::new();
     let path=path.trim_start_matches("src/").trim_start_matches("lib/").trim_start_matches("app/");
+    if path.contains(".lproj/"){return true}
     LOCALE.get_or_init(|| Regex::new(r"(^|/|[._-])[a-z]{2,3}([-_][A-Za-z0-9]{1,8})*(/|\.[^.]+$)|(^|/)values/strings\.xml$").unwrap()).is_match(path)
 }
 
@@ -195,7 +197,7 @@ pub fn cli(args:&[String])->Result<i32,String>{
     }
     let root=Path::new(&args[1]).canonicalize().map_err(err)?;
     if !root.is_dir() || root.parent().is_none(){return Err("Choose a project directory".into())}
-    let snapshot=collect(&root,mode=="references",&AtomicBool::new(false), |_|{})?;
+    let snapshot=collect(&root,mode=="references",&[],&AtomicBool::new(false), |_|{})?;
     let paths:Vec<_>=snapshot.files.iter().map(|file|&file.path).collect();
     println!("{}",serde_json::json!({
         "files":paths,"sources":snapshot.sources,"references":snapshot.references,

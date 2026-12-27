@@ -46,7 +46,7 @@ pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<()
         let path=Path::new(&edit.path);
         let file=root.join(path);
         let extension=path.extension().and_then(|e|e.to_str()).unwrap_or("");
-        if !matches!(extension,"json"|"php"|"yaml"|"yml"|"xml"|"po"|"resx"|"xlf"|"xliff"|"arb"|"properties"|"strings") || path.is_absolute() || edit.edited.len()>2097152 ||
+        if !matches!(extension,"json"|"jsonc"|"json5"|"xcstrings"|"php"|"yaml"|"yml"|"xml"|"po"|"stringsdict"|"resx"|"xlf"|"xliff"|"arb"|"properties"|"strings") || path.is_absolute() || edit.edited.len()>2097152 ||
             !path.components().all(|c|matches!(c,std::path::Component::Normal(_))) || !seen.insert(file.clone()) {
             return Err("Invalid or duplicate target".into())
         }
@@ -56,8 +56,13 @@ pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<()
         for text in [&edit.original,&edit.edited] {
             let body=text.trim_start_matches('\u{feff}');
             match extension {
-                "json"|"arb"=>{serde_json::from_str::<serde_json::Value>(body).map_err(err)?;},
+                "json"|"xcstrings"|"arb"=>{serde_json::from_str::<serde_json::Value>(body).map_err(err)?;},
+                "jsonc"|"json5"=>{json5::from_str::<serde_json::Value>(body).map_err(err)?;},
                 "yaml"|"yml"=>{serde_yaml_ng::from_str::<serde_yaml_ng::Value>(body).map_err(err)?;},
+                "stringsdict"=>{
+                    let clean=regex::Regex::new(r#"<!DOCTYPE plist PUBLIC "[^"]*" "[^"]*">"#).map_err(err)?.replace(body,"");
+                    roxmltree::Document::parse(&clean).map_err(err)?;
+                },
                 "xml"|"resx"|"xlf"|"xliff"=>{roxmltree::Document::parse(body).map_err(err)?;},
                 "php"=>if crate::scanner::php_shape(body)?!=crate::scanner::php_shape(&edit.original)?{
                     return Err("PHP structure changed".into())

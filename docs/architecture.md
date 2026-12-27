@@ -9,3 +9,5 @@ The Rust desktop and native CLI share folder enumeration. Tree-sitter scans JS, 
 ## Latest implementation
 
 The watcher polls for new candidates and changed paths. Refresh is explicit and reuses previously parsed inputs with matching content and mapping. The matrix supports structural JSON operations. Format-specific segments and literal profiles constrain changes to known fields. Vue parsing combines an HTML tree with embedded script analysis. The desktop JSON5 reader uses a Rust parser. Node and native validation currently have different rule coverage.
+
+The desktop watcher can refresh a clean project and reuse matching inputs. Explicit paths extend locale detection inside the authorized walk. JSON5 and Apple string replacements preserve untouched spans. XML inline elements appear as ordered markers. Rust syntax analysis tracks scoped hook aliases and reports template prefixes as candidates.

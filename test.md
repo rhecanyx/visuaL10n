@@ -124,3 +124,19 @@ Bu turda hiçbir doğrulama çalıştırılmadı. Aşağıdaki kontroller öncek
 - [ ] Faz 6. Yerel klasör taramasında JSON5 tek tırnak, yorum, tırnaksız üye, hex, trailing comma ve yinelenen anahtarı dene. Tarayıcıdaki sınırlı profil ile karşılaştır. ARB metadata ve Apple varyasyonlarını incele. Düzenlenemeyen biçimler için yazma düğmesi sunulmamalı.
 - [ ] Faz 7. Yerel çalıştırılabilir dosyada validate en.json tr.json ve apply en.json tr.json reviewed.json --dry-run dene. Önizlemede disk aynı kalmalı. Yalnız geçici kopyada --write ile yedek, bozuk dosya, kaynakla aynı hedef, yetki ve dış değişim kontrollerini dene. Yerel, Node ve arayüz sonuçlarını karşılaştır. Gelişmiş kuralların kaydı, yeniden açılması ve ayar çıktısını denetle.
 - [ ] Faz 8. website/index.html taslağını dar ve geniş ekranda, klavye ve açık/koyu sistem tercihiyle incele. Logo yolu ve geliştirme durumu doğru olmalı. İmza, canlı dağıtım, domain ve yayın işlemleri bu testin dışında.
+
+## H · Son geliştirme turu
+
+Bu bölümdeki bütün maddeler bekliyor. Önceki turlarda salt okunur veya elle yenilenen kapsamlar için aşağıdaki güncel davranışı esas al. Yalnız geçici örnekler kullan.
+
+- [ ] Altı dilde ana menü, durum, ekran okuyucu etiketleri, hata mesajları, dil değişimi ve HTML lang değerini incele. Kullanıcı metni, model adı ve dosya yolu çevrilmemeli. Çevrilmeden kalan metinleri kaydet.
+- [ ] Özel dosya yolunu ve özel dil takma adını eşle. Klasör dışındaki veya ignore kapsamındaki dosya okunmamalı. Bölge ve Apple .lproj adlarını karşılaştır.
+- [ ] İzlemeyi aç. İçeriği eşsiz bir dosyayı yeniden adlandır ve sonra aynı içeriğe sahip iki dosyayı taşı. Yalnız kesin eşleşmede özel eşleme taşınmalı. Taslak, açık düzenleyici, yazma işlemi ve hazırlanmış önizleme varken yenileme bunları kaybetmemeli. Bozuk ve kaybolan tüm dosyalarda önceki görünüm korunmalı.
+- [ ] JSON5 ve JSONC yorumları, tek tırnak, kaçış, dizi, trailing comma ve tırnaksız anahtarlarda yalnız seçilen değerin değiştiğini bayt düzeyinde karşılaştır. Yinelenen ve belirsiz anahtarların yazımı engellenmeli.
+- [ ] Apple xcstrings aynı anahtarın farklı dilleri, cihaz ve plural varyasyonlarında birden fazla hedefi düzenle. stringsdict üstbilgisi, anahtar sırası, metadata ve seçilmeyen varyantlar aynı kalmalı. Eksik stringUnit durumunu dene.
+- [ ] XML ve XLIFF iç içe etiketler, boş kod, entity, yorum ve çoklu segmentlerle açılmalı. Sabit kod işaretçisi eksikse veya sırası değişmişse dışa aktarma durmalı. Değişmeyen etiketler öznitelikleriyle korunmalı. CDATA ve desteklenmeyen içerik güvenli biçimde reddedilmeli.
+- [ ] ICU spellout, ordinal, duration, number/date stilleri, tırnak kaçışı, sayısal tam eşleşme ve hatalı varyantı incele. Aynı mesajdaki etiket, bağlantı ve satır sonu hataları da görünmeli.
+- [ ] Aynı dosyada farklı fonksiyonlara ait useTranslation çağrıları, takma adlar, açık ns parametresi ve şablon değişkenlerini dene. Dinamik önek yalnız aday olmalı. Kullanımı belirsiz anahtarlar otomatik silinmemeli.
+- [ ] Gerçek sağlayıcı çağırmadan, sahte yanıtlarla OpenAI isteklerinde model fiyatı, pozitif USD sınırı, tekli ve toplu ortak rezerv, tekrar deneme, iptal ve eşzamanlı istekleri dene. Limit aşımında ağ isteği çıkmamalı. Model değişince fiyatlar sıfırlanmalı. Yerel sağlayıcı fiyat gerektirmemeli. Tahmini rezervi gerçek fatura gibi göstermemeli.
+- [ ] Rust validate için JSON, JSONC, JSON5, YAML, ARB, XML, XLIFF ve RESX çiftleri kullan. Node ve arayüzle ortak kuralları karşılaştır. CLI apply genişletilmiş biçimlerde yazmayı reddetmeli. UI ve CLI için boş kaynak, metadata, markup ve satır sonu kapsamını belgeleyin.
+- [ ] Son aşamada izole kopyada bağımlılık çözümleme, tür denetimi, Rust kontrolleri, derleme, çalışma zamanı, CI, yarış/çökme kurtarma, platform paketleri ve imzalı güncelleme provasını A–G ile birleştir. Yayın ve ücretli istek başlatma.

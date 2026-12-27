@@ -1,3 +1,4 @@
+import {jsonSpans} from './jsonSpans'
 import {segmentPatch} from './segments'
 import {structural} from './structure'
 import {literalFormat,literals} from './formats'
@@ -7,6 +8,14 @@ export type Draft = { id:string, locale:string, value:string, before?:string, ke
 
 // Keep the original punctuation, escapes outside edited strings, whitespace and BOM.
 export function preview(file:InputFile, changes:Draft[]) {
+  if(/\.(xcstrings|jsonc|json5)$/.test(file.path)){
+    const result=jsonSpans(file,changes)
+    if(file.path.endsWith('.json5') && file.raw)return result
+    const parsed=catalog({files:[{...file,text:result.text}],warnings:[],sources:0,references:[]})
+    if(parsed.warnings.length||changes.some(c=>parsed.rows.find(r=>r.id===c.id)?.cells.get(c.locale)?.value!==c.value))
+      throw Error('Cannot verify the edited catalog')
+    return result
+  }
   if(literalFormat.test(file.path)){
     const initial=file.raw??file.text
     const segments=literals(file.path,initial)
@@ -30,7 +39,7 @@ export function preview(file:InputFile, changes:Draft[]) {
   }
   const rows = read(file.text)
   const edits = new Map(changes.map(c=>[c.id,c]))
-  if(/\.(po|xml|resx|xlf|xliff)$/.test(file.path)){
+  if(/\.(po|stringsdict|xml|resx|xlf|xliff)$/.test(file.path)){
     const result=segmentPatch(file,changes)
     const parsed=new Map(read(result.text).map(r=>[r.id,r]))
     if(parsed.size!==rows.length || rows.some(r=>[...r.cells].some(([locale,c])=>

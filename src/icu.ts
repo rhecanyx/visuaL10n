@@ -39,10 +39,18 @@ export function schema(text:string,locale?:string) {
       take(',')
       const kind=token()
       args.add(name+':'+kind)
-      if(['number','date','time'].includes(kind)){
+      if(['number','date','time','spellout','ordinal','duration'].includes(kind)){
         if(text[i]===','){
           i++
-          while(i<text.length && text[i]!=='}')i++
+          const start=i
+          let quoted=false
+          while(i<text.length){
+            if(text[i]==="'")quoted=!quoted
+            if(!quoted && text[i]==='}')break
+            if(!quoted && text[i]==='{')throw Error('Invalid ICU style')
+            i++
+          }
+          if(quoted||!text.slice(start,i).trim())throw Error('Invalid ICU style')
         }
         take('}');continue
       }
@@ -56,6 +64,7 @@ export function schema(text:string,locale?:string) {
       const options=new Set<string>()
       while(i<text.length && text[i]!=='}'){
         const variant=token()
+        if(variant.startsWith('=') && !/^=-?\d+(?:\.\d+)?$/.test(variant))throw Error('Invalid exact plural')
         if(options.has(variant))throw Error('Duplicate ICU variant')
         options.add(variant)
         if(kind==='select'||variant.startsWith('='))args.add(name+'='+variant)

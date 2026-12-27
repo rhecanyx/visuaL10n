@@ -12,23 +12,45 @@ pub fn references(ext:&str,text:&str)->Result<Vec<(usize,String)>,String>{
     let tree=parser.parse(text,None).ok_or("Source parse interrupted")?;
     let mut cursor=tree.walk();
     let mut results=Vec::new();
-    let ns=regex::Regex::new(r#"useTranslation\(\s*['"]([\w.-]+)['"]\s*\)"#).map_err(|e|e.to_string())?;
-    let namespaces:std::collections::HashSet<_>=ns.captures_iter(text).map(|m|m[1].to_owned()).collect();
+    let binding=regex::Regex::new(r#"\{\s*t(?:\s*:\s*([A-Za-z_$][\w$]*))?\s*[,}]?.*?\}\s*=\s*useTranslation\(\s*['"]([\w.-]+)['"]"#).map_err(|e|e.to_string())?;
+    let explicit=regex::Regex::new(r#"\bns\s*:\s*['"]([\w.-]+)['"]"#).map_err(|e|e.to_string())?;
+    let mut bindings=std::collections::HashMap::<String,Vec<String>>::new();
+    let mut scopes=Vec::new();
     loop {
         let node=cursor.node();
+        while scopes.last().is_some_and(|(end,_,_):&(usize,String,String)| *end<=node.start_byte()){
+            if let Some((_,name,_))=scopes.pop(){if let Some(stack)=bindings.get_mut(&name){stack.pop();}}
+        }
+        if node.kind()=="variable_declarator"{
+            if let Some(m)=binding.captures(&text[node.byte_range()]){
+                let alias=m.get(1).map(|x|x.as_str()).unwrap_or("t").to_owned();
+                let mut scope=node;
+                while !matches!(scope.kind(),"statement_block"|"program"){
+                    if let Some(parent)=scope.parent(){scope=parent}else{break}
+                }
+                bindings.entry(alias.clone()).or_default().push(m[2].to_owned());
+                scopes.push((scope.end_byte(),alias,m[2].to_owned()));
+            }
+        }
         if matches!(node.kind(),"call_expression"|"function_call_expression"){
             if let (Some(function),Some(arguments))=(node.child_by_field_name("function"),node.child_by_field_name("arguments")){
                 let callee=&text[function.byte_range()];
-                if matches!(callee,"t"|"i18n.t"|"$t"|"__"|"trans"|"lang"){
+                if bindings.get(callee).is_some_and(|v|!v.is_empty()) || matches!(callee,"t"|"i18n.t"|"$t"|"__"|"trans"|"lang"){
                     if let Some(arg)=arguments.named_child(0){
                         let literal=&text[arg.byte_range()];
-                        if literal.len()>2 && literal.len()<=258 &&
+                        let ns=explicit.captures(&text[arguments.byte_range()]).map(|m|m[1].to_owned())
+                            .or_else(||bindings.get(callee).and_then(|v|v.last()).cloned());
+                        if literal.starts_with('`') && literal.contains("${"){
+                            let prefix=literal[1..].split("${").next().unwrap_or("");
+                            let namespace=ns.as_ref().map(|x|format!("{x}:")).unwrap_or_default();
+                            results.push((arg.start_position().row+1,format!("{namespace}{prefix}*")));
+                        }else if literal.len()>2 && literal.len()<=258 &&
                             (literal.starts_with('"')||literal.starts_with('\'')) &&
                             literal.as_bytes().first()==literal.as_bytes().last(){
                             let key=&literal[1..literal.len()-1];
                             if !key.chars().any(|c|matches!(c,'\\'|'$'|'\''|'"'|'\n')){
-                                let id=if callee=="t" && !key.contains(':') && namespaces.len()==1{
-                                    format!("{}:{key}",namespaces.iter().next().unwrap())
+                                let id=if !key.contains(':') && ns.is_some(){
+                                    format!("{}:{key}",ns.as_deref().unwrap_or_default())
                                 }else{key.to_owned()};
                                 results.push((arg.start_position().row+1,id));
                             }
