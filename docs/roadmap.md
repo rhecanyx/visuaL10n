@@ -1,6 +1,6 @@
 # Roadmap
 
-Implementation awaits [consolidated verification](../test.md). No test, build, platform or publication result is claimed here.
+The [first consolidated run](../test.md) on macOS arm64 passed frontend type checking, production build, 21 Node tests and 9 isolated Rust tests. Chrome exercised synthetic editor and XML flows. Full desktop verification is blocked by Cargo registry access, missing git2 and file watcher startup.
 
 | Phase | Code prepared | Verification and scope boundaries |
 |---|---|---|

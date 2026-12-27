@@ -1,6 +1,6 @@
 # VisuaL10n
 
-Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. Bu sürümün derleme ve test sonuçları bekleniyor.
+Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. Ön yüz derlendi. 21 Node testi ve ayrı derlenen 9 Rust testi geçti. Masaüstü uygulamasının tamamı henüz derlenemedi.
 
 ## Kurulum ve kullanım
 

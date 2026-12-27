@@ -1,8 +1,12 @@
 # VisuaL10n — Rhecanyx web sitesi içerik kaynağı
 
-> Durum: Proje başlangıcı. Bu dosyada belirtilen ürün hedeflerinin bazıları **kısmen kodlandı, doğrulanmadı**; tamamlanmış veya yayınlanmış işlevler olarak sunulmamalıdır.
+> Durum: İlk doğrulama turu başladı. Bu dosyada belirtilen ürün hedeflerinin bazıları **kısmen kodlandı, doğrulanmadı**; tamamlanmış veya yayınlanmış işlevler olarak sunulmamalıdır.
 > Kaynak: [VisuaL10n-Codex-Proje-Baslangic.md](VisuaL10n-Codex-Proje-Baslangic.md), 22 Aralık 2026, sürüm 1.0.
 > Bu dosya, Rhecanyx web sitesi üzerinde VisuaL10n sayfasını hazırlayan proje tarafından okunmak üzere tutulur. Uygulamadaki doğrulanmış değişikliklerle birlikte güncellenmelidir.
+
+## 27 Aralık 2026 doğrulama kaydı
+
+macOS arm64 üzerinde ön yüz üretim derlemesi, 21 Node testi ve uygulamadan ayrı derlenen dört Rust modülünde 9 test geçti. Chrome üzerinde sentetik çeviri matrisi, taslak önizleme ve altı XML tabanlı örnek denendi. Aşağıdaki geliştirme etiketleri için güncel kanıt [test.md](test.md) dosyasındadır. Tam Tauri uygulaması ve yükleyici doğrulanmadı. Web sayfasında genel biçim uyumluluğu, hazır indirme veya platform desteği ilan edilmemeli.
 
 ## Ürün kimliği
 

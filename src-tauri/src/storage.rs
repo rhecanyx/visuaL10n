@@ -1,205 +1,325 @@
-use crate::workspace::{database,Session};
+use crate::files::{replace, snapshot};
+use crate::workspace::{database, Session};
 use rusqlite::params;
-use std::{fs,io::{Read,Write},path::{Path,PathBuf}};
-use tauri::{AppHandle,State};
+use std::{
+    io::Write,
+    path::{Path, PathBuf},
+};
+use tauri::{AppHandle, State};
 
-fn err(e:impl std::fmt::Display)->String { e.to_string() }
-
-fn snapshot(root:&Path,path:&Path)->Result<(String,&'static str),String>{
-    if !path.starts_with(root) || path.canonicalize().map_err(err)? != path ||
-        !path.is_file() || path.is_symlink() {
-        return Err("File outside the selected folder or replaced".into())
-    }
-    let mut text=Vec::new();
-    fs::File::open(path).map_err(err)?.take(2097153).read_to_end(&mut text).map_err(err)?;
-    if text.len()>2097152 {return Err("Size limit exceeded".into())}
-    crate::encoding::decode(&text)
-}
-
-fn replace(root:&Path,path:&Path,expected:&str,next:&str,expected_encoding:&str)->Result<(),String>{
-    let parent=path.parent().ok_or("No parent")?;
-    let (original,encoding)=snapshot(root,path)?;
-    if original!=expected || encoding!=expected_encoding {return Err("External change detected".into())}
-    let permissions=fs::metadata(path).map_err(err)?.permissions();
-    if permissions.readonly() {return Err("File is read-only".into())}
-    let mut tmp=tempfile::NamedTempFile::new_in(parent).map_err(err)?;
-    let output=crate::encoding::encode(next,encoding)?;
-    if output.len()>2097152{return Err("Encoded file too large".into())}
-    tmp.write_all(&output).map_err(err)?;
-    tmp.as_file().set_permissions(permissions).map_err(err)?;
-    tmp.as_file().sync_all().map_err(err)?;
-    if snapshot(root,path)?!=(original,encoding) {return Err("File changed during review".into())}
-    tmp.persist(path).map_err(err)?;
-    #[cfg(unix)]
-    fs::File::open(parent).and_then(|f|f.sync_all()).map_err(err)?;
-    let (after,format)=snapshot(root,path)?;
-    if after!=next || format!=encoding {return Err("Check recovery journal".into())}
-    Ok(())
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
 }
 
 #[derive(serde::Deserialize)]
-pub struct Edit { path:String,original:String,edited:String }
+pub struct Edit {
+    path: String,
+    original: String,
+    edited: String,
+}
 
 #[tauri::command]
-pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<(),String>{
-    let root=state.path()?;
-    if edits.is_empty() || edits.len()>100 {return Err("Choose between 1 and 100 files".into())}
-    let mut files=state.baseline.lock().map_err(err)?;
-    let mut seen=std::collections::HashSet::new();
+pub fn apply_copy(app: AppHandle, state: State<Session>, edits: Vec<Edit>) -> Result<(), String> {
+    let root = state.path()?;
+    if edits.is_empty() || edits.len() > 100 {
+        return Err("Choose between 1 and 100 files".into());
+    }
+    let mut files = state.baseline.lock().map_err(err)?;
+    let mut seen = std::collections::HashSet::new();
     for edit in &edits {
-        let path=Path::new(&edit.path);
-        let file=root.join(path);
-        let extension=path.extension().and_then(|e|e.to_str()).unwrap_or("");
-        if !matches!(extension,"json"|"jsonc"|"json5"|"csv"|"tsv"|"xcstrings"|"php"|"yaml"|"yml"|"xml"|"po"|"ts"|"stringsdict"|"resx"|"xlf"|"xliff"|"arb"|"properties"|"strings") || path.is_absolute() || edit.edited.len()>2097152 ||
-            !path.components().all(|c|matches!(c,std::path::Component::Normal(_))) || !seen.insert(file.clone()) {
-            return Err("Invalid or duplicate target".into())
+        let path = Path::new(&edit.path);
+        let file = root.join(path);
+        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if !matches!(
+            extension,
+            "json"
+                | "jsonc"
+                | "json5"
+                | "csv"
+                | "tsv"
+                | "xcstrings"
+                | "php"
+                | "yaml"
+                | "yml"
+                | "xml"
+                | "po"
+                | "ts"
+                | "stringsdict"
+                | "resx"
+                | "xlf"
+                | "xliff"
+                | "arb"
+                | "properties"
+                | "strings"
+        ) || path.is_absolute()
+            || edit.edited.len() > 2097152
+            || !path
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+            || !seen.insert(file.clone())
+        {
+            return Err("Invalid or duplicate target".into());
         }
-        let baseline=files.get(&file).ok_or("File not in scanned snapshot")?;
-        if baseline.0!=edit.original || snapshot(&root,&file)?!=*baseline {
-            return Err(format!("Snapshot changed: {}",edit.path))
+        let baseline = files.get(&file).ok_or("File not in scanned snapshot")?;
+        if baseline.0 != edit.original || snapshot(&root, &file)? != *baseline {
+            return Err(format!("Snapshot changed: {}", edit.path));
         }
-        if edit.original.starts_with('\u{feff}')!=edit.edited.starts_with('\u{feff}') ||
-            crate::encoding::encode(&edit.edited,baseline.1)?.len()>2097152 {
-            return Err("Encoding or size changed beyond the writable profile".into())
+        if edit.original.starts_with('\u{feff}') != edit.edited.starts_with('\u{feff}')
+            || crate::encoding::encode(&edit.edited, baseline.1)?.len() > 2097152
+        {
+            return Err("Encoding or size changed beyond the writable profile".into());
         }
-        for text in [&edit.original,&edit.edited] {
-            let body=text.trim_start_matches('\u{feff}');
+        for text in [&edit.original, &edit.edited] {
+            let body = text.trim_start_matches('\u{feff}');
             match extension {
-                "json"|"xcstrings"|"arb"=>{serde_json::from_str::<serde_json::Value>(body).map_err(err)?;},
-                "jsonc"|"json5"=>{json5::from_str::<serde_json::Value>(body).map_err(err)?;},
-                "yaml"|"yml"=>{serde_yaml_ng::from_str::<serde_yaml_ng::Value>(body).map_err(err)?;},
-                "stringsdict"=>{
-                    let clean=regex::Regex::new(r#"<!DOCTYPE plist PUBLIC "[^"]*" "[^"]*">"#).map_err(err)?.replace(body,"");
+                "json" | "xcstrings" | "arb" => {
+                    serde_json::from_str::<serde_json::Value>(body).map_err(err)?;
+                }
+                "jsonc" | "json5" => {
+                    json5::from_str::<serde_json::Value>(body).map_err(err)?;
+                }
+                "yaml" | "yml" => {
+                    serde_yaml_ng::from_str::<serde_yaml_ng::Value>(body).map_err(err)?;
+                }
+                "stringsdict" => {
+                    let clean = regex::Regex::new(r#"<!DOCTYPE plist PUBLIC "[^"]*" "[^"]*">"#)
+                        .map_err(err)?
+                        .replace(body, "");
                     roxmltree::Document::parse(&clean).map_err(err)?;
-                },
-                "ts"=>{
-                    let clean=body.replacen("<!DOCTYPE TS>","",1);
-                    let doc=roxmltree::Document::parse(&clean).map_err(err)?;
-                    if doc.root_element().tag_name().name()!="TS"{return Err("Expected Qt TS".into())}
-                },
-                "xml"|"resx"|"xlf"|"xliff"=>{roxmltree::Document::parse(body).map_err(err)?;},
-                "php"=>if crate::scanner::php_shape(body)?!=crate::scanner::php_shape(edit.original.trim_start_matches('\u{feff}'))?{
-                    return Err("PHP structure changed".into())
-                },
-                _=>if body.contains('\0'){return Err("Invalid text file".into())}
+                }
+                "ts" => {
+                    let clean = body.replacen("<!DOCTYPE TS>", "", 1);
+                    let doc = roxmltree::Document::parse(&clean).map_err(err)?;
+                    if doc.root_element().tag_name().name() != "TS" {
+                        return Err("Expected Qt TS".into());
+                    }
+                }
+                "xml" | "resx" | "xlf" | "xliff" => {
+                    roxmltree::Document::parse(body).map_err(err)?;
+                }
+                "php" => {
+                    if crate::scanner::php_shape(body)?
+                        != crate::scanner::php_shape(edit.original.trim_start_matches('\u{feff}'))?
+                    {
+                        return Err("PHP structure changed".into());
+                    }
+                }
+                _ => {
+                    if body.contains('\0') {
+                        return Err("Invalid text file".into());
+                    }
+                }
             }
         }
     }
-    let mut db=database(&app)?;
-    let tx=db.transaction().map_err(err)?;
-    let mut ids=Vec::new();
+    let mut db = database(&app)?;
+    let tx = db.transaction().map_err(err)?;
+    let mut ids = Vec::new();
     for edit in &edits {
         tx.execute("INSERT INTO journal(root,path,original,edited,status,encoding) VALUES (?1,?2,?3,?4,'pending',?5)",
             params![root.display().to_string(),edit.path,edit.original,edit.edited,files[&root.join(&edit.path)].1]).map_err(err)?;
         ids.push(tx.last_insert_rowid());
     }
     tx.commit().map_err(err)?;
-    for (i,edit) in edits.iter().enumerate(){
-        let file=root.join(&edit.path);
-        if let Err(reason)=replace(&root,&file,&edit.original,&edit.edited,files[&file].1){
-            let mut unresolved=Vec::new();
-            for j in (0..edits.len()).rev(){
-                let entry=&edits[j];
-                let target=root.join(&entry.path);
-                let unchanged=snapshot(&root,&target).is_ok_and(|s|s==files[&target]);
-                let reverted=j<i && replace(&root,&target,&entry.edited,&entry.original,files[&target].1).is_ok();
+    for (i, edit) in edits.iter().enumerate() {
+        let file = root.join(&edit.path);
+        if let Err(reason) = replace(&root, &file, &edit.original, &edit.edited, files[&file].1) {
+            let mut unresolved = Vec::new();
+            for j in (0..edits.len()).rev() {
+                let entry = &edits[j];
+                let target = root.join(&entry.path);
+                let unchanged = snapshot(&root, &target).is_ok_and(|s| s == files[&target]);
+                let reverted = j < i
+                    && replace(
+                        &root,
+                        &target,
+                        &entry.edited,
+                        &entry.original,
+                        files[&target].1,
+                    )
+                    .is_ok();
                 if unchanged || reverted {
-                    db.execute("UPDATE journal SET status='restored' WHERE id=?1",[ids[j]]).map_err(err)?;
-                } else { unresolved.push(entry.path.clone()); }
+                    db.execute("UPDATE journal SET status='restored' WHERE id=?1", [ids[j]])
+                        .map_err(err)?;
+                } else {
+                    unresolved.push(entry.path.clone());
+                }
             }
-            return Err(format!("{reason}. Review pending journal entries: {unresolved:?}"))
+            return Err(format!(
+                "{reason}. Review pending journal entries: {unresolved:?}"
+            ));
         }
     }
-    let tx=db.transaction().map_err(err)?;
-    for (edit,id) in edits.into_iter().zip(ids) {
-        files.get_mut(&root.join(edit.path)).ok_or("Snapshot missing")?.0=edit.edited;
-        tx.execute("UPDATE journal SET status='applied' WHERE id=?1",[id]).map_err(err)?;
+    let tx = db.transaction().map_err(err)?;
+    for (edit, id) in edits.into_iter().zip(ids) {
+        files
+            .get_mut(&root.join(edit.path))
+            .ok_or("Snapshot missing")?
+            .0 = edit.edited;
+        tx.execute("UPDATE journal SET status='applied' WHERE id=?1", [id])
+            .map_err(err)?;
     }
     tx.commit().map_err(err)?;
     Ok(())
 }
 
 #[tauri::command]
-pub fn operations(app:AppHandle,state:State<Session>)->Result<Vec<(i64,String,String,i64)>,String>{
-    let db=database(&app)?;
-    let mut q=db.prepare("SELECT id,path,status,created FROM journal WHERE root=?1 ORDER BY id DESC LIMIT 100").map_err(err)?;
-    let rows=q.query_map([state.path()?.display().to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(err)?;
-    rows.collect::<Result<Vec<_>,_>>().map_err(err)
+pub fn operations(
+    app: AppHandle,
+    state: State<Session>,
+) -> Result<Vec<(i64, String, String, i64)>, String> {
+    let db = database(&app)?;
+    let mut q = db
+        .prepare(
+            "SELECT id,path,status,created FROM journal WHERE root=?1 ORDER BY id DESC LIMIT 100",
+        )
+        .map_err(err)?;
+    let rows = q
+        .query_map([state.path()?.display().to_string()], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })
+        .map_err(err)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(err)
 }
 
 #[tauri::command]
-pub fn restore(app:AppHandle,state:State<Session>,id:i64)->Result<(),String>{
-    let root=state.path()?;
-    let db=database(&app)?;
+pub fn restore(app: AppHandle, state: State<Session>, id: i64) -> Result<(), String> {
+    let root = state.path()?;
+    let db = database(&app)?;
     let (path,old,new,recorded):(String,String,String,Option<String>)=db.query_row(
         "SELECT path,original,edited,encoding FROM journal WHERE id=?1 AND root=?2 AND status IN ('pending','applied')",
         params![id,root.display().to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(err)?;
-    let file=root.join(path);
-    let mut files=state.baseline.lock().map_err(err)?;
-    let baseline=files.get_mut(&file).ok_or("Rescan the original project")?;
-    let (text,encoding)=snapshot(&root,&file)?;
-    if encoding!=baseline.1 || recorded.as_deref().is_some_and(|e|e!=encoding){
-        return Err("Encoding changed since review".into())
+    let file = root.join(path);
+    let mut files = state.baseline.lock().map_err(err)?;
+    let baseline = files.get_mut(&file).ok_or("Rescan the original project")?;
+    let (text, encoding) = snapshot(&root, &file)?;
+    if encoding != baseline.1 || recorded.as_deref().is_some_and(|e| e != encoding) {
+        return Err("Encoding changed since review".into());
     }
-    if text!=old {replace(&root,&file,&new,&old,encoding)?}
-    baseline.0=old;
-    db.execute("UPDATE journal SET status='restored' WHERE id=?1",[id]).map_err(err)?;
+    if text != old {
+        replace(&root, &file, &new, &old, encoding)?
+    }
+    baseline.0 = old;
+    db.execute("UPDATE journal SET status='restored' WHERE id=?1", [id])
+        .map_err(err)?;
     Ok(())
 }
 
 #[tauri::command]
-pub async fn changed(app:AppHandle)->Result<Vec<PathBuf>,String>{
+pub async fn changed(app: AppHandle) -> Result<Vec<PathBuf>, String> {
     use tauri::Manager;
-    tauri::async_runtime::spawn_blocking(move ||{
-        let state=app.state::<Session>();
-        let root=state.path()?;
-        let files=state.baseline.lock().map_err(err)?;
-        let mut changes=Vec::new();
-        for entry in crate::workspace::project_walk(&root).take(50000){
-            let entry=entry.map_err(err)?;
-            let path=entry.path();
-            if files.contains_key(path) || !entry.file_type().is_some_and(|t|t.is_file()){continue}
-            let relative=path.strip_prefix(&root).map_err(err)?;
-            let ext=path.extension().and_then(|s|s.to_str()).unwrap_or("");
-            if matches!(ext,"pot"|"resx"|"properties"|"xcstrings"|"xlf"|"xliff"|"arb") || (matches!(ext,"csv"|"tsv"|"json"|"json5"|"jsonc"|"yaml"|"yml"|"strings"|"po"|"php"|"xml"|"arb"|"resx"|"properties"|"xlf"|"xliff") && crate::workspace::locale_path(&relative.to_string_lossy().replace('\\',"/"))){
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<Session>();
+        let root = state.path()?;
+        let files = state.baseline.lock().map_err(err)?;
+        let mut changes = Vec::new();
+        for entry in crate::workspace::project_walk(&root).take(50000) {
+            let entry = entry.map_err(err)?;
+            let path = entry.path();
+            if files.contains_key(path) || !entry.file_type().is_some_and(|t| t.is_file()) {
+                continue;
+            }
+            let relative = path.strip_prefix(&root).map_err(err)?;
+            let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
+            if matches!(
+                ext,
+                "pot" | "resx" | "properties" | "xcstrings" | "xlf" | "xliff" | "arb"
+            ) || (matches!(
+                ext,
+                "csv"
+                    | "tsv"
+                    | "json"
+                    | "json5"
+                    | "jsonc"
+                    | "yaml"
+                    | "yml"
+                    | "strings"
+                    | "po"
+                    | "php"
+                    | "xml"
+                    | "arb"
+                    | "resx"
+                    | "properties"
+                    | "xlf"
+                    | "xliff"
+            ) && crate::workspace::locale_path(
+                &relative.to_string_lossy().replace('\\', "/"),
+            )) {
                 changes.push(relative.to_path_buf())
             }
         }
-        changes.extend(files.iter().filter_map(|(path,text)|{
-            let relative=path.strip_prefix(&root).ok()?;
-            if snapshot(&root,path).as_ref().ok()==Some(text) {None} else {Some(relative.to_path_buf())}
+        changes.extend(files.iter().filter_map(|(path, text)| {
+            let relative = path.strip_prefix(&root).ok()?;
+            if snapshot(&root, path).as_ref().ok() == Some(text) {
+                None
+            } else {
+                Some(relative.to_path_buf())
+            }
         }));
-        Ok::<Vec<PathBuf>,String>(changes)
-    }).await.map_err(err)?
+        Ok::<Vec<PathBuf>, String>(changes)
+    })
+    .await
+    .map_err(err)?
 }
 
 #[tauri::command]
-pub fn resources(app:AppHandle,state:State<Session>,payload:Option<String>)->Result<String,String>{
+pub fn resources(
+    app: AppHandle,
+    state: State<Session>,
+    payload: Option<String>,
+) -> Result<String, String> {
     use rusqlite::OptionalExtension;
-    let root=state.path()?.display().to_string();
-    let db=database(&app)?;
-    if let Some(value)=payload {
-        if value.len()>4194304 {return Err("Resource limit exceeded".into())}
-        db.execute("INSERT OR REPLACE INTO resources VALUES (?1,?2)",params![root,value]).map_err(err)?;
+    let root = state.path()?.display().to_string();
+    let db = database(&app)?;
+    if let Some(value) = payload {
+        if value.len() > 4194304 {
+            return Err("Resource limit exceeded".into());
+        }
+        db.execute(
+            "INSERT OR REPLACE INTO resources VALUES (?1,?2)",
+            params![root, value],
+        )
+        .map_err(err)?;
     }
-    Ok(db.query_row("SELECT payload FROM resources WHERE root=?1",[root],|r|r.get(0))
-        .optional().map_err(err)?.unwrap_or_else(||"[]".into()))
+    Ok(db
+        .query_row("SELECT payload FROM resources WHERE root=?1", [root], |r| {
+            r.get(0)
+        })
+        .optional()
+        .map_err(err)?
+        .unwrap_or_else(|| "[]".into()))
 }
 
 #[tauri::command]
-pub fn operation_text(app:AppHandle,state:State<Session>,id:i64)->Result<(String,String),String>{
-    database(&app)?.query_row("SELECT original,edited FROM journal WHERE root=?1 AND id=?2",
-        params![state.path()?.display().to_string(),id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)
+pub fn operation_text(
+    app: AppHandle,
+    state: State<Session>,
+    id: i64,
+) -> Result<(String, String), String> {
+    database(&app)?
+        .query_row(
+            "SELECT original,edited FROM journal WHERE root=?1 AND id=?2",
+            params![state.path()?.display().to_string(), id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .map_err(err)
 }
 
-pub fn cli_replace(path:&Path,original:&str,edited:&str)->Result<(),String>{
-    let root=path.parent().ok_or("No parent directory")?;
-    let mut backup=tempfile::Builder::new().prefix(".visual10n-backup-").tempfile_in(root).map_err(err)?;
-    let (before,encoding)=snapshot(root,path)?;
-    if before!=original{return Err("External change detected".into())}
-    backup.write_all(&crate::encoding::encode(original,encoding)?).map_err(err)?;
+pub fn cli_replace(path: &Path, original: &str, edited: &str) -> Result<(), String> {
+    let root = path.parent().ok_or("No parent directory")?;
+    let mut backup = tempfile::Builder::new()
+        .prefix(".visual10n-backup-")
+        .tempfile_in(root)
+        .map_err(err)?;
+    let (before, encoding) = snapshot(root, path)?;
+    if before != original {
+        return Err("External change detected".into());
+    }
+    backup
+        .write_all(&crate::encoding::encode(original, encoding)?)
+        .map_err(err)?;
     backup.as_file().sync_all().map_err(err)?;
-    let (_,saved)=backup.keep().map_err(err)?;
-    eprintln!("Original saved at {}",saved.display());
-    replace(root,path,original,edited,encoding)
+    let (_, saved) = backup.keep().map_err(err)?;
+    eprintln!("Original saved at {}", saved.display());
+    replace(root, path, original, edited, encoding)
 }

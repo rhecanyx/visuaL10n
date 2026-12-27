@@ -1,7 +1,7 @@
-import {xmlCatalog} from './xmlCatalog'
-import {encodeXml} from './xml'
-import type {Draft} from './patch'
-import type {InputFile} from './catalog'
+import {xmlCatalog} from './xmlCatalog.ts'
+import {encodeXml} from './xml.ts'
+import type {Draft} from './patch.ts'
+import type {InputFile} from './catalog.ts'
 
 export function segmentPatch(file:InputFile,edits:Draft[]){
   const text=file.text

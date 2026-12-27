@@ -2,7 +2,7 @@
 
 [ Türkçe ](README.tr.md) · [Format profiles](docs/formats.md) · [CLI and CI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
 
-Local desktop localization studio by Rhecanyx. This revision has **not been built or tested**. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
+Local desktop localization studio by Rhecanyx. The frontend builds on macOS arm64. The first verification run passed 21 Node tests and 9 isolated Rust tests. Full desktop compilation remains blocked. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
 ## Workspace
 
@@ -21,7 +21,7 @@ Overview lists each scanned file, encoding, editing scope and round-trip status.
 - JSON5 and JSONC use existing string locations. YAML scalar anchors and aliases are locked. Complex YAML may open read-only or be rejected. PHP requires static arrays. Mixed XML metadata, unsupported expressions and ambiguous identities can block previews.
 - Apple catalogs expose unit states and variations. ARB notes include placeholder names. Native CLI input support is narrower than desktop support. PHP and POT writes are disabled in the CLI.
 
-Use copies of [synthetic fixtures](tests/fixtures/formats) with section J of [test.md](test.md). These examples are unverified.
+Use copies of [synthetic fixtures](tests/fixtures/formats) with section J of [test.md](test.md). The recorded checks cover specific examples and leave broader dialect and integration testing open.
 
 ## Reporting and recovery
 
@@ -31,20 +31,20 @@ The desktop database migration to schema 2 records encoding in new journal entri
 
 ## Development and later verification
 
-Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). The new Rust dependencies have not been resolved or compiled.
+Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). The complete Rust dependency graph is still unresolved. Run `npm test` for the Node suite and open `/tests/browser-formats.html` on the Vite dev server for XML checks.
 
 - Install with `npm ci`. Use `npm run dev` for browser mode or `npm run desktop:dev` for native features.
 - Run `npm run typecheck` and `npm run build` in the verification phase. The GitHub workflow is manual.
 - Use `npm run validate -- en.json tr.json`. Optional first arguments are scan, diff, report or export. Validation exits with 0 for no blocking findings, 1 for blocking findings and 2 for invalid input.
 - Use `npm run import -- --dry-run en.json tr.json matrix.csv` to preview spreadsheet changes.
 - The native executable accepts `scan FOLDER` and `references FOLDER`. Both modes are read-only. Native commands include `validate SOURCE TARGET` and `apply SOURCE TARGET REVIEWED_COPY --dry-run`. Replacing the flag with `--write` backs up the target and replaces its entire contents with the reviewed copy.
-- Run `npm run benchmark` for synthetic measurements. Generate platform icons with `npm run desktop:icons` before `npm run desktop:package`. These scripts have not been executed.
+- Run `npm run benchmark` for synthetic measurements. Generate platform icons with `npm run desktop:icons` before `npm run desktop:package`. Only the benchmark has run from this list.
 
 [Specification](VisuaL10n-Codex-Proje-Baslangic.md) · [Architecture](docs/architecture.md) · [Website source](rhecanyx.md)
 
 The [local website draft](website/index.html) references the repository branding directory. It has not been deployed.
 
-## Latest unverified changes
+## Changes under verification
 
 Folder watching refreshes clean workspaces and attempts unique move matching. Manual mappings use `path | language | group`. The native validator also accepts ARB, YAML, JSON5, JSONC, Android XML, RESX and XLIFF text. Native apply requires matching file extensions and rejects PHP. Review the entire replacement, including metadata.
 
@@ -54,4 +54,4 @@ OpenAI requests require model rates per million tokens and a local USD estimate 
 
 Export workspace.json in Reports. The file includes terminology and target plural categories. Pass it after the file arguments with `--config workspace.json` to the Node validator or native validate and apply commands. The native validator also reads static PHP arrays, PO, strings and properties. Example preview command: `visual10n apply en.yaml tr.yaml reviewed.yaml --dry-run --config workspace.json`.
 
-See [distribution preparation](docs/distribution.md) for the separate signing profile and offline update manifest generator. Neither has been run.
+See [distribution preparation](docs/distribution.md) for the separate signing profile and offline update manifest generator. Only the manifest generator has been exercised with synthetic files.

@@ -3,6 +3,7 @@ export function structural(text:string,path:string,action:'add'|'rename'|'delete
   const tokens=[...text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s{}[\],:"]+/g)]
   let i=0
   const slots=new Map<string,Slot>()
+  const arrays=new Map<string,{at:number,count:number}>()
   const objects=new Map<string,{at:number,count:number}>()
   function visit(prefix:string,depth:number){
     if(depth>80)throw Error('Depth limit')
@@ -13,7 +14,7 @@ export function structural(text:string,path:string,action:'add'|'rename'|'delete
         visit(prefix+'['+(n++)+']',depth+1)
         if(tokens[i][0]===',')i++
       }
-      i++;return
+      arrays.set(prefix,{at:tokens[i++].index!,count:n});return
     }
     if(tokens[open][0]!=='{')return
     const children:Slot[]=[]
@@ -33,17 +34,24 @@ export function structural(text:string,path:string,action:'add'|'rename'|'delete
   }
   visit('',0)
   if(action==='add'){
-    if(!/^[\w-]+(?:\.[\w-]+)*$/.test(path))throw Error('Only named object members can be added')
-    const parts=path.split('.')
+    const parts=[...path.matchAll(/(?:^|\.)([\w-]+)|\[("(?:[^"\\]|\\.)*")\]|\[(0|[1-9]\d*)\]/g)]
+    if(parts.length>80||parts.map(m=>m[0]).join('')!==path)throw Error('Invalid key path')
+    const name=(part:RegExpMatchArray):string=>part[1]??JSON.parse(part[2])
     let current=''
-    for(let n=0;n<parts.length;n++){
-      const next=current?current+'.'+parts[n]:parts[n]
-      if(slots.has(next)){current=next;continue}
-      const obj=objects.get(current)
-      if(!obj)throw Error('Cannot overwrite a scalar or array')
+    for(const [i,part] of parts.entries()){
+      const next=current+part[0]
+      const array=part[3]!==undefined
+      const container=(array?arrays:objects).get(current)
+      if(!container)throw Error('Container missing or wrong type')
+      if(array?Number(part[3])<container.count:slots.has(next)){current=next;continue}
+      if(array&&Number(part[3])!==container.count)throw Error('Cannot create array gaps')
       let encoded=JSON.stringify(value)
-      for(const part of parts.slice(n+1).reverse())encoded='{'+JSON.stringify(part)+':'+encoded+'}'
-      return {start:obj.at,end:obj.at,old:'',next:(obj.count?',':'')+JSON.stringify(parts[n])+':'+encoded}
+      for(const nested of parts.slice(i+1).reverse()){
+        if(nested[3]===undefined)encoded='{'+JSON.stringify(name(nested))+':'+encoded+'}'
+        else if(nested[3]==='0')encoded='['+encoded+']'
+        else throw Error('Cannot create array gaps')
+      }
+      return {start:container.at,end:container.at,old:'',next:(container.count?',':'')+(array?'':JSON.stringify(name(part))+':')+encoded}
     }
     throw Error('Key already exists')
   }

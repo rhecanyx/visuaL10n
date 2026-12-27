@@ -58,6 +58,7 @@ export function Suggestions({count,source,target,rows,save}:{count:JobCounter,so
       </select>
       <pre>{text}</pre>
       <button disabled={!model||!text||!target||(!local&&reserved+cost>rates.limit)} onClick={async()=>{
+        if(!text)return
         if(!confirm(formatMessage('Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.',1,text.length,source,target,(local?'Ollama':'OpenAI')+' / '+model)))return
         if(!local&&!reserve(cost)){setMessage(tr('Budget exceeded'));return}
         setBusy(true);setResult('');setMessage('')

@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "benchmark": "node --experimental-strip-types scripts/benchmark.mjs",
     "desktop:icons": "tauri icon assets/branding/icon.png",
     "desktop:signed": "tauri build --config src-tauri/tauri.signed.conf.json",

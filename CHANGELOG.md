@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### First verification run · 2026-12-27
+
+- Fixed a possible missing AI input and JSON insertion of literal dotted keys and contiguous array items. Added form names and accessible labels.
+- Added Node tests, browser XML checks and isolated Rust tests for SQLite migrations, file replacement, encoding and quality rules. Applied Rust formatting.
+- Frontend typecheck and build passed. 21 Node and 9 isolated Rust tests passed. Desktop build and full integration coverage are pending. See test.md for failures and retries.
+
+
 ### Added
 - Native diff, report, versioned JSON export, import preview and configurable validation thresholds. Node validation and report commands accept matching thresholds.
 - Per-group metrics, key-specific review records, memory match counts, source references and AI session totals in desktop reports.

@@ -136,13 +136,13 @@ export function Studio(props:Props) {
     <div className="section-kicker">VISUAL10N / LOCAL WORKSPACE</div>
     <h1>{tr('Projects')}</h1>
     <details><summary>{tr('Override locale mapping before opening files')}</summary>
-      <label>CSV / TSV · Key | en | tr | - <input value={columns} placeholder="Key | en | tr | -" onChange={e=>setColumns(e.target.value)}/></label>
-      <textarea aria-label={tr('File mappings')} value={overrides} onChange={e=>setOverrides(e.target.value)} placeholder="path | pt-BR | common"/>
+      <label>CSV / TSV · Key | en | tr | - <input value={columns} name="columns" placeholder="Key | en | tr | -" onChange={e=>setColumns(e.target.value)}/></label>
+      <textarea name="mappings" aria-label={tr('File mappings')} value={overrides} onChange={e=>setOverrides(e.target.value)} placeholder="path | pt-BR | common"/>
     </details>
     <section className="ui-panel">
       <h2>{tr('Open translations')}</h2>
       <p>{tr('Choose locale files such as en.json and tr.json. Export before closing or save the desktop workspace explicitly.')}</p>
-      <input type="file" multiple disabled={busy} accept=".csv,.tsv,.ts,.xcstrings,.stringsdict,.php,.yaml,.yml,.strings,.jsonc,.json5,.pot,.json,.arb,.po,.xml,.properties,.resx,.xliff,.xlf" onChange={e=>{
+      <input type="file" name="locales" aria-label={tr('Open translations')} multiple disabled={busy} accept=".csv,.tsv,.ts,.xcstrings,.stringsdict,.php,.yaml,.yml,.strings,.jsonc,.json5,.pot,.json,.arb,.po,.xml,.properties,.resx,.xliff,.xlf" onChange={e=>{
         const files = Array.from(e.target.files ?? [])
         e.target.value=''
         if(files.length) void open(files)
@@ -157,7 +157,7 @@ export function Studio(props:Props) {
           if(path) {setRoot(path); setError('')}
         } catch(e){setError(tr(String(e)))}
       }}>{tr('Choose folder')}</button>
-      {root && <><p>{root}</p><label><input type="checkbox" disabled={busy} checked={sources} onChange={e=>setSources(e.target.checked)}/> Include source references in this folder</label>
+      {root && <><p>{root}</p><label><input type="checkbox" disabled={busy} name="scanSources" checked={sources} onChange={e=>setSources(e.target.checked)}/> Include source references in this folder</label>
         <button onClick={()=>void (busy ? invoke('cancel') : open())}>{busy?'Cancel scan · '+progress+' paths':tr('Scan folder')}</button></>}
       {!!recent.length && <details><summary>{tr('Recent folders')}</summary>{recent.map(x=><p key={x}>{x}</p>)}</details>}
     </section>}
@@ -360,12 +360,12 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     <div className="section-kicker">{name}</div>
     <h1>{tr(page)}</h1>
     <div className="ui-toolbar">
-      <label>{tr('Source')} <select value={source} onChange={e=>{
+      <label>{tr('Source')} <select value={source} name="source" onChange={e=>{
         const next=e.target.value
         if(next===target) setTarget(source)
         setSource(next); setEditing('')
       }}>{data.locales.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>{tr('Target')} <select value={target} onChange={e=>{setTarget(e.target.value);setEditing('')}}>
+      <label>{tr('Target')} <select value={target} name="target" onChange={e=>{setTarget(e.target.value);setEditing('')}}>
         {!target && <option value="">{tr('None')}</option>}
         {data.locales.filter(x=>x!==source).map(x=><option key={x}>{x}</option>)}
       </select></label>
@@ -402,11 +402,11 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       </section></>}
     {['Translations','Compare','Issues','Memory'].includes(page) && <>
       <div className="ui-toolbar">
-        <input className="ui-search" placeholder={tr('Search keys and translations')} value={query} onChange={e=>setQuery(e.target.value)}/>
-        <select aria-label={tr('File group')} value={group} onChange={e=>setGroup(e.target.value)}>
+        <input className="ui-search" name="query" aria-label={tr('Search keys and translations')} placeholder={tr('Search keys and translations')} value={query} onChange={e=>setQuery(e.target.value)}/>
+        <select aria-label={tr('File group')} name="group" value={group} onChange={e=>setGroup(e.target.value)}>
           <option value="">{tr('All groups')}</option>{groups.map(x=><option key={x}>{x}</option>)}
         </select>
-        {page!=='Memory' && <select aria-label={tr('Status')} value={filter} onChange={e=>setFilter(e.target.value)}>
+        {page!=='Memory' && <select aria-label={tr('Status')} name="status" value={filter} onChange={e=>setFilter(e.target.value)}>
           <option value="">{tr('All statuses')}</option>{[...new Set(rows.map(r=>r.status))].map(x=><option key={x}>{x}</option>)}
         </select>}
       </div>
@@ -481,7 +481,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     </>}
     {page==='Source Scan' && (data.sources ? <>
       <p>{data.sources} files · Heuristic matches may include comments and dynamic usage may be missed.</p>
-      <input className="ui-search" placeholder={tr('Filter references')} value={refFilter} onChange={e=>setRefFilter(e.target.value)}/>
+      <input className="ui-search" name="references" aria-label={tr('Filter references')} placeholder={tr('Filter references')} value={refFilter} onChange={e=>setRefFilter(e.target.value)}/>
       <details><summary>{tr('Unused candidates')}</summary>{sourceRows.filter(r=>!identities(r).some(k=>used.has(k)||patterns.some(p=>k.startsWith(p)))).map(r=><p key={r.id}>{r.group} · {r.key}</p>)}</details>
       {refs.slice(0,refLimit).map((r,i)=><p key={i}>{r.path}:{r.line} · {r.key} · {r.key.endsWith('*')?'Dynamic candidate':known.has(r.key)?'Found':'Missing candidate'}</p>)}
       {refs.length>refLimit && <button onClick={()=>setRefLimit(refLimit+100)}>{tr('Show more')}</button>}
@@ -512,10 +512,10 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       {git && <><h2>{git[0]} · {git[1].length} changes</h2>{git[1].map(([file,status])=><p key={file}>{file} · {status}</p>)}</>}
     </>}
     {page==='Settings' && <section className="ui-panel"><h2>{tr('Quality rules')}</h2>
-      <p><label><input type="checkbox" checked={rules.preserveWhitespace} onChange={e=>{setRules({...rules,preserveWhitespace:e.target.checked});mark()}}/> Preserve surrounding whitespace</label></p>
-      <p><label><input type="checkbox" checked={rules.checkPunctuation} onChange={e=>{setRules({...rules,checkPunctuation:e.target.checked});mark()}}/> Match final punctuation</label></p>
-      <p><label>{tr('Forbidden terms')} <input placeholder={tr('Comma-separated')} value={rules.forbidden} onChange={e=>{setRules({...rules,forbidden:e.target.value});mark()}}/></label></p>
-      <label>Maximum target characters (0 disables) <input type="number" min="0" value={maxLength} onChange={e=>{setMaxLength(Math.max(0,Number(e.target.value)));mark()}}/></label>
+      <p><label><input type="checkbox" checked={rules.preserveWhitespace} name="whitespace" onChange={e=>{setRules({...rules,preserveWhitespace:e.target.checked});mark()}}/> Preserve surrounding whitespace</label></p>
+      <p><label><input type="checkbox" checked={rules.checkPunctuation} name="punctuation" onChange={e=>{setRules({...rules,checkPunctuation:e.target.checked});mark()}}/> Match final punctuation</label></p>
+      <p><label>{tr('Forbidden terms')} <input placeholder={tr('Comma-separated')} name="forbidden" value={rules.forbidden} onChange={e=>{setRules({...rules,forbidden:e.target.value});mark()}}/></label></p>
+      <label>Maximum target characters (0 disables) <input type="number" min="0" value={maxLength} name="maxLength" onChange={e=>{setMaxLength(Math.max(0,Number(e.target.value)));mark()}}/></label>
       {Object.entries(ignored).map(([key,reason])=><p key={key}>{JSON.parse(JSON.parse(key)[0])[1]} · {reason} <button onClick={()=>{
         const next={...ignored};delete next[key];setIgnored(next);mark()
       }}>{tr('Recheck')}</button></p>)}

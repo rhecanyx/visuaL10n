@@ -46,7 +46,7 @@ function App() {
       </aside>
       {menuOpen && <button className="backdrop" aria-label={tr('Close menu')} onClick={() => setMenuOpen(false)} />}
       <div className="main-area">
-        <header className="topbar"><button className="menu-toggle" aria-label={tr('Open menu')} onClick={() => setMenuOpen(true)}>☰</button><div className="breadcrumb">{tr('Workspace')} <span>/</span> <strong>{label(language,section)}</strong></div><div className="topbar-right"><select aria-label={tr('Navigation language')} value={language} onChange={e=>{
+        <header className="topbar"><button className="menu-toggle" aria-label={tr('Open menu')} onClick={() => setMenuOpen(true)}>☰</button><div className="breadcrumb">{tr('Workspace')} <span>/</span> <strong>{label(language,section)}</strong></div><div className="topbar-right"><select name="navigation" aria-label={tr('Navigation language')} value={language} onChange={e=>{
           setLanguage(e.target.value)
           localStorage.setItem('navigation',e.target.value)
         }}>{Object.keys(languages).map(x=><option key={x} value={x}>{x.toUpperCase()}</option>)}</select><span className="preview-label"><span className="pulse" /> PREVIEW</span><button type="button" className="theme-button" aria-label={light ? 'Switch to dark theme' : 'Switch to light theme'} onClick={() => setLight(!light)}>{light ? '☾' : '☼'}</button><div className="avatar" title="Rhecanyx">R</div></div></header>

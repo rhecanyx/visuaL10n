@@ -37,7 +37,7 @@ export function ImportSheet({source,target,data,canEdit,apply}:{canEdit:(row:Row
     }catch(e){setError(tr(String(e)))}
   }
   return <details><summary>{tr('Import CSV / TSV')}</summary>
-    <input type="file" accept=".csv,.tsv" onChange={e=>{const file=e.target.files?.[0];if(file)void load(file)}}/>
+    <input type="file" name="matrix" aria-label={tr('Import CSV / TSV')} accept=".csv,.tsv" onChange={e=>{const file=e.target.files?.[0];if(file)void load(file)}}/>
     <p>{error}</p>
     {pending.length>0 && <><pre>{pending.map(c=>c.group+' · '+c.key+' · '+(c.before??'∅')+' → '+c.value).join('\n')}</pre>
       <button onClick={()=>{apply(pending);setPending([])}}>Add {pending.length} drafts</button></>}

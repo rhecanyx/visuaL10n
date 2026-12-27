@@ -1,6 +1,19 @@
 # VisuaL10n toplu doğrulama planı
 
-Bu geliştirme turunda hiçbir madde çalıştırılmadı. Kutuları yalnız gözlenen sonuçla işaretle. Sonuca tarih, ortam, komut, hata ve varsa tekrar deneme sonucunu ekle. Eski önizleme derlemesini bu sürüme kanıt sayma.
+## 27 Aralık 2026 · İlk toplu doğrulama
+
+macOS arm64, Node 24.16.0, npm 11.13.0, Cargo 1.99.1. Yalnız sentetik dosyalar ve geçici dizinler kullanıldı. Kısmen uygulanan adımların kutuları açık bırakıldı. Aşağıdaki kayıt, önceki bölümlerdeki “çalıştırılmadı” ifadelerinden daha günceldir.
+
+| Kapsam | Gözlenen sonuç |
+|---|---|
+| Temiz ön yüz kopyası | `npm ci --offline --no-audit --no-fund` ile 28 paket. `npm run typecheck`, `npm run build` ve `npm test` başarılı. Vite 8.4.4, 41 modül. |
+| Derleme düzeltmeleri | İlk TS18048 hatası için öneri isteğine boş metin kontrolü eklendi. Form adları eklenirken oluşan TS1003 ve TS1382 giderildi. Son derleme geçti. |
+| Node testleri | İlk 18 testte JSON eksik dizi elemanı ve noktalı anahtar ekleme başarısızdı. Düzeltilip CLI testleri eklendikten sonra **21/21** geçti. JSON, JSONC, JSON5, YAML, PHP, properties, UTF-16 strings, ARB, PO/POT, xcstrings, CSV ve TSV örneklerinde yeniden okuma ve tek değişiklik kontrolü yapıldı. CLI çıkış kodları, CSV önizlemesi ve sentetik güncelleme manifesti de kapsandı. Gerçek imza doğrulanmadı. |
+| Chrome | Vite sunucusu 127.0.0.1:1420 için EPERM verdi. Üretim çıktısındaki HTML, CSS ve JS geçici tek dosyada açıldı. B örneği 6 kaynak, 7 satır, 3/6 geçerli. Taslak sonrası 4/6. Geri al ve yinele sayacı 0 ve 1. Altı dil, iki tema, 12 çalışma alanı başlığı, 500 px menü, dil değişimi ve eksik dizi elemanı önizlemesi gözlendi. Form adı uyarısı düzeltildikten sonra son matris kontrolünde konsol temizdi. Gerçek dosya seçici ve sunucu bağlantısı doğrulanmadı. |
+| Tarayıcı XML testleri | Vite ile ayrı paketlenen tests/browser-formats.mjs Chrome üzerinde Qt TS, XLIFF 1.2 ve 2, RESX, stringsdict ve Android XML için 6 dosyada toplam 9 metni düzenleyip yeniden okudu. Bozuk XML ve harici DTD reddedildi. Sunucu kullanılabildiğinde /tests/browser-formats.html adresinden tekrarla. |
+| Performans | `npm run benchmark` ile 10 dil × 10.000 anahtarda katalog 217 ms, doğrulama 66 ms. `npm run benchmark -- --stress` ile 10 × 50.000 anahtarda 889 ve 205 ms. İki çalışmada da 0 bulgu. Tek ölçüm, yalnız bellek içi sentetik veri. |
+| Rust alt kümesi | `cargo fmt --check` ilk çalışmada biçim farkları bildirdi. cargo fmt sonrası geçti. Geçici Cargo projesi doğrudan encoding.rs, rules.rs, files.rs ve migrations.rs kaynaklarını kullandı. Önbellekteki bağımlılıklarla `cargo test --offline` **9/9** geçti. UTF-16, ICU, Unicode uzunluğu, SQLite yeni kurulum, v1 geçmişi, ileri şemayı reddetme, symlink, dosya değişimi ve geri yazma sınandı. Kodlama modülündeki iki Clippy uyarısı düzeltildi ve bu alt kümede `cargo clippy --offline --all-targets --no-deps -- -D warnings` geçti. Bağımlılıklar derlenirken uyarılar vardı. |
+| Tam masaüstü | Cargo check iki denemede index.crates.io DNS hatası verdi. Çevrimdışı check, build, test ve Clippy git2 eksikliğinde durdu. Tauri build --no-bundle iki denemede FSEventStreamStart hatası verdi. Tam Rust uygulaması, yerel CLI, IPC, klasör taraması, toplu geri alma, sağlayıcılar, imzalama ve dağıtım henüz doğrulanmadı. |
 
 ## A · Kurulum ve derleme
 
@@ -31,7 +44,7 @@ Yukarıdaki dosya en.json, aşağıdaki dosya tr.json olsun.
 
 ## C · Matris, taslak ve dışa aktarma
 
-- [ ] B örneğinde bir eksik, bir boş, bir yer tutucu uyuşmazlığı, bir fazla, bir kaynakla aynı ve iki çevrilmiş satır bekle. Geçerli dolu oranı 3/6 olmalı. Kaynakla aynı uyarısını hata sayma.
+- [x] B örneğinde bir eksik, bir boş, bir yer tutucu uyuşmazlığı, bir fazla, bir kaynakla aynı ve iki çevrilmiş satır bekle. Geçerli dolu oranı 3/6 olmalı. Kaynakla aynı uyarısını hata sayma.
 - [ ] Anahtar ve değer araması, durum, grup, dil değişimi ve 100 satırlık sayfalama birlikte çalışmalı. Seçili satır filtre sonrası başka değere dönüşmemeli.
 - [ ] Merhaba {name} taslağını kaydet. Durum ve sayılar güncellenmeli. Geri al, ileri al, yeni düzenlemeyle ileri geçmişini kes. Modül geçişinde taslakları koru. Proje değişimi ve kapanış uyarısını sınayarak veri kaybını kaydet.
 - [ ] Boş değer ve bozuk yer tutucuyla JSON kopyasını engelle. Düzelttikten sonra önizleme ile kopyayı karşılaştır. BOM, CRLF, Unicode, ters eğik çizgi, kaçışlar, sayısal anahtar, emoji, dizi, aynı metnin birden çok tekrarı ve girinti için yalnız seçilen string tokenları değişmeli.

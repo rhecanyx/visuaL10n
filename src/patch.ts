@@ -1,9 +1,9 @@
-import {sheetPatch} from './sheets'
-import {jsonSpans} from './jsonSpans'
-import {segmentPatch} from './segments'
-import {structural} from './structure'
-import {literalFormat,literals} from './formats'
-import { catalog, type InputFile } from './catalog'
+import {sheetPatch} from './sheets.ts'
+import {jsonSpans} from './jsonSpans.ts'
+import {segmentPatch} from './segments.ts'
+import {structural} from './structure.ts'
+import {literalFormat,literals} from './formats.ts'
+import { catalog, type InputFile } from './catalog.ts'
 
 export type Draft = { id:string, locale:string, value:string, before?:string, key:string, group:string }
 
@@ -79,7 +79,7 @@ export function preview(file:InputFile, changes:Draft[]) {
     if(!t || t.index===undefined || JSON.parse(t[0])!==edit.before) throw Error('Original string unavailable')
     return {start:t.index,end:t.index+t[0].length,old:t[0],next:JSON.stringify(edit.value)}
   }).sort((a,b)=>b.start-a.start)
-  const missing=changes.filter(e=>e.before===undefined)
+  const missing=changes.filter(e=>e.before===undefined).sort((a,b)=>a.key.localeCompare(b.key,'en',{numeric:true}))
   let text=file.text
   for(const p of patches) text=text.slice(0,p.start)+p.next+text.slice(p.end)
   for(const change of missing){
