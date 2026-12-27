@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added
+- Native diff, report, versioned JSON export, import preview and configurable validation thresholds. Node validation and report commands accept matching thresholds.
+- Per-group metrics, key-specific review records, memory match counts, source references and AI session totals in desktop reports.
+- Turkish quick start, CLI and format guides, contribution templates and a preliminary dependency inventory.
+
+### Changed
+- Desktop SQLite schema 2 adds journal encoding. Scans, replacements and restores compare encodings. Node file readers share BOM detection with the editor.
+- AI and spreadsheet drafts respect the same read-only target restrictions as the editor.
+
+### Verification pending
+- See test.md §K. No commands in the verification workflow have been run for this change.
+
+
 - Prepared per-file format profiles, BOM-aware UTF-16 handling, static nested PHP arrays, Java continuations, YAML scalar references and Apple strings.
 - Added embedded XLIFF and Qt targets, Android arrays, RESX notes, POT template text, Apple and ARB metadata, JSON5 browser input and mapped CSV/TSV cell edits.
 - Added synthetic examples and deferred checks in test.md §J. No tests or builds were run for this revision.

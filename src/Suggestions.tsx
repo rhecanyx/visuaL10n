@@ -1,3 +1,4 @@
+import type {JobCounter} from './report'
 import {estimate,amount} from './pricing'
 import {useRef} from 'react'
 import {tr,message as formatMessage} from './locales'
@@ -7,7 +8,7 @@ import {useState} from 'react'
 import {quality,type Row} from './catalog'
 import type {Draft} from './patch'
 
-export function Suggestions({source,target,rows,save}:{source:string,target:string,rows:Row[],save:(change:Draft)=>void}){
+export function Suggestions({count,source,target,rows,save}:{count:JobCounter,source:string,target:string,rows:Row[],save:(change:Draft)=>void}){
   const [id,select]=useState('')
   const [local,setLocal]=useState(true)
   const [model,setModel]=useState('')
@@ -60,8 +61,9 @@ export function Suggestions({source,target,rows,save}:{source:string,target:stri
         if(!confirm(formatMessage('Send {0} strings ({1} characters) from {2} to {3} via {4}? Retries may incur charges.',1,text.length,source,target,(local?'Ollama':'OpenAI')+' / '+model)))return
         if(!local&&!reserve(cost)){setMessage(tr('Budget exceeded'));return}
         setBusy(true);setResult('');setMessage('')
-        try{setResult(await invoke<string>('suggest',{text,source,target,model,local}))}
-        catch(e){setMessage(tr(String(e)))}
+        count('requested')
+        try{setResult(await invoke<string>('suggest',{text,source,target,model,local}));count('received')}
+        catch(e){count('failed');setMessage(tr(String(e)))}
         finally{setBusy(false)}
       }}>{busy?'Waiting for provider…':'Request one suggestion'}</button>
       <p role="status">{message}</p>
@@ -70,12 +72,13 @@ export function Suggestions({source,target,rows,save}:{source:string,target:stri
         <p>{check}</p>
         <button disabled={!['Translated','Same as source'].includes(check)} onClick={()=>{
           if(!confirm(tr('Use this suggestion as the current draft?')))return
+          count('accepted')
           save({id,locale:target,key:row.key,group:row.group,value:result,before:row.cells.get(target)?.value})
           setResult('')
         }}>{tr('Accept as draft')}</button>
-        <button onClick={()=>setResult('')}>{tr('Reject')}</button>
+        <button onClick={()=>{count('rejected');setResult('')}}>{tr('Reject')}</button>
       </>}
     </fieldset>
-    <Batch rates={rates} reserve={reserve} reserved={reserved} key={model+String(local)} rows={rows} source={source} target={target} local={local} model={model} save={save}/>
+    <Batch count={count} rates={rates} reserve={reserve} reserved={reserved} key={model+String(local)} rows={rows} source={source} target={target} local={local} model={model} save={save}/>
   </section>
 }

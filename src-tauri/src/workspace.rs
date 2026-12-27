@@ -7,7 +7,7 @@ use tauri::{Emitter, Manager, State};
 
 #[derive(Default)]
 pub struct Session {
-    pub(crate) baseline: Mutex<std::collections::HashMap<PathBuf,String>>,
+    pub(crate) baseline: Mutex<std::collections::HashMap<PathBuf,(String,&'static str)>>,
     root: Mutex<Option<PathBuf>>,
     cancelled: AtomicBool,
 }
@@ -25,7 +25,7 @@ pub(crate) fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
     fs::create_dir_all(&dir).map_err(err)?;
     let db = Connection::open(dir.join("studio.sqlite")).map_err(err)?;
     let version: i32 = db.query_row("PRAGMA user_version", [], |row| row.get(0)).map_err(err)?;
-    if version > 1 { return Err("Database requires a newer VisuaL10n".into()); }
+    if version > 2 { return Err("Database requires a newer VisuaL10n".into()); }
     if version == 0 {
         db.execute_batch("BEGIN IMMEDIATE;
           CREATE TABLE IF NOT EXISTS workspaces(root TEXT PRIMARY KEY, opened INTEGER NOT NULL);
@@ -33,6 +33,12 @@ pub(crate) fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
             original TEXT, edited TEXT, status TEXT, created INTEGER DEFAULT (unixepoch()));
           CREATE TABLE IF NOT EXISTS resources(root TEXT PRIMARY KEY, payload TEXT NOT NULL);
           PRAGMA user_version=1;
+          COMMIT;").map_err(err)?;
+    }
+    if version < 2 {
+        db.execute_batch("BEGIN IMMEDIATE;
+          ALTER TABLE journal ADD COLUMN encoding TEXT;
+          PRAGMA user_version=2;
           COMMIT;").map_err(err)?;
     }
     Ok(db)
@@ -76,7 +82,7 @@ pub async fn scan(app: tauri::AppHandle, state: State<'_, Session>, sources: boo
         let result = collect(&root, sources, &include, &session.cancelled, |index| {let _=app.emit("scan-progress",index);})?;
         if root != session.path()? || session.cancelled.load(Ordering::Relaxed) {return Err("Scan cancelled".into())}
         *session.baseline.lock().map_err(err)? = result.files.iter()
-            .map(|file| (root.join(&file.path),file.raw.as_ref().unwrap_or(&file.text).clone())).collect();
+            .map(|file| (root.join(&file.path),(file.raw.as_ref().unwrap_or(&file.text).clone(),file.encoding))).collect();
         database(&app)?.execute("INSERT OR REPLACE INTO workspaces VALUES (?1, unixepoch())",
             [root.display().to_string()]).map_err(err)?;
         Ok::<Snapshot,String>(result)

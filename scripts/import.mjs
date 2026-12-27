@@ -1,3 +1,4 @@
+import {decodeInput} from '../src/encoding.ts'
 import {readFile,lstat} from 'node:fs/promises'
 import {basename} from 'node:path'
 import {catalog,quality} from '../src/catalog.ts'
@@ -6,7 +7,7 @@ import {parseSheet} from '../src/formats.ts'
 async function load(path){
   const info=await lstat(path)
   if(!info.isFile()||info.size>2097152)throw Error('Expected a regular file up to 2 MiB')
-  return new TextDecoder('utf8',{fatal:true}).decode(await readFile(path))
+  return decodeInput(await readFile(path)).text
 }
 async function main([flag,left,right,sheet,...rest]){
   if(flag!=='--dry-run'||!sheet||rest.length)throw Error('Expected --dry-run en.json tr.json matrix.csv')

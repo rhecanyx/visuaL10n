@@ -1,3 +1,4 @@
+import {markdown,summarize,type JobEvent,type ReviewRow} from './report'
 import {bytes,readInput,type Encoding} from './encoding'
 import {evaluate} from './rules'
 import {tr,message} from './locales'
@@ -212,7 +213,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   const [ignored,setIgnored]=useState<Record<string,string>>({})
   const [rules,setRules]=useState({preserveWhitespace:false,checkPunctuation:false,forbidden:''})
   const [maxLength,setMaxLength]=useState(0)
-  const [reviewed,setReviewed]=useState<{source:string,target:string,term:string,value:string,group:string}[]>([])
+  const [reviewed,setReviewed]=useState<{id?:string,source:string,target:string,term:string,value:string,group:string}[]>([])
   const [git,setGit] = useState<[string,[string,string][]]>()
   const [error,setError] = useState('')
   const editableFiles=useMemo(()=>{
@@ -240,10 +241,10 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     return {...row, original,before,value,status,po}
   }).filter(r=>r.status!=='Absent'),[data,source,target,drafts,terms,maxLength,rules])
   const sourceRows = rows.filter(r=>r.original!==undefined)
-  const ruleKey=(r:typeof rows[number])=>JSON.stringify([r.id,source,target,r.status,r.value])
+  const ruleKey=(r:ReviewRow)=>JSON.stringify([r.id,source,target,r.status,r.value])
   const issues = rows.filter(r=>r.status!=='Translated' && !ignored[ruleKey(r)])
   const filled = sourceRows.filter(r=>['Translated','Same as source'].includes(r.status)).length
-  const memory = rows.filter(r=>r.status==='Translated')
+  const memory = rows.filter(r=>r.status==='Translated'||r.status==='Same as source')
   const filtered = (page==='Issues'?issues:page==='Memory'?memory:rows).filter(r=>
     (page==='Memory' || !filter || r.status===filter) && (!group || r.group===group) &&
     [r.key,r.original,r.value].some(x=>x?.toLowerCase().includes(query.toLowerCase())))
@@ -255,6 +256,10 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   const known = new Set(sourceRows.flatMap(identities))
   const used = new Set(data.references.map(r=>r.key))
   const patterns=[...used].filter(k=>k.endsWith('*')).map(k=>k.slice(0,-1))
+  const [jobs,setJobs]=useState<Record<JobEvent,number>>({requested:0,received:0,failed:0,cancelled:0,accepted:0,rejected:0})
+  function countJob(event:JobEvent){
+    setJobs(prev=>({...prev,[event]:prev[event]+1}))
+  }
   const [refFilter,setRefFilter] = useState('')
   const [refLimit,setRefLimit] = useState(100)
   const refs = data.references.filter(r=>r.key.includes(refFilter))
@@ -288,6 +293,10 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     } catch(e){setError(tr(String(e)))}
   }
   const [copy,setCopy] = useState<{file:string,text:string,diff:string}>()
+  function canEdit(row:Pick<ReviewRow,'group'|'cells'>){
+    const file=destination({group:row.group,locale:target})
+    return !!file && !row.cells.get(target)?.readOnly && (row.cells.has(target)||/\.(json|arb)$/.test(file))
+  }
   function destination(e:Pick<Change,'group'|'locale'>){return data.mapping.get(JSON.stringify([e.group,e.locale]))}
   const [batch,setBatch]=useState<{file:string,text:string,original:string,diff:string}[]>([])
   function restructure(id:string,action:'rename'|'delete'){
@@ -333,9 +342,19 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     const mappings=project.inputs.filter(f=>f.language).map(({path,language,group})=>({path,language,group}))
     download('workspace.json',JSON.stringify({source,target,rules,maxLength,terms,mappings,pluralCategories,ordinalCategories},null,2))
   }
-  const report = {name:name.split(/[\\/]/).pop(),source,target,files:data.files,sourceKeys:sourceRows.length,
-    filled:target?filled:null, warnings:data.warnings, draftCount:drafts.size,
-    issues:issues.map(({group,key,status})=>({group,key,status}))}
+  const report=page==='Reports'?{
+    name:name.split(/[\\/]/).pop(),generatedAt:new Date().toISOString(),source,target,
+    scope:'Selected languages across all groups, including drafts',
+    files:data.files,sourceKeys:sourceRows.length,filled:target?filled:null,
+    warnings:data.warnings,draftCount:drafts.size,workspaceSessionAI:jobs,
+    sourceScan:data.sources?{
+      files:data.sources,references:data.references.length,
+      missingCandidates:[...used].filter(k=>!k.endsWith('*')&&!known.has(k)),
+      unusedCandidates:sourceRows.filter(r=>!identities(r).some(k=>used.has(k)||patterns.some(p=>k.startsWith(p))))
+        .map(({group,key})=>({group,key}))
+    }:null,
+    ...summarize(rows,source,target,reviewed,r=>!!ignored[ruleKey(r)])
+  }:null
   if(page==='Projects') return null
   return <main className="content studio">
     <div className="section-kicker">{name}</div>
@@ -397,7 +416,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
           <button onClick={()=>setReviewed(reviewed.filter((_,j)=>j!==i))}>{tr('Remove')}</button></p>)}
         <button onClick={()=>download('memory.json',JSON.stringify(reviewed,null,2))}>{tr('Export reviewed memory')}</button>
       </>}
-      {page==='Translations' && !changes.length && <ImportSheet key={source+':'+target} source={source} target={target} data={data} apply={items=>{
+      {page==='Translations' && !changes.length && <ImportSheet key={source+':'+target} source={source} target={target} data={data} canEdit={canEdit} apply={items=>{
         setHistory(items);setCursor(items.length);mark();go('History')
       }}/>}
       <div className="ui-table-wrap grid-window" key={[page,source,target,query,filter,group].join('|')} onScroll={e=>{
@@ -428,8 +447,8 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
               const reason=prompt(tr('Why should this finding be ignored?'))?.trim()
               if(reason){setIgnored({...ignored,[ruleKey(r)]:reason});mark()}
             }}>{tr('Ignore')}</button>}{page==='Memory' && <button onClick={()=>{
-              setReviewed([...reviewed,{source,target,group:r.group,term:r.original!,value:r.value!}]);mark()
-            }}>{tr('Mark reviewed')}</button>}{target?tr(r.status):'—'}{target && !r.cells.get(target)?.readOnly && (r.before!==undefined||/\.(json|arb)$/.test(destination({group:r.group,locale:target})??'')) && r.original!==undefined && data.mapping.has(JSON.stringify([r.group,target])) && !destination({group:r.group,locale:target})?.endsWith('.pot') && <button onClick={()=>{setEditing(r.id);go('Translations')}}>{tr('Edit')}</button>}</td></tr>)}{filtered.length>start+40 && <tr aria-hidden="true" style={{height:(filtered.length-start-40)*84}}/>}
+              setReviewed([...reviewed.filter(m=>m.id!==r.id||m.source!==source||m.target!==target),{id:r.id,source,target,group:r.group,term:r.original!,value:r.value!}]);mark()
+            }}>{tr('Mark reviewed')}</button>}{target?tr(r.status):'—'}{target && r.original!==undefined && canEdit(r) && <button onClick={()=>{setEditing(r.id);go('Translations')}}>{tr('Edit')}</button>}</td></tr>)}{filtered.length>start+40 && <tr aria-hidden="true" style={{height:(filtered.length-start-40)*84}}/>}
         </tbody>
       </table></div>
       <small>{filtered.length} results</small>
@@ -452,9 +471,9 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       {changes.map(x=><section className="ui-panel" key={x.id+x.locale}><strong>{x.group} · {x.locale} · {x.key}</strong>
         <pre>− {x.before??'∅'}{'\n'}+ {x.value}</pre></section>)}
     </>}
-    {page==='Reports' && <>
+    {report && <>
       <button onClick={exportSettings}>{tr('Export settings')}</button>
-      <button onClick={()=>download('report.md','# Translation review\n\n'+report.issues.map(x=>'- '+[x.group,x.key,x.status].join(' · ').replace(/[<>]/g,'')).join('\n'))}>Markdown</button>
+      <button onClick={()=>download('report.md',markdown(report))}>Markdown</button>
       <button onClick={()=>download('report.html','<!doctype html><meta charset="utf-8"><title>Translation review</title><pre>'+JSON.stringify(report,null,2).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre>')}>HTML</button>
       <pre>{JSON.stringify({...report,issues:report.issues.length},null,2)}</pre>
       <button onClick={()=>download('report.json',JSON.stringify(report,null,2))}>{tr('JSON report')}</button>
@@ -502,6 +521,6 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       }}>{tr('Recheck')}</button></p>)}
       <h2>{tr('Appearance')}</h2><button onClick={theme}>{light?'Dark':'Light'} theme</button>
       <p>Local saving is optional on desktop. External translation requests require confirmation.</p></section>}
-    {page==='AI Translate' && (desktop ? <Suggestions key={source+':'+target} source={source} target={target} rows={sourceRows.filter(r=>!drafts.has(r.id+target))} save={save}/> : <p>{tr('Open the desktop app to configure a provider.')}</p>)}
+    {page==='AI Translate' && (desktop ? <Suggestions count={countJob} key={source+':'+target} source={source} target={target} rows={sourceRows.filter(r=>!drafts.has(r.id+target)&&canEdit(r))} save={save}/> : <p>{tr('Open the desktop app to configure a provider.')}</p>)}
   </main>
 }

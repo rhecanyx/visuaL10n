@@ -5,9 +5,6 @@ use tauri::{AppHandle,State};
 
 fn err(e:impl std::fmt::Display)->String { e.to_string() }
 
-fn current(root:&Path,path:&Path)->Result<String,String>{
-    snapshot(root,path).map(|v|v.0)
-}
 fn snapshot(root:&Path,path:&Path)->Result<(String,&'static str),String>{
     if !path.starts_with(root) || path.canonicalize().map_err(err)? != path ||
         !path.is_file() || path.is_symlink() {
@@ -19,10 +16,10 @@ fn snapshot(root:&Path,path:&Path)->Result<(String,&'static str),String>{
     crate::encoding::decode(&text)
 }
 
-fn replace(root:&Path,path:&Path,expected:&str,next:&str)->Result<(),String>{
+fn replace(root:&Path,path:&Path,expected:&str,next:&str,expected_encoding:&str)->Result<(),String>{
     let parent=path.parent().ok_or("No parent")?;
     let (original,encoding)=snapshot(root,path)?;
-    if original!=expected {return Err("External change detected".into())}
+    if original!=expected || encoding!=expected_encoding {return Err("External change detected".into())}
     let permissions=fs::metadata(path).map_err(err)?.permissions();
     if permissions.readonly() {return Err("File is read-only".into())}
     let mut tmp=tempfile::NamedTempFile::new_in(parent).map_err(err)?;
@@ -35,7 +32,8 @@ fn replace(root:&Path,path:&Path,expected:&str,next:&str)->Result<(),String>{
     tmp.persist(path).map_err(err)?;
     #[cfg(unix)]
     fs::File::open(parent).and_then(|f|f.sync_all()).map_err(err)?;
-    if current(root,path)?!=next {return Err("Check recovery journal".into())}
+    let (after,format)=snapshot(root,path)?;
+    if after!=next || format!=encoding {return Err("Check recovery journal".into())}
     Ok(())
 }
 
@@ -56,8 +54,13 @@ pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<()
             !path.components().all(|c|matches!(c,std::path::Component::Normal(_))) || !seen.insert(file.clone()) {
             return Err("Invalid or duplicate target".into())
         }
-        if files.get(&file)!=Some(&edit.original) || current(&root,&file)?!=edit.original {
+        let baseline=files.get(&file).ok_or("File not in scanned snapshot")?;
+        if baseline.0!=edit.original || snapshot(&root,&file)?!=*baseline {
             return Err(format!("Snapshot changed: {}",edit.path))
+        }
+        if edit.original.starts_with('\u{feff}')!=edit.edited.starts_with('\u{feff}') ||
+            crate::encoding::encode(&edit.edited,baseline.1)?.len()>2097152 {
+            return Err("Encoding or size changed beyond the writable profile".into())
         }
         for text in [&edit.original,&edit.edited] {
             let body=text.trim_start_matches('\u{feff}');
@@ -86,20 +89,20 @@ pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<()
     let tx=db.transaction().map_err(err)?;
     let mut ids=Vec::new();
     for edit in &edits {
-        tx.execute("INSERT INTO journal(root,path,original,edited,status) VALUES (?1,?2,?3,?4,'pending')",
-            params![root.display().to_string(),edit.path,edit.original,edit.edited]).map_err(err)?;
+        tx.execute("INSERT INTO journal(root,path,original,edited,status,encoding) VALUES (?1,?2,?3,?4,'pending',?5)",
+            params![root.display().to_string(),edit.path,edit.original,edit.edited,files[&root.join(&edit.path)].1]).map_err(err)?;
         ids.push(tx.last_insert_rowid());
     }
     tx.commit().map_err(err)?;
     for (i,edit) in edits.iter().enumerate(){
         let file=root.join(&edit.path);
-        if let Err(reason)=replace(&root,&file,&edit.original,&edit.edited){
+        if let Err(reason)=replace(&root,&file,&edit.original,&edit.edited,files[&file].1){
             let mut unresolved=Vec::new();
             for j in (0..edits.len()).rev(){
                 let entry=&edits[j];
                 let target=root.join(&entry.path);
-                let unchanged=current(&root,&target).is_ok_and(|s|s==entry.original);
-                let reverted=j<i && replace(&root,&target,&entry.edited,&entry.original).is_ok();
+                let unchanged=snapshot(&root,&target).is_ok_and(|s|s==files[&target]);
+                let reverted=j<i && replace(&root,&target,&entry.edited,&entry.original,files[&target].1).is_ok();
                 if unchanged || reverted {
                     db.execute("UPDATE journal SET status='restored' WHERE id=?1",[ids[j]]).map_err(err)?;
                 } else { unresolved.push(entry.path.clone()); }
@@ -109,7 +112,7 @@ pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<()
     }
     let tx=db.transaction().map_err(err)?;
     for (edit,id) in edits.into_iter().zip(ids) {
-        files.insert(root.join(edit.path),edit.edited);
+        files.get_mut(&root.join(edit.path)).ok_or("Snapshot missing")?.0=edit.edited;
         tx.execute("UPDATE journal SET status='applied' WHERE id=?1",[id]).map_err(err)?;
     }
     tx.commit().map_err(err)?;
@@ -128,14 +131,18 @@ pub fn operations(app:AppHandle,state:State<Session>)->Result<Vec<(i64,String,St
 pub fn restore(app:AppHandle,state:State<Session>,id:i64)->Result<(),String>{
     let root=state.path()?;
     let db=database(&app)?;
-    let (path,old,new):(String,String,String)=db.query_row(
-        "SELECT path,original,edited FROM journal WHERE id=?1 AND root=?2 AND status IN ('pending','applied')",
-        params![id,root.display().to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(err)?;
+    let (path,old,new,recorded):(String,String,String,Option<String>)=db.query_row(
+        "SELECT path,original,edited,encoding FROM journal WHERE id=?1 AND root=?2 AND status IN ('pending','applied')",
+        params![id,root.display().to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(err)?;
     let file=root.join(path);
     let mut files=state.baseline.lock().map_err(err)?;
-    if !files.contains_key(&file) {return Err("Rescan the original project".into())}
-    if current(&root,&file)?!=old {replace(&root,&file,&new,&old)?}
-    files.insert(file,old);
+    let baseline=files.get_mut(&file).ok_or("Rescan the original project")?;
+    let (text,encoding)=snapshot(&root,&file)?;
+    if encoding!=baseline.1 || recorded.as_deref().is_some_and(|e|e!=encoding){
+        return Err("Encoding changed since review".into())
+    }
+    if text!=old {replace(&root,&file,&new,&old,encoding)?}
+    baseline.0=old;
     db.execute("UPDATE journal SET status='restored' WHERE id=?1",[id]).map_err(err)?;
     Ok(())
 }
@@ -160,7 +167,7 @@ pub async fn changed(app:AppHandle)->Result<Vec<PathBuf>,String>{
         }
         changes.extend(files.iter().filter_map(|(path,text)|{
             let relative=path.strip_prefix(&root).ok()?;
-            if current(&root,path).as_ref().ok()==Some(text) {None} else {Some(relative.to_path_buf())}
+            if snapshot(&root,path).as_ref().ok()==Some(text) {None} else {Some(relative.to_path_buf())}
         }));
         Ok::<Vec<PathBuf>,String>(changes)
     }).await.map_err(err)?
@@ -194,5 +201,5 @@ pub fn cli_replace(path:&Path,original:&str,edited:&str)->Result<(),String>{
     backup.as_file().sync_all().map_err(err)?;
     let (_,saved)=backup.keep().map_err(err)?;
     eprintln!("Original saved at {}",saved.display());
-    replace(root,path,original,edited)
+    replace(root,path,original,edited,encoding)
 }

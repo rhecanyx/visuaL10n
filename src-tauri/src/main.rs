@@ -9,7 +9,7 @@ mod workspace;
 
 fn main() {
     let args:Vec<_>=std::env::args().skip(1).collect();
-    if args.first().is_some_and(|arg|matches!(arg.as_str(),"validate"|"apply")){
+    if args.first().is_some_and(|arg|matches!(arg.as_str(),"validate"|"apply"|"export"|"import"|"report"|"diff")){
         std::process::exit(cli::run(&args).unwrap_or_else(|e|{eprintln!("{e}");2}));
     }
     if args.first().is_some_and(|arg| matches!(arg.as_str(),"scan"|"references")) {

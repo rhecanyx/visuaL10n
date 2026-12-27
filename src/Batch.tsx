@@ -1,3 +1,4 @@
+import type {JobCounter} from './report'
 import {estimate,amount,type Rates} from './pricing'
 import {tr,message} from './locales'
 import {useRef,useState,useEffect} from 'react'
@@ -5,7 +6,7 @@ import {invoke} from '@tauri-apps/api/core'
 import {quality,type Row} from './catalog'
 import type {Draft} from './patch'
 
-export function Batch({rates,reserve,reserved,rows,source,target,model,local,save}:{rates:Rates,reserve:(v:number)=>boolean,reserved:number,rows:Row[],source:string,target:string,model:string,local:boolean,save:(x:Draft)=>void}){
+export function Batch({count,rates,reserve,reserved,rows,source,target,model,local,save}:{count:JobCounter,rates:Rates,reserve:(v:number)=>boolean,reserved:number,rows:Row[],source:string,target:string,model:string,local:boolean,save:(x:Draft)=>void}){
   const [limit,setLimit]=useState(5)
   const [budget,setBudget]=useState(4000)
   const [suggestions,setSuggestions]=useState<Draft[]>([])
@@ -35,12 +36,15 @@ export function Batch({rates,reserve,reserved,rows,source,target,model,local,sav
         if(!local&&!reserve(cost([r]))){setNotice(tr('Budget exceeded'));break}
         active.current=crypto.randomUUID()
         setNotice(r.key)
+        count('requested')
         try{
           const value=await invoke<string>('suggest',{local,source,target,text,model,job:active.current})
-          if(stop.current)break
+          if(stop.current){count('cancelled');break}
           if(!['Translated','Same as source'].includes(quality(text,value,target)))throw Error('Review validation')
+          count('received')
           setSuggestions(prev=>[...prev.filter(item=>item.id!==r.id),{id:r.id,locale:target,key:r.key,group:r.group,before:r.cells.get(target)?.value,value}])
         }catch(e){
+          count(stop.current?'cancelled':'failed')
           if(!stop.current)setFailures(prev=>[...prev,r])
         }finally{active.current=''}
       }
@@ -57,9 +61,9 @@ export function Batch({rates,reserve,reserved,rows,source,target,model,local,sav
     {suggestions.map(s=><div key={s.id}><strong>{s.key}</strong>
       <textarea aria-label={s.key} value={s.value} onChange={e=>setSuggestions(suggestions.map(x=>x.id===s.id?{...x,value:e.target.value}:x))}/>
       <button disabled={running||!['Translated','Same as source'].includes(quality(rows.find(x=>x.id===s.id)?.cells.get(source)?.value,s.value,target))} onClick={()=>{
-        save(s);setSuggestions(suggestions.filter(x=>x.id!==s.id))
+        count('accepted');save(s);setSuggestions(suggestions.filter(x=>x.id!==s.id))
       }}>{tr('Accept as draft')}</button>
-      <button onClick={()=>setSuggestions(suggestions.filter(x=>x.id!==s.id))}>{tr('Reject')}</button>
+      <button onClick={()=>{count('rejected');setSuggestions(suggestions.filter(x=>x.id!==s.id))}}>{tr('Reject')}</button>
     </div>)}
   </details>
 }

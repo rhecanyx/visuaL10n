@@ -1,9 +1,14 @@
+import {decodeInput} from '../src/encoding.ts'
 import { evaluate } from '../src/rules.ts'
 import { readFile, lstat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { catalog, csv } from '../src/catalog.ts'
 
 async function validate(paths) {
+  const flag=paths.indexOf('--fail-on')
+  const severity={info:1,warning:2,error:3}
+  const level=flag<0?'error':paths.splice(flag,2)[1]
+  if(!Object.hasOwn(severity,level)||flag>=0&&!['validate','report'].includes(mode))throw Error('Use --fail-on error, warning or info with validate or report')
   const config=paths.indexOf('--config')
   let policy={}
   if(config>=0){
@@ -18,9 +23,9 @@ async function validate(paths) {
   for (const path of paths) {
     const stat = await lstat(path)
     total += stat.size
-    if (!stat.isFile() || !/\.(json|jsonc|arb|php|ya?ml|strings|po|properties)$/.test(path) || stat.size > 2097152 || total > 67108864)
+    if (!stat.isFile() || !/\.(json|jsonc|json5|arb|php|ya?ml|strings|pot?|properties)$/.test(path) || stat.size > 2097152 || total > 67108864)
       throw Error('Choose regular locale files up to 2 MiB each and 64 MiB total.')
-    files.push({path:basename(path),text:new TextDecoder('utf-8',{fatal:true}).decode(await readFile(path))})
+    files.push({path:basename(path),text:decodeInput(await readFile(path)).text})
   }
   const snapshot = {files,warnings:[],references:[],sources:0}
   const data = catalog(snapshot)
@@ -39,7 +44,7 @@ async function validate(paths) {
   else if(mode==='scan')console.log(JSON.stringify({files:files.length,keys:data.rows.length,locales:data.locales}))
   else if(mode==='diff')console.log(JSON.stringify(data.rows.map(row=>({key:row.key,values:Object.fromEntries([...row.cells].map(([l,c])=>[l,c.value]))})).filter(row=>new Set(Object.values(row.values)).size>1||Object.keys(row.values).length<data.locales.length)))
   else console.log(JSON.stringify({source,locales:data.locales,findings},null,2))
-  if (mode==='validate' && findings.some(f=>!['Same as source','Extra'].includes(f.status))) process.exitCode=1
+  if ((mode==='validate'||flag>=0) && findings.some(f=>(f.status==='Same as source'?1:f.status==='Extra'?2:3)>=severity[level])) process.exitCode=1
 }
 
 const args=process.argv.slice(2)

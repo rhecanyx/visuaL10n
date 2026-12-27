@@ -172,3 +172,17 @@ Henüz çalıştırılmadı. [Sentetik dosyaların](tests/fixtures/formats) geç
 - [ ] Apple strings yorum ve kaçışları, stringsdict çoğulları, xcstrings sourceLanguage, shouldTranslate, state ve cihaz varyantlarını karşılaştır. Sentezlenen kaynak metin yazılamamalı.
 - [ ] CSV/TSV içinde sütun sırası, atlanan sütun, Group, alıntı, çift tırnak, çok satırlı hücre, tekrarlı anahtar, çakışan dil ve formül riskini dene. Hatalı son satırdan önceki kayıtlar matrise sızmamalı.
 - [ ] Genel bakıştaki profil, kodlama ve salt okunur durumunu altı dilde dene. Masaüstü ile tarayıcı farklarını ve CLI kapsamını kaydet. Her profilin sonucu ayrı doğrulanana kadar web sitesinde tam uyumluluk iddiası kullanma.
+
+## K · Yerel CLI, raporlar, kodlama ve proje belgeleri
+
+Bu bölüm çalıştırılmadı. Geçici bir uygulama veri dizini, sentetik dosyaların kopyaları ve sahte sağlayıcı kullan. Gerçek kullanıcı veritabanını yükseltme.
+
+- [ ] Boş veritabanı, sürüm 1 kopyası ve desteklenmeyen ileri şema ile açılışı dene. Sürüm 2 geçişi yalnız bir kez gerçekleşmeli. Eski işlem, taslak ve bellek kayıtları korunmalı. Yeni kayıtlarda encoding alanını doğrula.
+- [ ] UTF-16 LE dosyasını taramadan sonra metni değiştirmeden BE yap. İzleyici bunu algılamalı. Uygulama, geri alma ve yarıda kalan toplu yazma sırasında dış değişikliğin ezilmediğini kontrol et. Eski kayıtlarda kodlama bilinmediği için bu sınırı ayrıca belgele.
+- [ ] [CLI kılavuzundaki](docs/cli.md) diff, report, export ve import --dry-run komutlarını sentetik en.json ve tr.json kopyalarıyla dene. Eklenen, silinen ve değişen anahtarlar ayrılmalı. Dışa aktarılan JSON içinde yalnız value değiştir. İçe aktarma önizlemesi hiçbir dosya veya günlük kaydı yazmamalı.
+- [ ] İçe aktarmada yinelenen, eksik, eski veya bilinmeyen satır, bozuk sürüm, silme isteği, 2 MiB üstü belge ve kaynak çatışmasını dene. Kısmi satır listesinde değişmemiş hedeflerin de kalite kontrolüne girdiğini doğrula.
+- [ ] Rust ve Node için info, warning ve error eşiklerini kaynakla aynı metin, fazla anahtar ve eksik çeviriyle karşılaştır. Eşiksiz report 0, seçilen eşikte bulgu 1, geçersiz komut 2 dönmeli. Eşik apply kurallarını gevşetmemeli. Node tarafında BOM işaretli UTF-16, JSON5 ve POT örneklerini de dene.
+- [ ] Raporlarda dört kaynak anahtarı için bir boş, bir hatalı, iki geçerli çeviri hazırla. Aynı metin çiftini kullanan iki geçerli anahtardan birini onayla. Doluluk %75, tamamlanma %50, inceleme %25 ve bellek eşleşmesi %50 olmalı. Onaylanan metni değiştir, kaydet ve yeniden yükle. Eski bellekte kimliği olmayan kayıtlar inceleme oranını artırmamalı.
+- [ ] Hedef seçilmediğinde veya kaynak sayısı sıfırken oranlar null kalmalı. Yok sayılan bulgular kalite oranını artırmamalı. Grup özetleri, zaman damgası, taslaklar, dinamik adaylar ve kaynak taraması kapalı durumunu JSON, HTML ve Markdown çıktılarında incele. HTML ve Markdown içeren anahtarlar çalıştırılmamalı.
+- [ ] Sahte sağlayıcıyla tekli ve toplu talep, kabul, ret, iptal ve hata sayılarını izle. Rapor sayaçlarında metin veya sır bulunmamalı. Salt okunur kaynaklar ve kilitli YAML alanları AI veya tablo içe aktarımı üzerinden değiştirilememeli.
+- [ ] Elle başlatılan CI iş akışındaki örnek doğrulamayı üç platformda incele. Ekran görüntüleri, bağımlılık lisansları, platform imzaları ve güncelleme provası için docs/distribution.md listesini uygula. Ayrı yayın onayı olmadan dağıtım yapma.

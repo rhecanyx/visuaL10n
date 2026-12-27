@@ -1,10 +1,10 @@
 import {tr} from './locales'
 import {useState} from 'react'
 import {parseSheet} from './formats'
-import {quality,type Catalog} from './catalog'
+import {quality,type Catalog,type Row} from './catalog'
 import type {Draft} from './patch'
 
-export function ImportSheet({source,target,data,apply}:{source:string,target:string,data:Catalog,apply:(changes:Draft[])=>void}){
+export function ImportSheet({source,target,data,canEdit,apply}:{canEdit:(row:Row)=>boolean,source:string,target:string,data:Catalog,apply:(changes:Draft[])=>void}){
   const [pending,setPending]=useState<Draft[]>([])
   const [error,setError]=useState('')
   async function load(file:File){
@@ -13,7 +13,7 @@ export function ImportSheet({source,target,data,apply}:{source:string,target:str
       if(file.size>2097152)throw Error('2 MiB limit')
       const [header,...rows]=parseSheet(await file.text(),file.name.endsWith('.tsv')?'\t':',')
       const col=header.indexOf(target)
-      if(!target||col<0||!header.includes(source)||header[0]!=='Group'||header[1]!=='Key')throw Error('Expected Group, Key and locale columns')
+      if(new Set(header).size!==header.length||!target||col<0||!header.includes(source)||header[0]!=='Group'||header[1]!=='Key')throw Error('Expected Group, Key and locale columns')
       const index=new Map(data.rows.map(r=>[r.id,r]))
       const changes:Draft[]=[]
       const seen=new Set<string>()
@@ -27,6 +27,7 @@ export function ImportSheet({source,target,data,apply}:{source:string,target:str
         const before=row.cells.get(target)?.value
         const value=cells[col]
         if(value===before||!value)continue
+        if(!canEdit(row))throw Error('Read-only target '+key)
         if(original!==cells[header.indexOf(source)] || !['Same as source','Translated'].includes(quality(original,value,target)))
           throw Error('Check source and target for '+key)
         changes.push({id,key,group,locale:target,before,value})

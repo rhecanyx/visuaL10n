@@ -128,19 +128,119 @@ fn validate(policy:&Policy,left:BTreeMap<String,String>,mut right:BTreeMap<Strin
     issues.extend(right.into_keys().map(|key|(key,"Extra".to_owned())));
     Ok(issues)
 }
+type Strings = BTreeMap<String,String>;
+
+#[derive(serde::Deserialize,serde::Serialize)]
+#[serde(deny_unknown_fields)]
+struct ExchangeRow {
+    key:String,
+    source:String,
+    before:Option<String>,
+    value:Option<String>,
+}
+
+#[derive(serde::Deserialize,serde::Serialize)]
+#[serde(deny_unknown_fields)]
+struct Exchange {
+    version:u32,
+    rows:Vec<ExchangeRow>,
+}
+
+fn severity(status:&str)->u8{
+    match status {
+        "Same as source"=>1,
+        "Extra"=>2,
+        _=>3,
+    }
+}
+
+fn emit_review(policy:&Policy,left:Strings,right:Strings,threshold:u8,summary:bool)->Result<i32,String>{
+    let total=left.len();
+    let present=left.keys().filter(|key|right.get(*key).is_some_and(|s|!s.trim().is_empty())).count();
+    let findings=validate(policy,left,right)?;
+    let mut counts=BTreeMap::new();
+    for (_,status) in &findings{
+        *counts.entry(status.as_str()).or_insert(0usize)+=1;
+    }
+    let valid=total-findings.iter().filter(|(_,s)|severity(s)==3).count();
+    let result=if summary{
+        serde_json::json!({"sourceKeys":total,"populated":present,"valid":valid,
+            "coverage":present as f64/total as f64,"completion":valid as f64/total as f64,
+            "counts":counts,"findings":findings})
+    }else{serde_json::json!({"findings":findings})};
+    println!("{result}");
+    Ok(i32::from(findings.iter().any(|(_,status)|severity(status)>=threshold)))
+}
+
+fn preview_import(policy:&Policy,left:Strings,mut right:Strings,file:&str,threshold:u8)->Result<i32,String>{
+    let exchange:Exchange=serde_json::from_str(read(file)?.trim_start_matches('\u{feff}')).map_err(|e|e.to_string())?;
+    if exchange.version!=1{return Err("Unknown exchange version".into())}
+    let mut seen=std::collections::BTreeSet::new();
+    let mut changed=Vec::new();
+    for row in exchange.rows {
+        if !seen.insert(row.key.clone()) || left.get(&row.key)!=Some(&row.source)
+            || right.get(&row.key)!=row.before.as_ref(){
+            return Err(format!("Repeated, unknown or stale row {}",row.key))
+        }
+        if row.value==row.before{continue}
+        let value=row.value.ok_or("Import cannot delete keys")?;
+        right.insert(row.key.clone(),value);
+        changed.push(row.key);
+    }
+    let findings=validate(policy,left,right)?;
+    println!("{}",serde_json::json!({"dryRun":true,"changed":changed,"findings":findings}));
+    Ok(i32::from(findings.iter().any(|(_,status)|severity(status)>=threshold)))
+}
+
 pub fn run(args:&[String])->Result<i32,String>{
-    let (args,policy)=match args{
-        [rest @ ..,flag,config] if flag=="--config"=>{
-            let policy:Policy=serde_json::from_str(&read(config)?).map_err(|e|e.to_string())?;
-            (rest,policy)
-        },
-        _=>(args,Policy::default())
-    };
+    let mut policy=Policy::default();
+    let mut threshold=None;
+    let mut configured=false;
+    let mut args=args;
+    while let [rest @ ..,flag,value]=args{
+        match flag.as_str(){
+            "--config" if !configured=>{
+                policy=serde_json::from_str(&read(value)?).map_err(|e|e.to_string())?;
+                configured=true;
+            }
+            "--fail-on" if threshold.is_none()=>{
+                threshold=Some(match value.as_str(){
+                    "error"=>3,"warning"=>2,"info"=>1,
+                    _=>return Err("Expected error, warning or info".into())
+                });
+            }
+            _=>break
+        }
+        args=rest;
+    }
+    if threshold.is_some()&&!matches!(args.first().map(String::as_str),Some("validate"|"report"|"import")){
+        return Err("Use --fail-on with validate, report or import".into())
+    }
     match args {
-        [mode,src,dst] if mode=="validate"=>{
-            let findings=validate(&policy,parse(src,&read(src)?)?,parse(dst,&read(dst)?)?)?;
-            println!("{}",serde_json::json!({"findings":findings}));
-            Ok(i32::from(findings.iter().any(|(_,s)|!matches!(s.as_str(),"Same as source"|"Extra"))))
+        [mode,src,dst] if matches!(mode.as_str(),"validate"|"report"|"diff"|"export")=>{
+            let left=parse(src,&read(src)?)?;
+            let right=parse(dst,&read(dst)?)?;
+            if mode=="diff"{
+                let keys:std::collections::BTreeSet<_>=left.keys().chain(right.keys()).collect();
+                let changes:Vec<_>=keys.into_iter().filter(|key|left.get(*key)!=right.get(*key))
+                    .map(|key|serde_json::json!({"key":key,"before":left.get(key),"after":right.get(key)})).collect();
+                println!("{}",serde_json::json!({"changes":changes}));
+                return Ok(0)
+            }
+            if mode=="export"{
+                let rows=left.into_iter().map(|(key,source)|{
+                    let before=right.get(&key).cloned();
+                    ExchangeRow{key,source,value:before.clone(),before}
+                }).collect();
+                let output=serde_json::to_string(&Exchange{version:1,rows}).map_err(|e|e.to_string())?;
+                if output.len()+2>2097152{return Err("Exchange exceeds 2 MiB import limit".into())}
+                println!("{output}");
+                return Ok(0)
+            }
+            emit_review(&policy,left,right,threshold.unwrap_or(if mode=="report"{4}else{3}),mode=="report")
+        }
+        [mode,flag,src,dst,file] if mode=="import" && flag=="--dry-run"=>{
+            preview_import(&policy,parse(src,&read(src)?)?,parse(dst,&read(dst)?)?,file,threshold.unwrap_or(3))
         }
         [mode,src,dst,candidate,flag] if mode=="apply" && (flag=="--dry-run"||flag=="--write")=>{
             let extension=Path::new(dst).extension().ok_or("Missing target format")?;
@@ -169,6 +269,6 @@ pub fn run(args:&[String])->Result<i32,String>{
             println!("{}",serde_json::json!({"changed":original!=edited,"write":flag=="--write"}));
             Ok(0)
         }
-        _=>Err("Expected validate SOURCE TARGET or apply SOURCE TARGET REVIEWED_COPY --dry-run|--write".into())
+        _=>Err("Expected validate|report|diff|export SOURCE TARGET, import --dry-run SOURCE TARGET EXCHANGE or apply SOURCE TARGET REVIEWED_COPY --dry-run|--write".into())
     }
 }

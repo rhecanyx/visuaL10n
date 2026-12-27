@@ -1,5 +1,7 @@
 # VisuaL10n
 
+[ Türkçe ](README.tr.md) · [Format profiles](docs/formats.md) · [CLI and CI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
+
 Local desktop localization studio by Rhecanyx. This revision has **not been built or tested**. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
 ## Workspace
@@ -20,6 +22,12 @@ Overview lists each scanned file, encoding, editing scope and round-trip status.
 - Apple catalogs expose unit states and variations. ARB notes include placeholder names. Native CLI input support is narrower than desktop support. PHP and POT writes are disabled in the CLI.
 
 Use copies of [synthetic fixtures](tests/fixtures/formats) with section J of [test.md](test.md). These examples are unverified.
+
+## Reporting and recovery
+
+Reports cover the selected language pair across groups, including drafts. Coverage counts nonempty values, completion counts values accepted by the active rules, and review rate counts approvals for the same key and unchanged text pair. A memory match is shown separately. Reports include issue counts, ignored findings, optional scan candidates and session AI counters. Inspect exports before sharing.
+
+The desktop database migration to schema 2 records encoding in new journal entries. Earlier entries have no recorded encoding. Preserve a copy of studio.sqlite before the first verification run. Older binaries reject the newer schema.
 
 ## Development and later verification
 

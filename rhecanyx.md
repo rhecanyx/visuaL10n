@@ -120,9 +120,11 @@ Kullanıcının kendi anahtarıyla OpenAI veya uyumlu sağlayıcı ve yerel Olla
 
 Çeviri belleği daha önce onaylanan kaynak/hedef çiftleri için tam ve benzer eşleşme önerileri sağlayacaktır; otomatik üzerine yazma yapmayacaktır. Sözlük, tercih edilen karşılıkları, yasaklı terimleri ve çevrilmemesi gereken ürün veya kod adlarını tutacaktır. Proje kapsamı, içe/dışa aktarma, yinelenen kayıt denetimi ve silme seçenekleri planlanır. Dış AI sağlayıcısına belleğin tamamı gönderilmeyecektir.
 
-### 11. Git, raporlar ve CLI — Planlandı
+### 11. Git, raporlar ve CLI — Kodlandı, doğrulama bekliyor
 
-Git görünümü depo, dal ve değişmiş dosyaların durumunu ve farklarını önce salt okunur olarak gösterecektir. Seçili dosyalar için stage/commit ileri aşama hedefidir; otomatik push veya yıkıcı Git komutları planlanmaz. Raporlar dil kapsamını, sorunları, eksik anahtarları ve tarama özetini gerçek snapshot ve filtre bilgisiyle JSON, CSV veya Markdown olarak dışa aktaracaktır. Aynı çekirdeği kullanan CLI/CI komutları sonraki aşamada; varsayılan salt okunur ve açık `dry-run` davranışıyla planlanır.
+Git görünümü salt okunur inceleme için hazırlandı. Masaüstü raporunda seçili dil çiftinin doluluk, kural uyumu ve anahtar bazlı insan onayı oranları ayrılır. Bellekte aynı metin bulunsa bile başka bir anahtar onaylanmış sayılmaz. Rapor ayrıca grup bazında sayılar, yok sayılan bulgular, tarama adayları ve oturumdaki yapay zekâ işlem sayılarını içerir.
+
+Yerel CLI için fark, rapor, sürümlü JSON aktarımı, dosyaya yazmayan içe aktarma önizlemesi ve önem derecesine göre çıkış kodları hazırlandı. Node tarafındaki tablo aktarımı CSV/TSV kullanır. Masaüstü işlem günlüğü yeni kayıtlarda dosya kodlamasını tutar. Bunlar toplu doğrulama bekleyen geliştirme bilgileridir. Web sitesinde test edilmiş uyumluluk veya yayınlanmış sürüm olarak sunulmamalıdır.
 
 ### 12. Gizlilik ve çevrimdışı kullanım — Planlandı
 

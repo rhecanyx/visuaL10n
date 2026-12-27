@@ -8,3 +8,8 @@ The release profile is separate from development and the manual verification wor
 4. Prepare a local manifest using npm run channel:prepare -- VERSION HTTPS_DIRECTORY NOTES_FILE PLATFORM=FILE. Supply one or more platform assignments such as darwin-aarch64=FILE. The script expects a sibling .sig for each application artifact, uses the artifact basename in the URL and refuses to overwrite latest.json. It does not verify signatures or transfer files.
 5. Rehearse with an isolated channel. Verify a clean install, upgrade from the previous version, invalid signature, interrupted download and recovery from a preserved prior installer. Confirm saved database compatibility before any downgrade.
 6. After explicit release approval, upload the verified artifacts before switching the channel manifest. Preserve the prior manifest and signed installers for recovery. Keep website downloads disabled until the URLs and platform status are confirmed.
+
+
+## Evidence for release notes
+
+Record the exact revision, resolved dependencies, installer platform and architecture, signing and update results, known limitations and recovery instructions. Reconcile [third-party notices](../THIRD_PARTY_NOTICES.md) with shipped artifacts. Use only screenshots captured from that build with disposable fixture data. Check both themes, hide personal paths and credentials, and label synthetic examples. Keep download links disabled until artifacts and URLs have been verified. Back up the SQLite database before a schema 2 upgrade. A schema 1 binary requires a compatible backup for rollback.
