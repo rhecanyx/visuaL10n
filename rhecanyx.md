@@ -77,17 +77,20 @@ Bir klasör veya seçili dosyalar açılarak yerelleştirme projesi oluşturulma
 
 Ana düzenleyici, her çeviri anahtarını satır; kaynak ve hedef dilleri sütun olarak gösterecek. Arama, sıralama, sorun filtreleri, ad alanı ağacı, sütun seçimi ve büyük projelerde sanallaştırılmış kaydırma planlanır. Yan ayrıntı paneli kaynak ve hedef metni, dosya konumunu, yorumları, placeholder'ları, çoğul varyantları ve gözden geçirme durumunu gösterecek. Tekil ve toplu düzenlemeler önce taslakta tutulacak; geri alma, doğrulama ve fark önizlemesinden sonra dosyaya uygulanacaktır.
 
-### 3. Biçim desteği — Planlandı
+### 3. Biçim desteği — Kodlandı, toplu doğrulama bekliyor
 
-Her biçim için okuma, düzenleme ve güvenli yeniden yazma ayrı yetenekler olarak bildirilecektir. İlk aşamalarda JSON ve YAML okuma; ardından JSON, YAML ve statik PHP dizileri için düzenleme; daha sonra PO/POT ve XML desteği hedeflenir. İleri aşamada Flutter ARB, XLIFF, Apple `.strings` / `.stringsdict` / `.xcstrings`, Java `.properties`, .NET RESX, CSV/TSV ve JSON5/JSONC planlanır. Yorum, sıra, satır sonu, encoding, metadata ve bilinmeyen alanların korunması temel kabul ölçütüdür. Kayıpsız yazma doğrulanamayan dosyalar salt okunur tutulacak veya güvenli dışa aktarma ile ele alınacaktır.
+Aşağıdaki kapsam geliştirme bilgisi olarak tutulur. Web sitesinde doğrulanmış destek veya kayıpsız yazma garantisi olarak yayımlanmasın. Genel bakışta dosyanın kodlaması, düzenleme kapsamı ve yeniden okuma testi ayrı gösterilir. Masaüstünde klasöre yazma, tarayıcıda incelenmiş kopyayı indirme akışı bulunur.
 
-| Biçim | Planlanan aşama | Mevcut destek |
-|---|---:|---|
-| JSON, YAML/YML | 1 okuma; 2 düzenleme | Yok |
-| Statik PHP çeviri dizileri | 2 | Yok |
-| GNU gettext PO/POT, XML/Android strings | 3 | Yok |
-| ARB, XLIFF, Apple biçimleri, properties, RESX, CSV/TSV, JSON5/JSONC | 6 | Yok |
-| Qt TS ve diğerleri | Sonraki aşamalar | Yok |
+| Biçim | Hazırlanan kapsam | Sınır |
+|---|---|---|
+| JSON, JSONC, JSON5 | İç içe yollar, dizi indisleri, noktalı anahtarlar ve yorumlu dosyalarda metin konumları | Yapısal düzenleme JSON ile sınırlı |
+| YAML/YML, PHP | İç içe alanlar, blok metinler, statik kısa ve uzun PHP dizileri | Paylaşılan YAML değerleri kilitli. Dinamik PHP reddedilir |
+| PO/POT | Bağlam, çoğul, açıklamalar, referanslar ve fuzzy işareti | POT salt okunur kaynak |
+| XML, Android, RESX | Metin dizileri, çoğullar, açıklamalar ve satır içi etiketler | Karma içerik önizlemeyi engelleyebilir |
+| XLIFF 1.2/2.x, Qt TS | Gömülü kaynak ve hedef dilleri, bölüm ve bağlam kimlikleri | Yalnız hedef metin düzenlenir |
+| Apple strings, stringsdict, xcstrings | Yorumlar, çoğul varyantları, çeviri durumu ve BOM işaretli UTF‑16 | Mevcut metin alanları |
+| ARB, Java properties | Yer tutucu adları, dil bilgisi, kaçışlar ve devam satırları | Üst veri ayrı tutulur |
+| CSV/TSV | Dil sütunları, grup, alıntılı hücreler ve satır sonları | Formül riski taşıyan yeni değerler engellenir |
 
 ### 4. Sorunlar ve kalite denetimi — Planlandı
 

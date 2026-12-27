@@ -56,7 +56,7 @@ pub async fn choose_folder(state: State<'_, Session>) -> Result<Option<String>, 
 }
 
 #[derive(Serialize)]
-pub struct FileData { path: String, text: String, raw: Option<String> }
+pub struct FileData { encoding: &'static str, path: String, text: String, raw: Option<String> }
 #[derive(Serialize)]
 pub struct Reference { path: String, line: usize, key: String }
 #[derive(Default, Serialize)]
@@ -97,17 +97,25 @@ fn collect(root: &Path, sources: bool, include:&[String], stop: &AtomicBool, pro
         let ext = file.extension().and_then(|x| x.to_str()).unwrap_or("");
         let path = file.strip_prefix(root).map_err(err)?.to_string_lossy().replace('\\', "/");
         let explicit=include.contains(&path);
-        let source = matches!(ext, "js"|"jsx"|"ts"|"tsx"|"vue") ||
+        let qt=ext=="ts" && (explicit || sources) && {
+            if file.canonicalize().map_err(err)? != file || !file.starts_with(root) {return Err("Path changed during scan".into())}
+            let mut prefix=[0u8;1024];
+            let n=fs::File::open(file).map_err(err)?.read(&mut prefix).map_err(err)?;
+            let header=String::from_utf8_lossy(&prefix[..n]);
+            let xml=header.trim_start_matches('\u{feff}').trim_start();
+            (xml.starts_with("<?xml")||xml.starts_with("<TS")||xml.starts_with("<!DOCTYPE TS")) && xml.contains("<TS")
+        };
+        let source = !qt && matches!(ext, "js"|"jsx"|"ts"|"tsx"|"vue") ||
             (ext=="php" && !explicit && !locale_path(&path));
-        if !(if source { sources } else { matches!(ext, "xcstrings"|"stringsdict"|"php"|"strings"|"jsonc"|"json5"|"pot"|"json"|"yaml"|"yml"|"arb"|"po"|"xml"|"properties"|"resx"|"xlf"|"xliff") }) { continue }
-        if !source && !explicit && ext!="xcstrings" && !locale_path(&path) { continue }
+        if !(if source { sources } else { matches!(ext, "ts"|"csv"|"tsv"|"xcstrings"|"stringsdict"|"php"|"strings"|"jsonc"|"json5"|"pot"|"json"|"yaml"|"yml"|"arb"|"po"|"xml"|"properties"|"resx"|"xlf"|"xliff") }) { continue }
+        if !source && !explicit && !matches!(ext,"ts"|"pot"|"resx"|"properties"|"xcstrings"|"xlf"|"xliff"|"arb") && !locale_path(&path) { continue }
         if file.canonicalize().map_err(err)? != file || !file.starts_with(root) { return Err("Path changed during scan".into()) }
         let mut data = Vec::new();
         fs::File::open(file).map_err(err)?.take(2_097_153).read_to_end(&mut data).map_err(err)?;
         bytes += data.len();
         if bytes > 64*1024*1024 || out.files.len() >= 1000 { return Err("Scan size exceeded. Narrow the scope.".into()) }
         if data.len() > 2_097_152 { out.warnings.push(format!("{path}: over 2 MiB")); continue }
-        let Ok(mut text) = String::from_utf8(data) else { out.warnings.push(format!("{path}: invalid UTF-8")); continue };
+        let Ok((mut text,encoding)) = crate::encoding::decode(&data) else { out.warnings.push(format!("{path}: invalid UTF-8 or UTF-16")); continue };
         if source {
             out.sources += 1;
             let refs=if ext=="vue"{crate::scanner::vue(&text)?}else{crate::scanner::references(ext,&text)?};
@@ -118,20 +126,24 @@ fn collect(root: &Path, sources: bool, include:&[String], stop: &AtomicBool, pro
         } else {
             let raw = matches!(ext,"yaml"|"yml"|"json5").then(||text.clone());
             if ext=="json5" {
-                match json5::from_str::<serde_json::Value>(&text) {
+                match json5::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}')) {
                     Ok(value)=>text=value.to_string(),
                     Err(error)=>{out.warnings.push(format!("{path}: {error}"));continue}
                 }
             }
             if matches!(ext,"yaml"|"yml") {
-                if text.contains('&') || text.contains('*') || text.contains('!') { out.warnings.push(format!("{path}: restricted YAML syntax")); continue }
+                if regex::Regex::new(r"(?m)(?:^|[\s,\[{])(?:!|[&*][^\s]+)").map_err(err)?.is_match(&text) { 
+                    out.files.push(FileData{path,text,encoding,raw:None});
+                    continue
+                }
+                if text.contains('\0') { out.warnings.push(format!("{path}: restricted YAML syntax")); continue }
                 match serde_yaml_ng::from_str::<serde_yaml_ng::Value>(&text)
                     .map_err(err).and_then(|v| serde_json::to_string(&v).map_err(err)) {
                     Ok(json) => text = json,
                     Err(e) => { out.warnings.push(format!("{path}: {e}")); continue }
                 }
             }
-            out.files.push(FileData { path, text, raw });
+            out.files.push(FileData { encoding, path, text, raw });
         }
     }
     Ok(out)
@@ -142,7 +154,7 @@ pub(crate) fn locale_path(path: &str) -> bool {
     static LOCALE: OnceLock<Regex> = OnceLock::new();
     let path=path.trim_start_matches("src/").trim_start_matches("lib/").trim_start_matches("app/");
     if path.contains(".lproj/"){return true}
-    LOCALE.get_or_init(|| Regex::new(r"(^|/|[._-])[a-z]{2,3}([-_][A-Za-z0-9]{1,8})*(/|\.[^.]+$)|(^|/)values/strings\.xml$").unwrap()).is_match(path)
+    LOCALE.get_or_init(|| Regex::new(r"(^|/|[._-])[a-z]{2,3}([-_][A-Za-z0-9]{1,8})*(/|\.[^.]+$)|(^|/)values(?:-[^/]+)?/[^/]+\.xml$|\.lproj/|/LC_MESSAGES/").unwrap()).is_match(path)
 }
 
 #[tauri::command]

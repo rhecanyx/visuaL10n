@@ -6,10 +6,10 @@ use crate::rules::{schema,Policy};
 fn read(file:&str)->Result<String,String>{
     let p=Path::new(file);
     if p.is_symlink() || !p.is_file(){return Err("Expected regular file".into())}
-    let mut text=String::new();
-    fs::File::open(p).map_err(|e|e.to_string())?.take(2097153).read_to_string(&mut text).map_err(|e|e.to_string())?;
+    let mut text=Vec::new();
+    fs::File::open(p).map_err(|e|e.to_string())?.take(2097153).read_to_end(&mut text).map_err(|e|e.to_string())?;
     if text.len()>2097152{return Err("File exceeds 2 MiB".into())}
-    Ok(text)
+    crate::encoding::decode(&text).map(|pair|pair.0)
 }
 fn collect(value:&Value,path:String,out:&mut BTreeMap<String,String>){
     match value{
@@ -30,7 +30,7 @@ fn parse(file:&str,text:&str)->Result<BTreeMap<String,String>,String>{
             let root:Value=match ext{
                 "json5"|"jsonc"=>json5::from_str(text).map_err(|e|e.to_string())?,
                 "yaml"|"yml"=>{
-                    if text.contains('&')||text.contains('*')||text.contains('!'){return Err("Restricted YAML syntax".into())}
+                    if Regex::new(r"(?m)(?:^|[\s,\[{])(?:!|[&*][^\s]+)").map_err(|e|e.to_string())?.is_match(text){return Err("Restricted YAML syntax".into())}
                     serde_yaml_ng::from_str(text).map_err(|e|e.to_string())?
                 },
                 _=>serde_json::from_str(text).map_err(|e|e.to_string())?
@@ -55,9 +55,9 @@ fn parse(file:&str,text:&str)->Result<BTreeMap<String,String>,String>{
                 }
             }
         }
-        "properties"|"strings"|"php"=>{
+        "php"=>map=crate::scanner::php_strings(text)?,
+        "properties"|"strings"=>{
             let pattern=match ext{
-                "php"=>{crate::scanner::php_shape(text)?;r#"(?m)['"]([\w.-]+)['"]\s*=>\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")"#},
                 "strings"=>r#"(?m)^\s*"([^"\\]+)"\s*=\s*("(?:[^"\\]|\\.)*")\s*;\s*$"#,
                 _=>r"(?m)^[ \t]*([^#!\s=:][^\s=:]*)\s*[:=][ \t]*(.*)$"
             };
@@ -70,7 +70,7 @@ fn parse(file:&str,text:&str)->Result<BTreeMap<String,String>,String>{
                 if map.insert(m[1].to_owned(),value).is_some(){return Err("Duplicate key".into())}
             }
         }
-        "po"=>{
+        "po"|"pot"=>{
             let normalized=text.replace("\r\n","\n");
             for block in normalized.split("\n\n"){
                 let mut fields=BTreeMap::<String,String>::new();
@@ -88,6 +88,7 @@ fn parse(file:&str,text:&str)->Result<BTreeMap<String,String>,String>{
                 for (name,value) in &fields{
                     if let Some(index)=name.strip_prefix("msgstr"){
                         let key=serde_json::json!([fields.get("msgctxt"),id,index]).to_string();
+                        let value=if ext!="pot"{value}else if index.is_empty()||index=="[0]"{id}else{fields.get("msgid_plural").unwrap_or(id)};
                         if map.insert(key,value.clone()).is_some(){return Err("Duplicate PO key".into())}
                     }
                 }
@@ -149,6 +150,7 @@ pub fn run(args:&[String])->Result<i32,String>{
             let source=read(src)?;
             let original=read(dst)?;
             let edited=read(candidate)?;
+            if extension=="pot"{return Err("POT is a source template".into())}
             if extension=="php"{return Err("Use desktop review for PHP".into())}
             let baseline=parse(dst,&original)?;
             let proposed=parse(candidate,&edited)?;

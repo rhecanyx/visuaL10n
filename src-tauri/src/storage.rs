@@ -6,26 +6,32 @@ use tauri::{AppHandle,State};
 fn err(e:impl std::fmt::Display)->String { e.to_string() }
 
 fn current(root:&Path,path:&Path)->Result<String,String>{
+    snapshot(root,path).map(|v|v.0)
+}
+fn snapshot(root:&Path,path:&Path)->Result<(String,&'static str),String>{
     if !path.starts_with(root) || path.canonicalize().map_err(err)? != path ||
         !path.is_file() || path.is_symlink() {
         return Err("File outside the selected folder or replaced".into())
     }
-    let mut text=String::new();
-    fs::File::open(path).map_err(err)?.take(2097153).read_to_string(&mut text).map_err(err)?;
+    let mut text=Vec::new();
+    fs::File::open(path).map_err(err)?.take(2097153).read_to_end(&mut text).map_err(err)?;
     if text.len()>2097152 {return Err("Size limit exceeded".into())}
-    Ok(text)
+    crate::encoding::decode(&text)
 }
 
 fn replace(root:&Path,path:&Path,expected:&str,next:&str)->Result<(),String>{
     let parent=path.parent().ok_or("No parent")?;
-    if current(root,path)?!=expected {return Err("External change detected".into())}
+    let (original,encoding)=snapshot(root,path)?;
+    if original!=expected {return Err("External change detected".into())}
     let permissions=fs::metadata(path).map_err(err)?.permissions();
     if permissions.readonly() {return Err("File is read-only".into())}
     let mut tmp=tempfile::NamedTempFile::new_in(parent).map_err(err)?;
-    tmp.write_all(next.as_bytes()).map_err(err)?;
+    let output=crate::encoding::encode(next,encoding)?;
+    if output.len()>2097152{return Err("Encoded file too large".into())}
+    tmp.write_all(&output).map_err(err)?;
     tmp.as_file().set_permissions(permissions).map_err(err)?;
     tmp.as_file().sync_all().map_err(err)?;
-    if current(root,path)?!=expected {return Err("File changed during review".into())}
+    if snapshot(root,path)?!=(original,encoding) {return Err("File changed during review".into())}
     tmp.persist(path).map_err(err)?;
     #[cfg(unix)]
     fs::File::open(parent).and_then(|f|f.sync_all()).map_err(err)?;
@@ -46,7 +52,7 @@ pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<()
         let path=Path::new(&edit.path);
         let file=root.join(path);
         let extension=path.extension().and_then(|e|e.to_str()).unwrap_or("");
-        if !matches!(extension,"json"|"jsonc"|"json5"|"xcstrings"|"php"|"yaml"|"yml"|"xml"|"po"|"stringsdict"|"resx"|"xlf"|"xliff"|"arb"|"properties"|"strings") || path.is_absolute() || edit.edited.len()>2097152 ||
+        if !matches!(extension,"json"|"jsonc"|"json5"|"csv"|"tsv"|"xcstrings"|"php"|"yaml"|"yml"|"xml"|"po"|"ts"|"stringsdict"|"resx"|"xlf"|"xliff"|"arb"|"properties"|"strings") || path.is_absolute() || edit.edited.len()>2097152 ||
             !path.components().all(|c|matches!(c,std::path::Component::Normal(_))) || !seen.insert(file.clone()) {
             return Err("Invalid or duplicate target".into())
         }
@@ -63,8 +69,13 @@ pub fn apply_copy(app:AppHandle,state:State<Session>,edits:Vec<Edit>)->Result<()
                     let clean=regex::Regex::new(r#"<!DOCTYPE plist PUBLIC "[^"]*" "[^"]*">"#).map_err(err)?.replace(body,"");
                     roxmltree::Document::parse(&clean).map_err(err)?;
                 },
+                "ts"=>{
+                    let clean=body.replacen("<!DOCTYPE TS>","",1);
+                    let doc=roxmltree::Document::parse(&clean).map_err(err)?;
+                    if doc.root_element().tag_name().name()!="TS"{return Err("Expected Qt TS".into())}
+                },
                 "xml"|"resx"|"xlf"|"xliff"=>{roxmltree::Document::parse(body).map_err(err)?;},
-                "php"=>if crate::scanner::php_shape(body)?!=crate::scanner::php_shape(&edit.original)?{
+                "php"=>if crate::scanner::php_shape(body)?!=crate::scanner::php_shape(edit.original.trim_start_matches('\u{feff}'))?{
                     return Err("PHP structure changed".into())
                 },
                 _=>if body.contains('\0'){return Err("Invalid text file".into())}
@@ -143,7 +154,7 @@ pub async fn changed(app:AppHandle)->Result<Vec<PathBuf>,String>{
             if files.contains_key(path) || !entry.file_type().is_some_and(|t|t.is_file()){continue}
             let relative=path.strip_prefix(&root).map_err(err)?;
             let ext=path.extension().and_then(|s|s.to_str()).unwrap_or("");
-            if ext=="xcstrings" || (matches!(ext,"json"|"json5"|"jsonc"|"yaml"|"yml"|"strings"|"po"|"php"|"xml"|"arb"|"resx"|"properties"|"xlf"|"xliff") && crate::workspace::locale_path(&relative.to_string_lossy().replace('\\',"/"))){
+            if matches!(ext,"pot"|"resx"|"properties"|"xcstrings"|"xlf"|"xliff"|"arb") || (matches!(ext,"csv"|"tsv"|"json"|"json5"|"jsonc"|"yaml"|"yml"|"strings"|"po"|"php"|"xml"|"arb"|"resx"|"properties"|"xlf"|"xliff") && crate::workspace::locale_path(&relative.to_string_lossy().replace('\\',"/"))){
                 changes.push(relative.to_path_buf())
             }
         }
@@ -177,7 +188,9 @@ pub fn operation_text(app:AppHandle,state:State<Session>,id:i64)->Result<(String
 pub fn cli_replace(path:&Path,original:&str,edited:&str)->Result<(),String>{
     let root=path.parent().ok_or("No parent directory")?;
     let mut backup=tempfile::Builder::new().prefix(".visual10n-backup-").tempfile_in(root).map_err(err)?;
-    backup.write_all(original.as_bytes()).map_err(err)?;
+    let (before,encoding)=snapshot(root,path)?;
+    if before!=original{return Err("External change detected".into())}
+    backup.write_all(&crate::encoding::encode(original,encoding)?).map_err(err)?;
     backup.as_file().sync_all().map_err(err)?;
     let (_,saved)=backup.keep().map_err(err)?;
     eprintln!("Original saved at {}",saved.display());

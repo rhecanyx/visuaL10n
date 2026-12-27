@@ -1,3 +1,4 @@
+import {sheetPatch} from './sheets'
 import {jsonSpans} from './jsonSpans'
 import {segmentPatch} from './segments'
 import {structural} from './structure'
@@ -8,10 +9,10 @@ export type Draft = { id:string, locale:string, value:string, before?:string, ke
 
 // Keep the original punctuation, escapes outside edited strings, whitespace and BOM.
 export function preview(file:InputFile, changes:Draft[]) {
+  if(/\.(csv|tsv)$/.test(file.path))return sheetPatch(file.path,file.text,changes,file.columns)
   if(/\.(xcstrings|jsonc|json5)$/.test(file.path)){
     const result=jsonSpans(file,changes)
-    if(file.path.endsWith('.json5') && file.raw)return result
-    const parsed=catalog({files:[{...file,text:result.text}],warnings:[],sources:0,references:[]})
+    const parsed=catalog({files:[{...file,raw:null,text:result.text}],warnings:[],sources:0,references:[]})
     if(parsed.warnings.length||changes.some(c=>parsed.rows.find(r=>r.id===c.id)?.cells.get(c.locale)?.value!==c.value))
       throw Error('Cannot verify the edited catalog')
     return result
@@ -39,11 +40,12 @@ export function preview(file:InputFile, changes:Draft[]) {
   }
   const rows = read(file.text)
   const edits = new Map(changes.map(c=>[c.id,c]))
-  if(/\.(po|stringsdict|xml|resx|xlf|xliff)$/.test(file.path)){
+  if(/\.(po|ts|stringsdict|xml|resx|xlf|xliff)$/.test(file.path)){
     const result=segmentPatch(file,changes)
     const parsed=new Map(read(result.text).map(r=>[r.id,r]))
+    const targets=new Map(changes.map(c=>[JSON.stringify([c.id,c.locale]),c.value]))
     if(parsed.size!==rows.length || rows.some(r=>[...r.cells].some(([locale,c])=>
-      parsed.get(r.id)?.cells.get(locale)?.value!==(edits.get(r.id)?.value??c.value))))throw Error('Output changed unrelated segments')
+      parsed.get(r.id)?.cells.get(locale)?.value!==(targets.get(JSON.stringify([r.id,locale]))??c.value))))throw Error('Output changed unrelated segments')
     return result
   }
   if(!/\.(json|arb)$/.test(file.path))throw Error('Read-only format')

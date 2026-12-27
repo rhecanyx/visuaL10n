@@ -1,3 +1,4 @@
+import {bytes,readInput,type Encoding} from './encoding'
 import {evaluate} from './rules'
 import {tr,message} from './locales'
 import {structural} from './structure'
@@ -18,9 +19,20 @@ type Project = { inputs:Snapshot['files'], name:string, data:Catalog, native:boo
 type Props = { page:Section, go:(page:Section)=>void, light:boolean, theme:()=>void }
 const desktop = isTauri()
 
-function download(name:string, text:string) {
+function profile(path:string){
+  const ext=path.split('.').pop()!
+  if(/^(xlf|xliff|ts)$/.test(ext))return 'Embedded targets only'
+  if(/^(yaml|yml)$/.test(ext))return 'Scalar values · shared anchors locked'
+  if(/^(csv|tsv)$/.test(ext))return 'Mapped locale cells'
+  if(ext==='php')return 'Static array strings'
+  if(ext==='xcstrings')return 'Existing string units and variations'
+  if(ext==='json')return 'String values and structural edits'
+  return 'Existing strings only'
+}
+
+function download(name:string, text:string,encoding?:Encoding) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([text], {type:'text/plain;charset=utf-8'}))
+  link.href = URL.createObjectURL(new Blob([bytes(text,encoding)], {type:'application/octet-stream'}))
   link.download = name
   link.click()
   setTimeout(()=> URL.revokeObjectURL(link.href),30000)
@@ -32,6 +44,7 @@ export function Studio(props:Props) {
   const [project,setProject] = useState<Project>()
   const [root,setRoot] = useState('')
   const [recent,setRecent] = useState<string[]>([])
+  const [columns,setColumns]=useState('')
   const [overrides,setOverrides]=useState('')
   const [sources,setSources] = useState(false)
   const [progress,setProgress]=useState(0)
@@ -68,10 +81,13 @@ export function Studio(props:Props) {
       if (files) {
         if (files.length>1000 || files.some(f=>f.size>2097152) || files.reduce((n,f)=>n+f.size,0)>67108864)
           throw Error('Choose up to 1,000 files, 2 MiB each and 64 MiB total.')
-        const inputs = await Promise.all(files.map(async f=>({path:f.name,text:new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer())})))
+        const inputs = await Promise.all(files.map(readInput))
         snapshot = {files:inputs, references:[], sources:0, warnings:[]}
       } else snapshot = await invoke<Snapshot>('scan',{sources,include:overrides.split('\n').map(line=>line.split('|')[0].trim()).filter(Boolean)})
       if(background && (latest.current.dirty || latest.current.root!==root || latest.current.revision!==revision))return
+      if(columns.trim())for(const file of snapshot.files){
+        if(/\.(csv|tsv)$/.test(file.path))file.columns=columns.split('|').map(c=>c.trim())
+      }
       let mappings=overrides
       if(!files && project?.native && project.name===root){
         const moved=new Map<string,string>()
@@ -99,7 +115,7 @@ export function Studio(props:Props) {
         const previous=new Map(project.inputs.map(f=>[f.path,f]))
         snapshot.files=snapshot.files.map(f=>{
           const old=previous.get(f.path)
-          return old && old.text===f.text && old.raw===f.raw && old.language===f.language && old.group===f.group ? old : f
+          return old && old.encoding===f.encoding && old.text===f.text && old.raw===f.raw && old.language===f.language && old.group===f.group && JSON.stringify(old.columns)===JSON.stringify(f.columns) ? old : f
         })
       }
       const data = catalog(snapshot)
@@ -119,12 +135,13 @@ export function Studio(props:Props) {
     <div className="section-kicker">VISUAL10N / LOCAL WORKSPACE</div>
     <h1>{tr('Projects')}</h1>
     <details><summary>{tr('Override locale mapping before opening files')}</summary>
+      <label>CSV / TSV · Key | en | tr | - <input value={columns} placeholder="Key | en | tr | -" onChange={e=>setColumns(e.target.value)}/></label>
       <textarea aria-label={tr('File mappings')} value={overrides} onChange={e=>setOverrides(e.target.value)} placeholder="path | pt-BR | common"/>
     </details>
     <section className="ui-panel">
       <h2>{tr('Open translations')}</h2>
       <p>{tr('Choose locale files such as en.json and tr.json. Export before closing or save the desktop workspace explicitly.')}</p>
-      <input type="file" multiple disabled={busy} accept=".xcstrings,.stringsdict,.php,.yaml,.yml,.strings,.jsonc,.json5,.pot,.json,.arb,.po,.xml,.properties,.resx,.xliff,.xlf" onChange={e=>{
+      <input type="file" multiple disabled={busy} accept=".csv,.tsv,.ts,.xcstrings,.stringsdict,.php,.yaml,.yml,.strings,.jsonc,.json5,.pot,.json,.arb,.po,.xml,.properties,.resx,.xliff,.xlf" onChange={e=>{
         const files = Array.from(e.target.files ?? [])
         e.target.value=''
         if(files.length) void open(files)
@@ -174,7 +191,7 @@ function similarity(a:string,b:string){
 
 function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,theme,light}:Props & {autoRefresh:()=>void,clean:boolean,project:Project,refresh:()=>void,gitAllowed:boolean,mark:()=>void}) {
   const {data,name} = project
-  const [source,setSource] = useState(data.locales.includes('en')?'en':data.locales[0])
+  const [source,setSource] = useState(()=>data.locales.find(l=>data.rows.some(r=>r.cells.get(l)?.readOnly&&!data.mapping.has(JSON.stringify([r.group,l]))))??(data.locales.includes('en')?'en':data.locales[0]))
   const [target,setTarget] = useState(data.locales.find(x=>x!==source) ?? '')
   useEffect(()=>{
     const first=data.locales.includes(source)?source:data.locales[0]
@@ -198,6 +215,11 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   const [reviewed,setReviewed]=useState<{source:string,target:string,term:string,value:string,group:string}[]>([])
   const [git,setGit] = useState<[string,[string,string][]]>()
   const [error,setError] = useState('')
+  const editableFiles=useMemo(()=>{
+    const paths=new Set<string>()
+    for(const row of data.rows)for(const cell of row.cells.values())if(!cell.readOnly)paths.add(cell.file)
+    return paths
+  },[data])
   const groups = useMemo(()=>Array.from(new Set(data.rows.map(r=>r.group))),[data])
   const drafts = useMemo(()=>{
     const result = new Map<string,Change>()
@@ -212,7 +234,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     const original = row.cells.get(source)?.value
     const before = row.cells.get(target)?.value
     const value = drafts.get(row.id+target)?.value ?? before
-    const status=evaluate(original,value,source,target,{terms,maxLength,rules})
+    let status:string=evaluate(original,value,source,target,{terms,maxLength,rules})
     const po=row.cells.get(target)?.po
     if(po?.flags.includes('fuzzy') && ['Translated','Same as source'].includes(status))status='Fuzzy'
     return {...row, original,before,value,status,po}
@@ -266,7 +288,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     } catch(e){setError(tr(String(e)))}
   }
   const [copy,setCopy] = useState<{file:string,text:string,diff:string}>()
-  function destination(e:Change){return data.mapping.get(JSON.stringify([e.group,e.locale]))}
+  function destination(e:Pick<Change,'group'|'locale'>){return data.mapping.get(JSON.stringify([e.group,e.locale]))}
   const [batch,setBatch]=useState<{file:string,text:string,original:string,diff:string}[]>([])
   function restructure(id:string,action:'rename'|'delete'){
     const row=data.rows.find(r=>r.id===id)!
@@ -298,7 +320,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       const result=preview(input,edits)
       const item={file,original:input.raw??input.text,text:result.text,diff:result.patches.map(p=>'− '+p.old+'\n+ '+p.next).join('\n')}
       setCopy(item)
-      if(/\.(json|jsonc|json5|xcstrings|php|yaml|yml|po|stringsdict|xml|arb|resx|xlf|xliff|properties|strings)$/.test(file))setBatch(items=>[...items.filter(x=>x.file!==file),item])
+      if(/\.(csv|tsv|json|jsonc|json5|xcstrings|php|yaml|yml|po|ts|stringsdict|xml|arb|resx|xlf|xliff|properties|strings)$/.test(file))setBatch(items=>[...items.filter(x=>x.file!==file),item])
     } catch(e) {setError(tr(String(e)))}
   }
   useEffect(()=>{setCopy(undefined);setBatch([]);setError('')},[cursor,history,source,target,terms,maxLength,rules])
@@ -341,6 +363,15 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     {!!data.warnings.length && <details><summary>{data.warnings.length} scan warnings</summary>
       <pre>{data.warnings.join('\n')}</pre></details>}
     {page==='Overview' && <>
+      <details className="ui-panel"><summary>{tr('Format profiles')} · {project.inputs.length}</summary>
+        <table className="ui-table"><thead><tr><th>{tr('File')}</th><th>{tr('Encoding')}</th><th>{tr('Editing')}</th><th>{tr('Round-trip')}</th></tr></thead>
+        <tbody>{project.inputs.map(input=><tr key={input.path}>
+          <td>{input.path}<small>{tr(profile(input.path))}</small></td>
+          <td>{input.encoding??'utf-8'}</td>
+          <td>{tr(!data.accepted.has(input.path)?'Blocked · see warnings':!editableFiles.has(input.path)?'Read-only':project.native?'Write after preview':'Download after preview')}</td>
+          <td>{tr('Pending')}</td>
+        </tr>)}</tbody></table>
+      </details>
       <div className="ui-report-grid">
         <button onClick={()=>go('Translations')}>{sourceRows.length} source strings</button>
         <button onClick={()=>go('Issues')}>{target?issues.length:'—'} review items</button>
@@ -375,7 +406,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
         <tbody>
           {start>0 && <tr aria-hidden="true" style={{height:start*84}}/>}
           {filtered.slice(start,start+40).map(r=>
-          <tr key={r.id}><td><div>{r.key}<small>{r.group}</small>{r.po && <details><summary>PO</summary>
+          <tr key={r.id}><td><div>{r.key}<small>{r.group}</small>{r.cells.get(target)?.note && <small>{r.cells.get(target)?.note}</small>}{r.po && <details><summary>PO</summary>
               <pre>{[r.po.context,r.po.plural,...r.po.flags,...r.po.comments,...r.po.references].filter(Boolean).join('\n')}</pre>
             </details>}</div></td><td><div>{r.original??'—'}</div></td>
             <td>{editing===r.id && page==='Translations' ?
@@ -398,7 +429,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
               if(reason){setIgnored({...ignored,[ruleKey(r)]:reason});mark()}
             }}>{tr('Ignore')}</button>}{page==='Memory' && <button onClick={()=>{
               setReviewed([...reviewed,{source,target,group:r.group,term:r.original!,value:r.value!}]);mark()
-            }}>{tr('Mark reviewed')}</button>}{target?tr(r.status):'—'}{target && r.original!==undefined && <button onClick={()=>{setEditing(r.id);go('Translations')}}>{tr('Edit')}</button>}</td></tr>)}{filtered.length>start+40 && <tr aria-hidden="true" style={{height:(filtered.length-start-40)*84}}/>}
+            }}>{tr('Mark reviewed')}</button>}{target?tr(r.status):'—'}{target && !r.cells.get(target)?.readOnly && (r.before!==undefined||/\.(json|arb)$/.test(destination({group:r.group,locale:target})??'')) && r.original!==undefined && data.mapping.has(JSON.stringify([r.group,target])) && !destination({group:r.group,locale:target})?.endsWith('.pot') && <button onClick={()=>{setEditing(r.id);go('Translations')}}>{tr('Edit')}</button>}</td></tr>)}{filtered.length>start+40 && <tr aria-hidden="true" style={{height:(filtered.length-start-40)*84}}/>}
         </tbody>
       </table></div>
       <small>{filtered.length} results</small>
@@ -414,9 +445,9 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
         {gitAllowed && batch.map(x=><button key={x.file} onClick={()=>setBatch(batch.filter(b=>b.file!==x.file))}>Remove {x.file}</button>)}
         <p>JSON supports existing strings and nested object keys. Other editable formats export separate copies.</p>
         {[...new Set(changes.map(e=>destination(e)))].map(file=>
-          file && (/\.(json|jsonc|json5|xcstrings|arb|po|stringsdict|xml|resx|xlf|xliff)$/.test(file) || literalFormat.test(file)) && <button key={file} onClick={()=>prepare(file)}>Preview {file}</button>)}
+          file && (/\.(csv|tsv|json|jsonc|json5|xcstrings|arb|po|ts|stringsdict|xml|resx|xlf|xliff)$/.test(file) || literalFormat.test(file)) && <button key={file} onClick={()=>prepare(file)}>Preview {file}</button>)}
         {error && <p role="alert">{error}</p>}
-        {copy && <><pre>{copy.diff}</pre><button onClick={()=>download('edited-'+copy.file.split('/').pop(),copy.text)}>{tr('Download reviewed copy')}</button></>}
+        {copy && <><pre>{copy.diff}</pre><button onClick={()=>download('edited-'+copy.file.split('/').pop(),copy.text,project.inputs.find(f=>f.path===copy.file)?.encoding)}>{tr('Download reviewed copy')}</button></>}
       </section>
       {changes.map(x=><section className="ui-panel" key={x.id+x.locale}><strong>{x.group} · {x.locale} · {x.key}</strong>
         <pre>− {x.before??'∅'}{'\n'}+ {x.value}</pre></section>)}

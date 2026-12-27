@@ -1,45 +1,13 @@
-export type Segment={key:string,value:string,start:number,end:number,encode:(s:string)=>string}
+import {sheet} from './sheets.ts'
+import {appleStrings,phpArray,properties,yamlStrings} from './literalAdapters.ts'
+export type Segment={readOnly?:boolean,key:string,value:string,start:number,end:number,encode:(s:string)=>string}
 export const literalFormat=/\.(php|strings|ya?ml|properties)$/
-const quote=(s:string)=>JSON.stringify(s)
-export function literals(path:string,text:string) {
-  const rows:Segment[]=[]
-  const php=path.endsWith('.php')
-  const yaml=/\.ya?ml$/.test(path)
-  const apple=path.endsWith('.strings')
-  if(php && !/^\s*<\?php\s+return\s+(?:array\s*\(|\[)[\s\S]*(?:\]|\))\s*;\s*(?:\?>)?\s*$/.test(text))
-    throw Error('Expected static PHP return array')
-  let offset=0
-  const stack:{indent:number,key:string}[]=[]
-  for(const line of text.split('\n')){
-    const base=offset
-    offset+=line.length+1
-    const s=line.trim()
-    if(!s || (yaml ? /^#/ : php||apple ? /^\/\// : /^[#!]/).test(s))continue
-    if(php && /^(?:<\?php|(?:<\?php\s+)?return\s+(?:array\s*\(|\[)|[\])];(?:\s*\?>)?|\?>)$/.test(s))continue
-    if(apple && /^\/\*.*\*\/$/.test(s))continue
-    const match=php ? line.match(/^\s*(['"])([\w.-]+)\1\s*=>\s*((?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"))\s*,?\s*(?:\/\/.*)?$/)
-      : apple ? line.match(/^\s*(")([^"\\]+)"\s*=\s*("(?:[^"\\]|\\.)*")\s*;\s*$/)
-      : yaml ? line.match(/^( *)([\w.-]+):(?: +("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^#\s].*?))?\s*(?: +#.*)?$/)
-      : line.match(/^(\s*)([^:=\s\\]+)\s*[:=]\s*(.*)$/)
-    if(!match)throw Error('Unsupported syntax at offset '+base)
-    const [,prefix,key,raw]=match
-    if(yaml){
-      while(stack.length && stack[stack.length-1].indent>=prefix.length)stack.pop()
-      if(raw===undefined){stack.push({key,indent:prefix.length});continue}
-      if(/^[&*!>|[{\-]|^(true|false|null|~|[0-9.]+)$/i.test(raw))throw Error('Unsupported YAML scalar')
-    }
-    const quoted=php||apple||yaml
-    if(php && raw.startsWith('"') && raw.includes('$'))throw Error('PHP interpolation')
-    if(!quoted && raw.includes('\\'))throw Error('Unsupported escape')
-    const single=quoted && raw.startsWith("'")
-    const value=single ? (yaml ? raw.slice(1,-1).replaceAll("''","'") : raw.slice(1,-1).replace(/\\(['\\])/g,'$1'))
-      : quoted && raw.startsWith('"') ? JSON.parse(raw) : raw
-    const encode=php ? (v:string)=>"'"+v.replaceAll('\\','\\\\').replaceAll("'","\\'")+"'" : quoted ? quote : (v:string)=>v
-    const start=base+line.indexOf(raw,line.indexOf(php?'=>':apple?'=':yaml?':':line.match(/[:=]/)![0]) + (php?2:1))
-    const name=yaml ? [...stack.map(x=>x.key),key].map((k,i)=>k.includes('.')?'['+quote(k)+']':(i?'.':'')+k).join('') : key
-    rows.push({key:name,value,start,end:start+raw.length,encode})
-  }
-  return rows
+export function literals(path:string,text:string):Segment[] {
+  if(path.endsWith('.php'))return phpArray(text)
+  if(path.endsWith('.properties'))return properties(text)
+  if(path.endsWith('.strings'))return appleStrings(text)
+  if(/\.ya?ml$/.test(path))return yamlStrings(text)
+  throw Error('Unrecognized literal format')
 }
 
 export function jsonComments(text:string){
@@ -82,22 +50,5 @@ export function gettext(text:string,details?:Map<string,PoDetails>){
 }
 
 export function parseSheet(text:string,sep:string){
-  const rows:string[][]=[]
-  let field='',row:string[]=[],quoted=false
-  for(let i=0;i<text.length;i++){
-    const c=text[i]
-    if(c==='"'){
-      if(quoted && text[i+1]==='"'){field+='"';i++}
-      else quoted=!quoted
-    }else if(!quoted && (c===sep||c==='\n'||c==='\r')){
-      row.push(field);field=''
-      if(c!==sep){
-        rows.push(row);row=[]
-        if(c==='\r' && text[i+1]==='\n')i++
-      }
-    }else field+=c
-  }
-  if(quoted)throw Error('Unclosed quote')
-  if(row.length||field)rows.push([...row,field])
-  return rows
+  return sheet(text,sep).map(row=>row.map(c=>c.value))
 }

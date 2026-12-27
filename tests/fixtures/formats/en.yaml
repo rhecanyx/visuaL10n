@@ -1,0 +1,9 @@
+menu:
+  'open.action': "Open" # keep
+  title: &title Open
+  other: *title
+  body: |-
+    Open
+    Open
+  items:
+    - Open

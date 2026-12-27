@@ -10,6 +10,17 @@ On desktop, each supported file preview adds a file to the review list. Remove u
 
 Save workspace locally stores drafts, terminology, reviewed memory and rule settings for the chosen desktop folder. Load workspace checks saved draft targets against the current scan. Export unsaved work before leaving. Optional AI suggestions require a provider, model and explicit request.
 
+## File profiles awaiting verification
+
+Overview lists each scanned file, encoding, editing scope and round-trip status. Browser selections download a reviewed copy. Desktop folder mode can apply a reviewed batch. UTF-8 and BOM-marked UTF-16 LE/BE are handled separately. Other encodings are outside this profile.
+
+- Open CSV/TSV with a Key or ID column and locale headers. Override the column order in Projects with `Key | en | tr | -` to ignore the last column. Group is optional. Use explicit file mappings for non-locale filenames in folder mode.
+- XLIFF and Qt TS use embedded languages. In folder mode explicitly map Qt files or enable source scanning so TypeScript files are not inspected by default. POT is a read-only source. Default Android, RESX and properties resources without a locale use `und`.
+- JSON5 and JSONC use existing string locations. YAML scalar anchors and aliases are locked. Complex YAML may open read-only or be rejected. PHP requires static arrays. Mixed XML metadata, unsupported expressions and ambiguous identities can block previews.
+- Apple catalogs expose unit states and variations. ARB notes include placeholder names. Native CLI input support is narrower than desktop support. PHP and POT writes are disabled in the CLI.
+
+Use copies of [synthetic fixtures](tests/fixtures/formats) with section J of [test.md](test.md). These examples are unverified.
+
 ## Development and later verification
 
 Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). The new Rust dependencies have not been resolved or compiled.

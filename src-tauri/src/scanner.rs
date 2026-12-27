@@ -66,21 +66,45 @@ pub fn references(ext:&str,text:&str)->Result<Vec<(usize,String)>,String>{
     }
 }
 
-// Only quoted scalar replacements are allowed. Reject interpolation, calls and nested code.
-pub fn php_shape(text:&str)->Result<Vec<String>,String>{
-    let envelope=regex::Regex::new(r"(?s)^\s*<\?php\s+return\s+(?:\[\s*(.*)\]\s*;|array\s*\(\s*(.*)\)\s*;)\s*(?:\?>)?\s*$").map_err(|e|e.to_string())?;
-    let caps=envelope.captures(text).ok_or("Expected literal return array")?;
-    let body=caps.get(1).or_else(||caps.get(2)).ok_or("Missing array")?.as_str();
-    let entry=regex::Regex::new(r#"^\s*(?:'([\w.-]+)'|"([\w.-]+)")\s*=>\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\$]|\\.)*")\s*(,?)\s*"#).map_err(|e|e.to_string())?;
-    let mut rest=body.trim();
-    let mut keys=Vec::new();
-    while !rest.is_empty(){
-        let row=entry.captures(rest).ok_or("Only static literal PHP is writable")?;
-        keys.push(row.get(1).or_else(||row.get(2)).ok_or("Invalid key")?.as_str().to_owned());
-        rest=&rest[row[0].len()..];
-        if !rest.is_empty() && row[3].is_empty(){return Err("Missing comma".into())}
+// Preserve the complete program except the quoted translation values.
+pub fn php_shape(text:&str)->Result<String,String>{
+    let mut parser=Parser::new();
+    parser.set_language(&tree_sitter_php::LANGUAGE_PHP.into()).map_err(|e|e.to_string())?;
+    let tree=parser.parse(text,None).ok_or("PHP parse interrupted")?;
+    if tree.root_node().has_error(){return Err("Invalid PHP".into())}
+    let mut cursor=tree.walk();
+    let mut shape=String::new();
+    let mut end=0;
+    let mut returns=0;
+    loop{
+        let node=cursor.node();
+        if node.is_named(){
+            match node.kind(){
+                "program"|"php_tag"|"php_end_tag"|"text_interpolation"|"comment"|
+                "array_creation_expression"|"array_element_initializer"|"integer"|"float"|
+                "boolean"|"null"|"string_content"|"escape_sequence"=>{},
+                "return_statement"=>returns+=1,
+                "string"|"encapsed_string"=>{
+                    if let Some(parent)=node.parent(){
+                        if parent.kind()=="array_element_initializer" && node.next_named_sibling().is_none(){
+                            shape.push_str(&text[end..node.start_byte()]);
+                            shape.push_str("''");
+                            end=node.end_byte();
+                        }
+                    }
+                },
+                _=>return Err(format!("Unsupported PHP expression: {}",node.kind()))
+            }
+        }
+        if cursor.goto_first_child(){continue}
+        while !cursor.goto_next_sibling(){
+            if !cursor.goto_parent(){
+                if returns!=1{return Err("Expected one return statement".into())}
+                shape.push_str(&text[end..]);
+                return Ok(shape)
+            }
+        }
     }
-    Ok(keys)
 }
 
 pub fn vue(text:&str)->Result<Vec<(usize,String)>,String>{
@@ -103,4 +127,48 @@ pub fn vue(text:&str)->Result<Vec<(usize,String)>,String>{
             if !cursor.goto_parent(){return Ok(result)}
         }
     }
+}
+
+pub fn php_strings(text:&str)->Result<std::collections::BTreeMap<String,String>,String>{
+    php_shape(text)?;
+    let mut parser=Parser::new();
+    parser.set_language(&tree_sitter_php::LANGUAGE_PHP.into()).map_err(|e|e.to_string())?;
+    let tree=parser.parse(text,None).ok_or("PHP parse interrupted")?;
+    fn literal(raw:&str)->Result<String,String>{
+        if raw.starts_with('\''){
+            Ok(raw[1..raw.len()-1].replace("\\'","'").replace("\\\\","\\"))
+        }else if raw.starts_with('"'){
+            serde_json::from_str(&raw.replace("\\$","$")).map_err(|e|e.to_string())
+        }else{Ok(raw.to_owned())}
+    }
+    fn walk(node:tree_sitter::Node<'_>,text:&str,path:&str,depth:usize,out:&mut std::collections::BTreeMap<String,String>)->Result<(),String>{
+        if depth>64{return Err("PHP depth limit".into())}
+        let mut cursor=node.walk();
+        let mut next=0u64;
+        let mut seen=std::collections::HashSet::new();
+        for child in node.named_children(&mut cursor){
+            if child.kind()!="array_element_initializer"{
+                if matches!(child.kind(),"return_statement"|"array_creation_expression"){
+                    walk(child,text,path,depth+1,out)?;
+                }
+                continue
+            }
+            let mut c=child.walk();
+            let items:Vec<_>=child.named_children(&mut c).filter(|n|n.kind()!="comment").collect();
+            let value=items.last().ok_or("Empty PHP element")?;
+            let key=if items.len()==2{literal(&text[items[0].byte_range()])?}else{next.to_string()};
+            if let Ok(index)=key.parse::<u64>(){next=next.max(index.checked_add(1).ok_or("Index overflow")?)}
+            if !seen.insert(key.clone()){return Err("Duplicate PHP key".into())}
+            let name=format!("{path}/{}",key.replace('~',"~0").replace('/',"~1"));
+            match value.kind(){
+                "array_creation_expression"=>walk(*value,text,&name,depth+1,out)?,
+                "string"|"encapsed_string"=>{out.insert(name,literal(&text[value.byte_range()])?);},
+                _=>{}
+            }
+        }
+        Ok(())
+    }
+    let mut out=std::collections::BTreeMap::new();
+    walk(tree.root_node(),text,"",0,&mut out)?;
+    Ok(out)
 }

@@ -1,0 +1,1 @@
+<resources><string name="open"><b>Open</b></string><string translatable="false" name="id">X</string><string-array name="buttons"><item>Open</item></string-array><plurals name="items"><item quantity="other">%d Open</item></plurals></resources>

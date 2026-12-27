@@ -17,10 +17,16 @@ function decodeToken(raw:string){
 }
 
 // Locate literal tokens in JSON, JSONC and JSON5 without reserializing the file.
-export function jsonSpans(file:InputFile,edits:Draft[]){
+export function jsonLocations(file:InputFile){
   const text=file.raw??file.text
+  let last=0
   const tokens=[...text.matchAll(/"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[{}[\],:]|[^\s{}[\],:"'/]+/gu)]
-    .filter(t=>!t[0].startsWith('/'))
+    .filter(t=>{
+      if(text.slice(last,t.index).trim())throw Error('Unexpected JSON token at '+last)
+      last=t.index!+t[0].length
+      return !t[0].startsWith('/')
+    })
+  if(text.slice(last).trim())throw Error('Incomplete JSON token')
   const locations=new Map<string,RegExpMatchArray>()
   let i=0
   function read(path:(string|number)[],depth:number){
@@ -31,10 +37,16 @@ export function jsonSpans(file:InputFile,edits:Draft[]){
       while(tokens[i][0]!=='}'){
         const raw=tokens[i++][0]
         const name=decodeToken(raw)
-        if(seen.has(name)||tokens[i++][0]!==':')throw Error('Duplicate or malformed key')
+        if(!/^["']/.test(raw)&&!/^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(name))throw Error('Invalid JSON5 key')
+        if(seen.has(name)||tokens[i][0]!==':'){
+          const lines=text.slice(0,tokens[i-1].index).split(/\r?\n/)
+          throw Error('Duplicate or malformed key '+name+' at '+lines.length+':'+(lines.at(-1)!.length+1))
+        }
+        i++
         seen.add(name)
         read([...path,name],depth+1)
         if(tokens[i][0]===',')i++
+        else if(tokens[i][0]!=='}')throw Error('Missing object separator')
       }
       i++
     }else if(t[0]==='['){
@@ -42,6 +54,7 @@ export function jsonSpans(file:InputFile,edits:Draft[]){
       while(tokens[i][0]!==']'){
         read([...path,n++],depth+1)
         if(tokens[i][0]===',')i++
+        else if(tokens[i][0]!==']')throw Error('Missing array separator')
       }
       i++
     }else if(/^["']/.test(t[0])){
@@ -49,9 +62,20 @@ export function jsonSpans(file:InputFile,edits:Draft[]){
       const id=file.path.endsWith('.xcstrings')?JSON.stringify(path):key
       if(locations.has(id))throw Error('Ambiguous string path')
       locations.set(id,t)
-    }
+    }else if(!/^(?:true|false|null|[+-]?(?:Infinity|NaN|0[xX][\da-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?))$/.test(t[0]))throw Error('Invalid JSON5 scalar')
   }
   read([],0)
+  if(i!==tokens.length)throw Error('Trailing JSON tokens')
+  return locations
+}
+
+export function json5Strings(file:InputFile){
+  return new Map([...jsonLocations(file)].map(([k,v])=>[k,decodeToken(v[0])]))
+}
+
+export function jsonSpans(file:InputFile,edits:Draft[]){
+  const text=file.raw??file.text
+  const locations=jsonLocations(file)
   const patches=edits.map(edit=>{
     let key=edit.key
     if(file.path.endsWith('.xcstrings')){

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Prepared per-file format profiles, BOM-aware UTF-16 handling, static nested PHP arrays, Java continuations, YAML scalar references and Apple strings.
+- Added embedded XLIFF and Qt targets, Android arrays, RESX notes, POT template text, Apple and ARB metadata, JSON5 browser input and mapped CSV/TSV cell edits.
+- Added synthetic examples and deferred checks in test.md §J. No tests or builds were run for this revision.
+
 - Added configurable native validation, ICU comparison, shared Node and UI project rules and additional CLI input and replacement formats.
 - Added PO review metadata, CDATA preservation, escaped key handling and localized confirmations.
 - Added an opt-in signed bundle profile and offline update manifest preparation. All changes remain unverified.

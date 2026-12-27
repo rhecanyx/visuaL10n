@@ -155,3 +155,20 @@ Bu bölümdeki maddeler çalıştırılmadı. Önceki bölümlerde belirtilen JS
 - [ ] PO yorum, referans, bağlam, msgid_plural ve fuzzy bayrağını matriste incele. Fuzzy çeviriler gözden geçirilmiş belleğe kendiliğinden eklenmemeli. Kaydetme sonrası diğer alanlar aynı kalmalı.
 - [ ] Tek CDATA düğümünde özel karakterleri değiştir ve ayraçların korunduğunu denetle. Geçersiz kapanış dizisi, yorum ve düz metinle karışık CDATA kayıplı yazılmamalı.
 - [ ] Dağıtım provasını docs/distribution.md ile izole ortamda yap. Eksik anahtar, ayrı platform imzası, eksik .sig, hatalı URL, yinelenen platform, aynı dosya adı ve mevcut latest.json için beklenen hataları incele. İmza geçerliliğini ayrıca doğrula. Gerçek yayın yapma.
+
+## J · Biçim uyumluluğu ve dosya bütünlüğü
+
+Henüz çalıştırılmadı. [Sentetik dosyaların](tests/fixtures/formats) geçici kopyalarıyla her biçimi ayrı aç. Gerçek kullanıcı dosyalarını kullanma. Her satıra komutu veya platformu, sonucu ve varsa hata kaydını toplu testte ekle.
+
+- [ ] Önce bağımlılıkları çöz, ardından `npm run typecheck`, `npm run build`, `cargo check --manifest-path src-tauri/Cargo.toml` ve `cargo test --manifest-path src-tauri/Cargo.toml` çalıştır. Önceki bölümleri de uygula.
+- [ ] Her profil için değişiklik yapmadan açıp kapat. SHA-256 aynı kalmalı. Tek hücre değiştir, farkı incele, indir veya geçici klasöre uygula. Yeniden açınca yalnız seçili değer değişmeli. Geri yükleme sonrası baytları özgün kopyayla karşılaştır.
+- [ ] UTF-8 BOM ve BOM’suz, UTF-16 LE/BE, CRLF/LF, emoji, bozuk kod birimi, dış düzenleme ve boyut sınırlarını dene. CLI yedeği dahil kodlama korunmalı.
+- [ ] JSON/JSONC/JSON5 örneklerinde gerçek noktalı anahtarı, iç içe alanı ve diziyi ayrı düzenle. Tek tırnak, yorum, son virgül, kaçış, yinelenen anahtar ve bozuk ayraçları dene. ARB için @@locale, @key, ICU ve yer tutucu bilgilerinin değişmediğini incele.
+- [ ] YAML blok, alıntılı anahtar, liste, yorum ve normal ünlem karakterini dene. Ortak anchor ve alias düzenlenememeli. Döngü, genişleme sınırı, özel etiket ve merge alanları kayıplı yazılmamalı.
+- [ ] PHP kısa ve uzun statik dizilerde iç içe anahtarları masaüstü ve CLI ile karşılaştır. Yorum, sayısal indis, tek tırnak, kaçış ve skalerleri dene. Dinamik ifadeler çalıştırılmamalı. Properties için boş değer, kaçışlı ayraç ve boşluk, devam satırı ve Unicode dene.
+- [ ] messages.pot ile tr.po eşleşmeli. POT kaynağı değiştirilememeli. Başlık, eski kayıt, bağlam, çoğul, çok satırlı msgstr, fuzzy ve yorumları kontrol et.
+- [ ] Android values, values-pt-rBR, string-array, plurals, translatable=false ve satır içi etiketleri dene. RESX açıklamaları görünmeli, sayısal ve ikili değerler düzenlenmemeli. Harici DTD ve entity reddedilmeli.
+- [ ] XLIFF 1.2 ve 2.x için çoklu dosya, aynı unit içindeki farklı segmentler, eksik ve kendiliğinden kapanan hedef, ad alanı ve kod sırasını dene. Qt TS için bağlam, numerus, kaynak dili ve eski iletileri dene. TypeScript hiçbir durumda çeviri hedefi olmamalı.
+- [ ] Apple strings yorum ve kaçışları, stringsdict çoğulları, xcstrings sourceLanguage, shouldTranslate, state ve cihaz varyantlarını karşılaştır. Sentezlenen kaynak metin yazılamamalı.
+- [ ] CSV/TSV içinde sütun sırası, atlanan sütun, Group, alıntı, çift tırnak, çok satırlı hücre, tekrarlı anahtar, çakışan dil ve formül riskini dene. Hatalı son satırdan önceki kayıtlar matrise sızmamalı.
+- [ ] Genel bakıştaki profil, kodlama ve salt okunur durumunu altı dilde dene. Masaüstü ile tarayıcı farklarını ve CLI kapsamını kaydet. Her profilin sonucu ayrı doğrulanana kadar web sitesinde tam uyumluluk iddiası kullanma.

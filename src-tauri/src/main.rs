@@ -3,6 +3,7 @@ mod cli;
 mod updates;
 mod scanner;
 mod providers;
+mod encoding;
 mod storage;
 mod workspace;
 

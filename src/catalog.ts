@@ -1,12 +1,14 @@
-import {inline} from './xml.ts'
+import {json5Strings,jsonLocations} from './jsonSpans.ts'
+import {matrix} from './sheets.ts'
+import {xmlCatalog} from './xmlCatalog.ts'
 import {schema} from './icu.ts'
 import {type PoDetails,literals,literalFormat,gettext,jsonComments} from './formats.ts'
-export type InputFile = { path: string, text: string, raw?:string|null, language?:string, group?:string }
+export type InputFile = { path: string, text: string, encoding?:import('./encoding.ts').Encoding, columns?:string[], raw?:string|null, language?:string, group?:string }
 export type Snapshot = {
   files: InputFile[], references: { path: string, line: number, key: string }[],
   sources: number, warnings: string[]
 }
-export type Cell = { file: string, value: string, po?:PoDetails }
+export type Cell = { readOnly?:boolean, file: string, value: string, note?:string, po?:PoDetails }
 export type Row = { group: string, key: string, id: string, cells: Map<string, Cell> }
 export type Catalog = ReturnType<typeof catalog>
 
@@ -18,29 +20,39 @@ export function identify(path: string) {
     try{return !!Intl.getCanonicalLocales(s.replaceAll('_','-'))[0]}catch{return false}
   }}
   const stem = name.replace(/\.[^.]+$/, '')
-  const suffix = stem.match(/[._]([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)$/)
+  const suffix = locale.test(stem)&&/^[a-z]{2,3}_[A-Z]{2}$/.test(stem)?null:stem.match(/[._]([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)$/)
   let language = ''
   let group = name
   const lproj=parts.findIndex(x=>x.endsWith('.lproj'))
-  if(lproj>=0){
+  const android=parts.findIndex(x=>/^values(?:-(?:[a-z]{2,3}(?:-r[A-Z]{2})?|b\+[\w+]+))?$/.test(x))
+  if(android>=0 && name.endsWith('.xml')){
+    language=parts[android]==='values'?'und':parts[android].slice(7).replace(/^b\+/,'').replaceAll('+','-').replace('-r','-')
+    parts[android]='{locale}'
+  }else if(lproj>=0){
     language=parts[lproj].slice(0,-6)
     if(language==='Base')language='und'
     parts[lproj]='{locale}.lproj'
   }else if (locale.test(stem) && !parts.some(x=>locale.test(x) && !['src','app','lib','res'].includes(x)) && !suffix) {
     language = stem
-    group = name.replace(stem, '{locale}')
+    group = name.endsWith('.po')?'messages.{locale}.po':name.replace(stem, '{locale}')
   } else if (suffix) {
     language = suffix[1]
     group = stem.slice(0, suffix.index) + '.{locale}' + name.slice(stem.length)
   } else {
-    const index = parts.reduce((last, part, i) => locale.test(part) || /^values(-[a-z]{2})?$/.test(part) ? i : last, -1)
+    const index = parts.reduce((last, part, i) => (locale.test(part)&&!['src','app','lib','res'].includes(part)) || /^values(-[a-z]{2})?$/.test(part) ? i : last, -1)
+    if(index<0 && /\.(properties|resx|pot)$/.test(name))return {language:'und',group:[...parts,stem+'.{locale}.'+(name.endsWith('.pot')?'po':name.split('.').pop())].join('/')}
     if (index < 0) throw Error('Cannot detect locale')
     language = parts[index].replace(/^values-/, '').replace(/^values$/, 'und')
     parts[index] = '{locale}'
+    if(name.endsWith('.po') && parts.at(-1)==='LC_MESSAGES' && index===parts.length-2){
+      parts.splice(index,2)
+      group=stem+'.{locale}.po'
+    }
   }
   return { language: Intl.getCanonicalLocales(language.replaceAll('_','-'))[0], group: [...parts, group].join('/') }
 }
 
+const locked=new WeakMap<InputFile,Set<string>>()
 const notes=new WeakMap<InputFile,Map<string,PoDetails>>()
 function entries(file: InputFile) {
   const values = new Map<string,string>()
@@ -49,40 +61,28 @@ function entries(file: InputFile) {
     values.set(key, value)
   }
   const text = file.text.replace(/^\uFEFF/, '')
-  if(file.path.endsWith('.stringsdict')){
-    const body=text.replace(/<!DOCTYPE plist PUBLIC "[^"]*" "[^"]*">/,'')
-    if(/<!DOCTYPE|<!ENTITY/i.test(body))throw Error('Entities disabled')
-    const doc=new DOMParser().parseFromString(body,'application/xml')
-    if(doc.querySelector('parsererror'))throw Error('Unsupported plist')
-    for(const node of doc.querySelectorAll('dict > string')){
-      const names:string[]=[]
-      let item:Element|null=node
-      while(item?.previousElementSibling?.localName==='key'){
-        names.unshift(item.previousElementSibling.textContent??'')
-        item=item.parentElement
-      }
-      if(names.length && !names.at(-1)?.startsWith('NSString'))add(JSON.stringify(names),node.textContent??'')
-    }
-  } else if (/\.(xml|resx|xlf|xliff)$/.test(file.path)) {
-    if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('DTD and entities disabled')
-    const doc = new DOMParser().parseFromString(text, 'application/xml')
-    if (doc.querySelector('parsererror')) throw Error('Invalid XML')
-    for(const item of doc.querySelectorAll('resources > plurals > item')){
-      add(JSON.stringify([item.parentElement?.getAttribute('name'),item.getAttribute('quantity')]),inline(item))
-    }
-    for (const node of doc.querySelectorAll('resources > string, root > data, trans-unit, unit')) {
-      const key = node.getAttribute('name') ?? node.getAttribute('id')
-      const val = node.localName === 'string' ? node : node.querySelector('value, target')
-      const targets=node.querySelectorAll('segment > target')
-      if(key && targets.length>1)targets.forEach((t,i)=>add(JSON.stringify([key,i]),inline(t)))
-      else if(key && val && !node.hasAttribute('type') && !node.hasAttribute('mimetype'))add(key,inline(val))
-    }
+  if(file.path.endsWith('.json5')){
+    for(const [key,value] of json5Strings(file))add(key,value)
+  } else if(/\.(stringsdict|xml|resx|xlf|xliff|ts)$/.test(file.path)){
+    for(const row of xmlCatalog(file.path,file.text))add(row.key,row.value)
   } else if (/\.pot?$/.test(file.path)) {
     const details=new Map<string,PoDetails>()
     notes.set(file,details)
-    for(const [key,value] of gettext(text,details))add(key,value)
+    for(const [key,value] of gettext(text,details)){
+      const [,id,index]=JSON.parse(key)
+      add(key,file.path.endsWith('.pot')?(index&&index!=='[0]'?details.get(key)?.plural??id:id):value)
+    }
   } else if (literalFormat.test(file.path) && !file.raw) {
-    for(const row of literals(file.path,text))add(row.key,row.value)
+    const keys=new Set<string>()
+    locked.set(file,keys)
+    for(const row of literals(file.path,text)){
+      if(row.readOnly)keys.add(row.key)
+      if(values.has(row.key)){
+        const lines=text.slice(0,row.start).split(/\r?\n/)
+        throw Error('Duplicate '+row.key+' at '+lines.length+':'+(lines.at(-1)!.length+1))
+      }
+      add(row.key,row.value)
+    }
   } else {
     const root = JSON.parse(/\.json[5c]$/.test(file.path)?jsonComments(text):text)
     // Count syntactic members before traversal so JSON.parse cannot silently discard duplicates.
@@ -101,7 +101,16 @@ function entries(file: InputFile) {
     }
     visit(root,'',0)
     const count = Array.from((/\.json[5c]$/.test(file.path)?jsonComments(text):text).matchAll(/"(?:[^"\\]|\\.)*"\s*:/g)).length
-    if (count !== members) throw Error('Duplicate JSON member')
+    if (count !== members){
+      jsonLocations({...file,text,raw:null})
+      throw Error('Duplicate JSON member')
+    }
+    if(file.raw&&/\.ya?ml$/.test(file.path)){
+      try{
+        const tokens=literals(file.path,file.raw)
+        if(tokens.length!==values.size||tokens.some(t=>values.get(t.key)!==t.value))throw Error('YAML value mismatch')
+      }catch{locked.set(file,new Set(values.keys()))}
+    }
     if (file.path.endsWith('.arb')) for (const k of values.keys()) if (k.startsWith('["@')) values.delete(k)
   }
   if (!values.size) throw Error('No supported strings')
@@ -113,12 +122,69 @@ export function catalog(snapshot: Snapshot) {
   const rows = new Map<string,Row>()
   const locales = new Set<string>()
   const warnings = [...snapshot.warnings]
-  const paths = new Set<string>()
   const mapping=new Map<string,string>()
+  const accepted=new Set<string>()
   for (const file of snapshot.files) {
+    const pending=new Map<string,Row>()
+    const destinations=new Map<string,string>()
+    function stage(group:string,key:string){
+      const id=JSON.stringify([group,key])
+      let row=pending.get(id)
+      if(!row){
+        row={group,key,id,cells:new Map(rows.get(id)?.cells)}
+        pending.set(id,row)
+      }
+      return row
+    }
+    function mapTarget(group:string,locale:string){
+      const key=JSON.stringify([group,locale])
+      if(mapping.has(key))throw Error('Ambiguous file mapping for '+locale)
+      destinations.set(key,file.path)
+    }
+    function commit(){
+      for(const [id,row] of pending){
+        rows.set(id,row)
+        for(const locale of row.cells.keys())locales.add(locale)
+      }
+      for(const [key,path] of destinations)mapping.set(key,path)
+      accepted.add(file.path)
+    }
     try {
+      if(/\.(csv|tsv)$/.test(file.path)){
+        const records=matrix(file.text,file.path.endsWith('.csv')?',':'\t',file.columns)
+        if(!records.length)throw Error('Empty matrix')
+        for(const record of records){
+          const group=record.group||file.path
+          const row=stage(group,record.key)
+          if(row.cells.has(record.cells.keys().next().value??''))throw Error('Duplicate matrix row')
+          for(const [locale,cell] of record.cells){
+            mapTarget(group,locale)
+            row.cells.set(locale,{file:file.path,value:cell.value})
+          }
+        }
+        commit()
+        continue
+      }
+      if(/\.(xlf|xliff|ts)$/.test(file.path)||file.path.endsWith('.xml')&&/<(?:\w+:)?xliff\b/.test(file.text)){
+        const units=xmlCatalog(file.path,file.text)
+        if(!units.length)throw Error('No translation units')
+        for(const u of units){
+          const source=u.language?.replaceAll('_','-')??'und'
+          const dest=file.language??u.target?.replaceAll('_','-')??'target'
+          if(source===dest||u.source===undefined)throw Error('Check embedded source and target languages')
+          const group=file.group??file.path
+          const row=stage(group,u.key)
+          if(row.cells.has(dest)||row.cells.has(source)&&row.cells.get(source)?.value!==u.source)throw Error('Ambiguous embedded catalog')
+          row.cells.set(source,{file:file.path,value:u.source,readOnly:true})
+          row.cells.set(dest,{file:file.path,value:u.value,note:u.note})
+          mapTarget(group,dest)
+        }
+        commit()
+        continue
+      }
       if(file.path.endsWith('.xcstrings')){
-        const apple=JSON.parse(file.text)
+        jsonLocations(file)
+        const apple=JSON.parse(file.text.replace(/^\uFEFF/,''))
         const source=Intl.getCanonicalLocales(apple.sourceLanguage)[0]
         for(const [key,entry] of Object.entries<any>(apple.strings)){
           if(entry.shouldTranslate===false)continue
@@ -128,7 +194,7 @@ export function catalog(snapshot: Snapshot) {
             if(typeof node?.stringUnit?.value==='string'){
               const identity=JSON.stringify([key,...parts])
               const cells=variants.get(identity)??new Map<string,Cell>()
-              cells.set(locale,{file:file.path,value:node.stringUnit.value})
+              cells.set(locale,{file:file.path,value:node.stringUnit.value,note:[entry.comment,node.stringUnit.state].filter(Boolean).join(' · ')})
               variants.set(identity,cells)
             }
             for(const [type,options] of Object.entries<any>(node?.variations??{}))
@@ -137,35 +203,35 @@ export function catalog(snapshot: Snapshot) {
           for(const [locale,node] of Object.entries(entry.localizations??{}))units(node,locale,[])
           if(!variants.size)variants.set(JSON.stringify([key]),new Map())
           for(const [name,cells] of variants){
-            if(!cells.has(source))cells.set(source,{file:file.path,value:key})
+            if(!cells.has(source))cells.set(source,{file:file.path,value:key,readOnly:true})
             for(const locale of cells.keys()){
-              locales.add(locale)
-              mapping.set(JSON.stringify([file.path,locale]),file.path)
+              if(!cells.get(locale)?.readOnly)mapTarget(file.path,locale)
             }
             const id=JSON.stringify([file.path,name])
-            rows.set(id,{id,key:name,group:file.path,cells})
+            pending.set(id,{id,key:name,group:file.path,cells})
           }
         }
-        paths.add(file.path)
+        if(!pending.size)throw Error('No translatable Apple strings')
+        commit()
         continue
       }
-      const {language,group} = file.language && file.group ? {language:file.language,group:file.group} : identify(file.path)
+      const embedded:string|undefined=file.path.endsWith('.arb')?JSON.parse(file.text.replace(/^\uFEFF/,''))['@@locale']:undefined
+      const {language,group} = file.language && file.group ? {language:file.language,group:file.group} : embedded?{language:Intl.getCanonicalLocales(embedded.replaceAll('_','-'))[0],group:file.path.replace(new RegExp('(^|[./_-])'+embedded.split(/[-_]/).join('[-_]')+'(?=[./])','i'),'$1{locale}')}:identify(file.path)
       const values = cache.get(file)??entries(file)
       cache.set(file,values)
-      const identity = JSON.stringify([group,language])
-      if (paths.has(identity)) throw Error('Ambiguous mapping')
-      paths.add(identity)
-      mapping.set(identity,file.path)
-      locales.add(language)
+      const metadata=file.path.endsWith('.arb')?JSON.parse(file.text.replace(/^\uFEFF/,'')):null
+      if(!file.path.endsWith('.pot')&&locked.get(file)?.size!==values.size)mapTarget(group,language)
       for (const [key,value] of values) {
-        const id = JSON.stringify([group,key])
-        const row = rows.get(id) ?? { id, group, key, cells: new Map<string,Cell>() }
-        row.cells.set(language, {file:file.path,value,po:notes.get(file)?.get(key)})
-        rows.set(id,row)
+        const row=stage(group,key)
+        if(row.cells.has(language))throw Error('Duplicate locale '+language)
+        const meta=metadata?.['@'+(/^\["(?:[^"\\]|\\.)*"\]$/.test(key)?JSON.parse(key)[0]:key)]
+        const note=meta?[meta.description,Object.keys(meta.placeholders??{}).join(', ')].filter(Boolean).join(' · '):undefined
+        row.cells.set(language, {file:file.path,value,note,readOnly:locked.get(file)?.has(key)||file.path.endsWith('.pot'),po:notes.get(file)?.get(key)})
       }
+      commit()
     } catch (e) { warnings.push(file.path + ' · ' + String(e)) }
   }
-  return {mapping,rows:[...rows.values()], locales:[...locales].sort(), warnings, files:paths.size,
+  return {mapping,rows:[...rows.values()], locales:[...locales].sort(), warnings, accepted,files:accepted.size,
     sources:snapshot.sources, references:snapshot.references}
 }
 
