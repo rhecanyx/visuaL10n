@@ -16,7 +16,7 @@
 | Web başlığı | VisuaL10n. In motion. |
 | Önerilen adres | https://visual10n.rhecanyx.com — **plan**, yayın durumu doğrulanmadı |
 | Hedef kitle | Yazılım geliştiricileri, çevirmenler ve küçük ürün ekipleri |
-| Mevcut durum | Yalnız ürün şartnamesi ve marka görselleri mevcut; çalışan uygulama, indirme paketi veya doğrulanmış ürün bağlantısı yok. |
+| Mevcut durum | Ürün şartnamesi, marka görselleri ve tüm ana modüller için gezilebilir arayüz önizlemesi mevcut. Yerelleştirme işlevleri, indirme paketi ve doğrulanmış ürün bağlantısı yok. |
 
 VisuaL10n, çeviri kaynaklarını kullanıcının kendi proje dosyalarında ve Git deposunda tutmayı hedefler. Temel kullanım için hesap, zorunlu bulut bağlantısı veya AI servisi gerekmeyecektir. AI desteği ayrı bir isteğe bağlı özellik olarak planlanır.
 

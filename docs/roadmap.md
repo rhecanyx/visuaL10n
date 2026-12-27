@@ -4,7 +4,7 @@ Status legend: **Scaffolded** means files exist; it does not mean the feature wo
 
 | Phase | Goal | Current status |
 |---|---|---|
-| 0 | Tauri shell, theme, branding, typed IPC, SQLite, docs, CI | **Partially scaffolded**: shell source, branding placeholder, docs; dependency install, lockfile, IPC, SQLite, CI and desktop smoke pending |
+| 0 | Tauri shell, theme, branding, typed IPC, SQLite, docs, CI | **Partially scaffolded**: shell source, all main module UI previews, theme, docs, dependency install and lockfile; IPC, SQLite, CI and desktop smoke pending |
 | 1 | Workspace discovery, JSON/YAML read, matrix, cancellable scan | Planned |
 | 2 | JSON/YAML/PHP editing, preview/apply, conflict, undo | Planned |
 | 3 | PO/POT/XML, quality checks, dashboard, import/export, diff | Planned |
@@ -23,3 +23,5 @@ Status legend: **Scaffolded** means files exist; it does not mean the feature wo
 5. Add lint, unit checks, CI, and basic accessibility review.
 
 No localization format has read, write, or round-trip support yet.
+
+Interface preview check: `npm run typecheck` and `npm run build` pass. All module screens are visual previews; desktop smoke remains pending.
