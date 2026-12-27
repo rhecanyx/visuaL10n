@@ -5,4 +5,4 @@
 - Keep `README.md`, `CHANGELOG.md`, `docs/roadmap.md`, and `rhecanyx.md` current when functionality changes. Website claims must match tested behavior.
 - Prefer small, verifiable changes. Record tests actually run and disclose failures.
 - Never publish, push, release, call paid AI services, or write outside authorized project roots without user authorization.
-- Run `npm run typecheck` and `npm run build` for frontend changes. Add Rust checks when native behavior exists.
+- During implementation, append acceptance checks to test.md and mark changes unverified. Defer tests, typecheck, builds and launch until the user starts the consolidated verification phase. Then follow test.md and record actual results.

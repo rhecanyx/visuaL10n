@@ -1,27 +1,24 @@
 # VisuaL10n
 
-Open-source localization studio by Rhecanyx. **Early project scaffold:** the app has interface previews for Overview, Translations, Issues, Source Scan, AI Translate, Memory, Glossary, Compare, History, Git, Reports, and Settings. Localization features are planned, not implemented.
+Local desktop localization studio by Rhecanyx. This revision has **not been built or tested**. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
-## Development
+## Workspace
 
-Requires Node.js 22+, npm and a current Rust toolchain. Desktop development also requires the [Tauri 2 system prerequisites](https://v2.tauri.app/start/prerequisites/).
+Open Projects and choose locale files together, or use the desktop folder picker. A mapping line uses `relative path | locale | group`. Source references and polling are optional. Select source and target languages, filter the matrix and review drafts in History.
 
-```sh
-npm ci
-npm run dev          # web preview
-npm run typecheck
-npm run build
-npm run desktop:dev  # Tauri window
-```
+On desktop, each JSON preview adds a file to the review list. Remove unwanted files before applying. The application keeps original and edited text in a local SQLite journal. Reload the folder after a write or restoration. Changes to other formats are limited to copy or draft export. See [security notes](docs/security.md).
 
-## Project documents
+Save workspace locally stores drafts, terminology, reviewed memory and rule settings for the chosen desktop folder. Load workspace checks saved draft targets against the current scan. Export unsaved work before leaving. Optional AI suggestions require a provider, model and explicit request.
 
-- [Product specification](VisuaL10n-Codex-Proje-Baslangic.md)
-- [Roadmap](docs/roadmap.md)
-- [Architecture](docs/architecture.md)
-- [Security](docs/security.md)
-- [Website content source](rhecanyx.md)
+## Development and later verification
 
-The source specification describes targets, not shipped features. The interface shows planned modules and clearly marked example translation rows, but the application currently has no localization parser, editor, database, AI integration, or installer. Disabled actions are visual placeholders.
+Use Node 24, npm, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). The new Rust dependencies have not been resolved or compiled.
 
-Dependencies and `package-lock.json` are present. `npm run typecheck` and `npm run build` pass. Desktop launch remains unverified.
+- Install with `npm ci`. Use `npm run dev` for browser mode or `npm run desktop:dev` for native features.
+- Run `npm run typecheck` and `npm run build` in the verification phase. The GitHub workflow is manual.
+- Use `npm run validate -- en.json tr.json`. Optional first arguments are scan, diff, report or export. Validation exits with 0 for no blocking findings, 1 for blocking findings and 2 for invalid input.
+- Use `npm run import -- --dry-run en.json tr.json matrix.csv` to preview spreadsheet changes.
+- The native executable accepts `scan FOLDER` and `references FOLDER`. Both modes are read-only.
+- Run `npm run benchmark` for synthetic measurements. Generate platform icons with `npm run desktop:icons` before `npm run desktop:package`. These scripts have not been executed.
+
+[Specification](VisuaL10n-Codex-Proje-Baslangic.md) · [Architecture](docs/architecture.md) · [Website source](rhecanyx.md)

@@ -1,0 +1,31 @@
+.studio { overflow-wrap:anywhere; font-size:14px; line-height:1.55 }
+.studio h1 { margin:8px 0 24px; letter-spacing:-.04em }
+.studio h2 { font-size:17px; margin:0 0 10px }
+.studio .ui-panel { padding:22px; margin:16px 0 }
+.studio p,.studio small { color:var(--muted) }
+.studio small { display:block; margin-top:5px }
+.studio :is(input,textarea,select,button),.studio ::file-selector-button {
+  background:var(--panel); color:var(--text); border:1px solid var(--border);
+  border-radius:7px; padding:9px 12px; margin:4px; font:inherit; max-width:100%;
+}
+.studio :is(button,summary,select),.studio ::file-selector-button { cursor:pointer }
+.studio button:hover:enabled,.studio ::file-selector-button { background:var(--lime);color:var(--bg) }
+.studio button:disabled { opacity:.5;cursor:default }
+.studio .ui-report-grid button { min-height:90px; font-weight:600; text-align:left }
+.studio textarea { width:100%; min-height:110px; margin:0 }
+.studio pre { white-space:pre-wrap; overflow:auto; font-size:12px }
+.studio details { margin:15px 0; color:var(--lime) }
+.studio .ui-table td { white-space:pre-wrap; font-size:13px; min-width:125px; vertical-align:top }
+.studio .ui-table { table-layout:fixed; min-width:680px }
+.studio .ui-table-wrap { border:1px solid var(--border); border-radius:10px }
+.studio tr:hover { background:var(--lime-soft) }
+.studio [role=alert] { color:#ef7979 }
+.app :focus-visible { outline:2px solid var(--lime); outline-offset:2px }
+.sidebar nav { margin-top:12px }
+.grid-window { max-height:58vh; overflow-anchor:none }
+.grid-window thead { position:sticky; top:0; background:var(--panel); z-index:1 }
+.studio .grid-window td { height:84px; padding:6px 10px }
+.grid-window td>div { max-height:70px; overflow:auto }
+.grid-window td:last-child { font-size:11px; line-height:1.2 }
+.grid-window td:last-child button { display:block; padding:4px 7px }
+.topbar select { background:var(--panel); color:var(--text); border:1px solid var(--border); padding:5px }

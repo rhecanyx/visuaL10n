@@ -1,0 +1,110 @@
+# VisuaL10n toplu doğrulama planı
+
+Bu geliştirme turunda hiçbir madde çalıştırılmadı. Kutuları yalnız gözlenen sonuçla işaretle. Sonuca tarih, ortam, komut, hata ve varsa tekrar deneme sonucunu ekle. Eski önizleme derlemesini bu sürüme kanıt sayma.
+
+## A · Kurulum ve derleme
+
+- [ ] Temiz kopyada Node 24 ile npm ci, npm run typecheck ve npm run build çalıştır. Çıktıdaki CSS, JS ve giriş sayfasını aç.
+- [ ] src-tauri altında Cargo bağımlılıklarını çöz, Cargo.lock değişikliklerini incele. cargo fmt --check, cargo clippy --all-targets -- -D warnings ve cargo test çalıştır. Sıfır test sonucunu özellik kanıtı sayma.
+- [ ] npm run desktop:dev ile macOS'ta yerel pencereyi aç. CSP, IPC, klasör seçme ve iptal davranışını kaydet. Tarayıcıda npm run dev ile dosya seçimini ayrıca kontrol et.
+- [ ] Koyu ve açık tema, klavye odağı, dar pencere, menü, ekran okuyucu, hata mesajları ve uzun metinleri kontrol et.
+
+## B · Proje ve tarama
+
+Yalnız geçici bir dizinde şu örnekleri oluştur. Kullanıcının gerçek projesini değiştirme.
+
+```json
+{"home":{"title":"Hello {name}","save":"Save"},"home.title":"Product","items":["One","Two"],"ok":"OK"}
+```
+
+Yukarıdaki dosya en.json, aşağıdaki dosya tr.json olsun.
+
+```json
+{"home":{"title":"Merhaba","save":" "},"home.title":"Ürün","items":["Bir"],"ok":"OK","extra":"Fazla"}
+```
+
+- [ ] İki dosyayı birlikte aç. İngilizce kaynakta altı metin bekle. Noktalı anahtar ile iç içe yol farklı satırlarda olmalı. Dil değişiminde eksik ve fazla ters dönmeli.
+- [ ] Masaüstünde locales/en/common.json, locales/tr/common.json ve ikinci bir modül dene. Aynı anahtar farklı gruplarda bağımsız kalmalı. pt-BR, zh-Hant ve belirsiz yolları incele.
+- [ ] Gizli dizinler, .gitignore, vendor, node_modules, üst dizine giden symlink, erişim hatası, 2 MiB üstü dosya, 64 MiB toplam, 24 seviye ve 1000 dosya sınırlarını dene. İptal veya hata önceki matrisi korumalı.
+- [ ] Dosya seçimini iptal et. Bozuk UTF-8, yinelenen JSON anahtarı, yanlış sözdizimi, derin dizi, boş katalog ve çakışan eşlemeler için uyarı bekle. Başarısız projede sonuçlar sıfır hata diye gösterilmemeli.
+- [ ] SQLite ilk açılışı, yeniden başlatma, son sekiz benzersiz yol, yazılamayan dizin ve bozuk DB durumlarını kontrol et. Son projeler otomatik dosya izni vermemeli.
+
+## C · Matris, taslak ve dışa aktarma
+
+- [ ] B örneğinde bir eksik, bir boş, bir yer tutucu uyuşmazlığı, bir fazla, bir kaynakla aynı ve iki çevrilmiş satır bekle. Geçerli dolu oranı 3/6 olmalı. Kaynakla aynı uyarısını hata sayma.
+- [ ] Anahtar ve değer araması, durum, grup, dil değişimi ve 100 satırlık sayfalama birlikte çalışmalı. Seçili satır filtre sonrası başka değere dönüşmemeli.
+- [ ] Merhaba {name} taslağını kaydet. Durum ve sayılar güncellenmeli. Geri al, ileri al, yeni düzenlemeyle ileri geçmişini kes. Modül geçişinde taslakları koru. Proje değişimi ve kapanış uyarısını sınayarak veri kaybını kaydet.
+- [ ] Boş değer ve bozuk yer tutucuyla JSON kopyasını engelle. Düzelttikten sonra önizleme ile kopyayı karşılaştır. BOM, CRLF, Unicode, ters eğik çizgi, kaçışlar, sayısal anahtar, emoji, dizi, aynı metnin birden çok tekrarı ve girinti için yalnız seçilen string tokenları değişmeli.
+- [ ] Yeni anahtar ve diğer biçimler yalnız taslak listesinde yer almalı. İndirme iptali, tarayıcı ve Tauri indirme davranışı ile orijinallerin bayt bütünlüğünü kontrol et.
+- [ ] JSON raporu ve CSV matrisini aç. Virgül, çift tırnak, satır sonu ve formül başlangıçlarında doğru kaçış bekle. Dosya yolları ve hassas metinler açısından raporu incele.
+
+## D · Modüller ve biçimler
+
+- [ ] YAML basit eşleme, yinelenen anahtar, etiket, anchor, alias ve özel karakterli metinleri dene. Destek dışı içeriği kayıpsız yazılabilir gösterme.
+- [ ] ARB metadata, tekil PO, properties, Android XML, RESX ve XLIFF için basit metin ile karmaşık varyantları karşılaştır. XML DTD ve harici entity erişimi olmamalı. Atlanan alanları kaydet.
+- [ ] Kaynak taramasını kapalı ve açık dene. JS, TS, JSX, Vue ve PHP çağrıları için yol ve satırı kontrol et. Yorumlar ve dinamik anahtarlar kesin bulgu sayılmamalı. Kullanılmayan adaylar silinmemeli.
+- [ ] Geçici Git deposunda izlenmeyen, değişmiş ve çakışan dosyaları, yanlış kökü ve dalı kontrol et. Index ve çalışma ağacı değişmemeli.
+- [ ] Aynı kaynak metni iki farklı bağlamda dene. Eşleşmeler otomatik uygulanmamalı. Sözlükte terim ekle, sil, dışa aktar. Proje geçişinde terimler sızmamalı.
+- [ ] Node 24 ile npm run validate -- en.json tr.json çalıştır. B örneği çıkış 1, geçerli çeviriler 0, bozuk dosya veya yanlış argüman 2 vermeli. JSON çıktısını matris ile karşılaştır.
+
+## E · Uygulama tamamlandıkça açılacak kontroller
+
+Aşağıdakiler geliştirme bekliyor. Eksik özelliği başarılı kabul etme.
+
+- [ ] Tam BCP 47 eşleme, dosya izleyici, artımlı tarama, özel ignore, sanallaştırma ve 10 bin × 10 dil performansı.
+- [ ] PHP statik dizi, çoğul PO/POT, Apple biçimleri, JSONC ve diğer adaptörlerde yorum, metadata, sıra ve round-trip kontrolleri.
+- [ ] Kontrollü disk yazımı, başlangıç hash kontrolü, bağlantı yarışı, izin, disk dolması, çoklu dosya çökmesi, kurtarma ve kalıcı geri alma.
+- [ ] ICU çoğul, HTML, RTL, terim kuralları, kaynak değişimi, istisnalar ve AST tarayıcı doğruluğu.
+- [ ] AI için yalnız sahte sağlayıcıyla kimlik, bütçe, iptal, süre aşımı, gizli anahtar ve doğrulama senaryoları. Gerçek ücretli çağrı yapma.
+- [ ] Kalıcı bellek, sözlük, içe aktarma, Git geçmişi, CI, kurulum, imza ve güncelleyici. Her işletim sistemi için ayrı sonuç tut.
+
+## F · İkinci geliştirme turunun toplu kontrolleri
+
+Tüm maddeler beklemede. Bu bölüm, yukarıdaki ilk tur beklentileriyle çelişen yerlerde güncel kapsamı belirtir. Özellikle JSON kök anahtarı ekleme, diske uygulama ve proje belleği eklendi. Yalnız geçici dosya ve izole uygulama verisi kullan.
+
+### Faz 0 ve 1
+
+- [ ] Mevcut sürümsüz SQLite veritabanından v1 geçişinde son projeleri koru. Boş, kilitli, salt okunur ve ileri sürümlü veritabanını dene. Başarısız geçişi tekrar başlat.
+- [ ] Altı dilde tüm menü başlıklarını ve yeniden açılışta dil tercihini kontrol et. İç ekranlarda kalan İngilizce metinleri kaydet.
+- [ ] Tarama ilerlemesi, hızlı iptal, tarama sırasında proje değiştirme ve yeniden açmayı dene. Önceki projeye ait veriler yeni köke yazılmamalı.
+- [ ] Dil eşlemesini yol | dil | grup biçiminde dene. Hatalı BCP 47, aynı grup ve dil, eksik dosya, alt dizin ve özel adlarda sonuçları kaydet.
+- [ ] İzlemeyi açıp dışarıdan değiştir, sil ve yeniden adlandır. On saniyelik döngüde uyarı ve yazma engelini dene. İzleme kapalıyken de yazım öncesi çakışma korunmalı.
+- [ ] 10.000 satırda ilk, orta ve son anahtara kaydır. Filtre, grup, dil, çok satırlı metin, düzenleyici odağı ve klavye gezinmesinde satır atlanmamalı.
+
+### Faz 2
+
+- [ ] B örneğine kaynakta yeni basit bir kök anahtarı ekle. Hedefe ekleme, değer güncelleme ve bozuk iç içe ekleme dene. Önizlemede gerçek değişikliklerin tamamı görünmeli. Sayısal anahtarlar, BOM ve aynı anahtarın iki kez gelmesi dahil.
+- [ ] İki ayrı hedef JSON dosyasını önizle. Birini listeden çıkar ve onayı iptal et. Disk değişmemeli. Onaylanan işlemde yalnız seçili dosyalardaki beklenen metinler değişmeli.
+- [ ] Geçici dosya oluşturma, flush, rename ve journal güncellemesinde arıza simüle et. İkinci dosyada hata olunca ilk dosya geri alınmalı. Geri alma da başarısızsa bekleyen kayıt ve dosya adı gösterilmeli.
+- [ ] Uygulamayı journal oluşturulduktan sonra, ilk rename sonrası ve son kayıt öncesi sonlandır. Yeniden başlatıp aynı kökü tara. Bekleyen kayıtlardan elle kurtar. Dış düzenleme varsa geri yükleme onu ezmemeli.
+- [ ] Mutlak yol, üst dizin, symlink değişimi, hard link, izinler, eşzamanlı yazım, büyük boyut, eski tarama ve başka köke ait journal kimliğiyle IPC çağrılarını izole ortamda dene. Yarış koşulları giderilmeden gerçek veride yazmayı doğrulanmış sayma.
+- [ ] PHP tek ve çift tırnak, yorum, kısa ve uzun dizi, dinamik ifade, include ve birleştirme dene. Kod çalışmamalı. YAML girintisi ve yorumları, properties, Apple strings kaçışlarını kopyada karşılaştır. Desteklenmeyen yazım reddedilmeli.
+
+### Faz 3 ve 4
+
+- [ ] PO çok satırlı msgid, context, plural, fuzzy, obsolete, POT, XML plurals, inline tags ve DTD dene. Atlanan veya yanlış eşleşen varyantları raporla.
+- [ ] ICU iç içe plural, selectordinal, other, apostrof, geçerli yer değiştirme, sayı dizilimi, URL, markup ve satır sonları için doğru ve yanlış örnekleri karşılaştır. Sezgisel sonuçları tam ICU doğrulaması sayma.
+- [ ] CSV ve TSV için BOM, kaçış, gömülü yeni satır, eksik sütun, tekrar satır, formül öneki ve değişmiş kaynak dene. İçe aktarma yalnız kullanıcı önizlemesinden sonra taslak oluşturmalı.
+- [ ] HTML çıktısında etiketler çalışmamalı. Markdown, JSON, CSV ve ayar çıktılarında gizli bilgi ve kullanıcı yollarını kontrol et.
+- [ ] JS, JSX, TS, TSX ve PHP AST taramasında yorum, dinamik argüman, kaçış ve i18n.t çağrılarını dene. Vue eşleşmelerini ayrı değerlendir. Git HEAD olmayan depo, büyük diff, staged ve unstaged değişiklikler, geçmiş ve indeks bütünlüğünü kontrol et.
+
+### Faz 5 ve 6
+
+- [ ] Aynı ve farklı proje köklerinde gözden geçirilmiş eşleşme ve terim kaydet, kapat, yeniden yükle, sil. Bağlam ve dil çifti korunmalı. Terim değişiminde bulgu güncellenmeli.
+- [ ] Sağlayıcıları sahte HTTP yanıtları ve geçici kimlik deposuyla sınırla. Ücretli istek gönderme. Onaydan önce ağ isteği, yönlendirme, istenmeyen veri, günlük veya SQLite içinde API anahtarı olmamalı.
+- [ ] Hatalı model, 429, 401, süre aşımı, bozuk JSON, 64 KiB sınırı, boş sonuç, bozuk placeholder, ret ve düzenlenip kabul durumlarını dene. Kabul yalnız taslak üretmeli.
+- [ ] Apple xcstrings dil ve varyasyonları, stringsdict, ARB metadata, JSONC yorum ve trailing comma, JSON5 destek dışı söz dizimi, XLIFF 1.2 ve 2.x, RESX tipleri için gerçek kapsamı kaydet.
+
+### Faz 7 ve 8
+
+- [ ] Node 24 ile npm run validate -- scan en.json tr.json komutunu ve diff, export, report, validate kiplerini dene. CLI ve UI bulgularını karşılaştır. Rust çalıştırılabilir dosyasında scan ve references komutlarına geçici kök ver. İçerik sızıntısı ve disk değişimi olmamalı.
+- [ ] Elle tetiklenen CI tanımını incele. Rust sürümleri, keyring, tree-sitter gramerleri, TLS, Linux sistem paketleri, Tauri izinleri ve platform ikonlarını doğrula. CI tetikleme ve yayın ayrı işlemlerdir.
+- [ ] npm run benchmark ve npm run benchmark -- --stress ile sentetik 10.000 ve 50.000 anahtar ölçümlerini kaydet. UI kaydırma, RAM ve gerçek cihaz süreleri ayrıca ölçülmeli.
+- [ ] npm run desktop:icons ve npm run desktop:package işlemlerini izole kopyada çalıştır. Her işletim sisteminde temiz kurulum ve açılışı kontrol et. İmza ve notarization sonuçlarını ayrı kaydet.
+- [ ] Güncelleme URL ve anahtarı yokken ağ isteği olmamalı. Yerel deneme kanalında iki imzalı sürümle geçersiz imza, sürüm değişimi, kullanıcı iptali, taslak varken engel, kesilen indirme, kurulum ve yeniden açılışı sınayarak sonuçları kaydet. Üretime yayın yapma.
+
+### Ek kabul maddeleri
+
+- [ ] Masaüstünde taslak kaydet, yeniden aç ve yükle. Hedef metin değişmişse kayıt geri yüklenmemeli. Eski kayıt, 4 MiB üst sınırı, yanlış kök ve bozuk veri durumlarında mevcut oturumu koru.
+- [ ] Karakter sınırı ve gerekçeli istisna ekle. Dil veya değer değiştiğinde eski istisna uygulanmamalı. Yeniden denetleme ve yerel kayıt sonrası sonucu karşılaştır.
+- [ ] npm run import -- --dry-run en.json tr.json matrix.csv ile geçerli, hatalı ve yinelenen satırları dene. Disk içeriği sabit kalmalı. CLI ve arayüzde aynı bulguları bekle.

@@ -1,0 +1,43 @@
+import {useState} from 'react'
+import {parseSheet} from './formats'
+import {quality,type Catalog} from './catalog'
+import type {Draft} from './patch'
+
+export function ImportSheet({source,target,data,apply}:{source:string,target:string,data:Catalog,apply:(changes:Draft[])=>void}){
+  const [pending,setPending]=useState<Draft[]>([])
+  const [error,setError]=useState('')
+  async function load(file:File){
+    setPending([]);setError('')
+    try{
+      if(file.size>2097152)throw Error('2 MiB limit')
+      const [header,...rows]=parseSheet(await file.text(),file.name.endsWith('.tsv')?'\t':',')
+      const col=header.indexOf(target)
+      if(!target||col<0||!header.includes(source)||header[0]!=='Group'||header[1]!=='Key')throw Error('Expected Group, Key and locale columns')
+      const index=new Map(data.rows.map(r=>[r.id,r]))
+      const changes:Draft[]=[]
+      const seen=new Set<string>()
+      for(const cells of rows){
+        const [group,key]=cells
+        const id=JSON.stringify([group,key])
+        const row=index.get(id)
+        if(!row||seen.has(id)||cells.length!==header.length)throw Error('Unknown or duplicate row '+key)
+        seen.add(id)
+        const original=row.cells.get(source)?.value
+        const before=row.cells.get(target)?.value
+        const value=cells[col]
+        if(value===before||!value)continue
+        if(original!==cells[header.indexOf(source)] || !['Same as source','Translated'].includes(quality(original,value,target)))
+          throw Error('Check source and target for '+key)
+        changes.push({id,key,group,locale:target,before,value})
+      }
+      setPending(changes)
+      if(!changes.length)setError('No changes')
+    }catch(e){setError(String(e))}
+  }
+  return <details><summary>Import CSV / TSV</summary>
+    <input type="file" accept=".csv,.tsv" onChange={e=>{const file=e.target.files?.[0];if(file)void load(file)}}/>
+    <p>{error}</p>
+    {pending.length>0 && <><pre>{pending.map(c=>c.group+' · '+c.key+' · '+(c.before??'∅')+' → '+c.value).join('\n')}</pre>
+      <button onClick={()=>{apply(pending);setPending([])}}>Add {pending.length} drafts</button></>}
+  </details>
+}

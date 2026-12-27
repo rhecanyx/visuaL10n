@@ -1,0 +1,210 @@
+use ignore::WalkBuilder;
+use regex::Regex;
+use rusqlite::Connection;
+use serde::Serialize;
+use std::{fs, io::Read, path::{Path, PathBuf}, sync::{Mutex, atomic::{AtomicBool, Ordering}}};
+use tauri::{Emitter, Manager, State};
+
+#[derive(Default)]
+pub struct Session {
+    pub(crate) baseline: Mutex<std::collections::HashMap<PathBuf,String>>,
+    root: Mutex<Option<PathBuf>>,
+    cancelled: AtomicBool,
+}
+
+impl Session {
+    pub(crate) fn path(&self) -> Result<PathBuf, String> {
+        self.root.lock().map_err(err)?.clone().ok_or("Select a folder first".into())
+    }
+}
+
+fn err(e: impl std::fmt::Display) -> String { e.to_string() }
+
+pub(crate) fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
+    let dir = app.path().app_data_dir().map_err(err)?;
+    fs::create_dir_all(&dir).map_err(err)?;
+    let db = Connection::open(dir.join("studio.sqlite")).map_err(err)?;
+    let version: i32 = db.query_row("PRAGMA user_version", [], |row| row.get(0)).map_err(err)?;
+    if version > 1 { return Err("Database requires a newer VisuaL10n".into()); }
+    if version == 0 {
+        db.execute_batch("BEGIN IMMEDIATE;
+          CREATE TABLE IF NOT EXISTS workspaces(root TEXT PRIMARY KEY, opened INTEGER NOT NULL);
+          CREATE TABLE IF NOT EXISTS journal(id INTEGER PRIMARY KEY, root TEXT, path TEXT,
+            original TEXT, edited TEXT, status TEXT, created INTEGER DEFAULT (unixepoch()));
+          CREATE TABLE IF NOT EXISTS resources(root TEXT PRIMARY KEY, payload TEXT NOT NULL);
+          PRAGMA user_version=1;
+          COMMIT;").map_err(err)?;
+    }
+    Ok(db)
+}
+
+#[tauri::command]
+pub fn recent(app: tauri::AppHandle) -> Result<Vec<String>, String> {
+    let db = database(&app)?;
+    let mut query = db.prepare("SELECT root FROM workspaces ORDER BY opened DESC LIMIT 8").map_err(err)?;
+    let rows = query.query_map([], |r| r.get(0)).map_err(err)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(err)
+}
+
+#[tauri::command]
+pub async fn choose_folder(state: State<'_, Session>) -> Result<Option<String>, String> {
+    let Some(file) = rfd::AsyncFileDialog::new().pick_folder().await else { return Ok(None) };
+    let path = file.path().canonicalize().map_err(err)?;
+    if !path.is_dir() || path.parent().is_none() { return Err("Choose a project directory".into()) }
+    *state.root.lock().map_err(err)? = Some(path.clone());
+    Ok(Some(path.display().to_string()))
+}
+
+#[derive(Serialize)]
+pub struct FileData { path: String, text: String, raw: Option<String> }
+#[derive(Serialize)]
+pub struct Reference { path: String, line: usize, key: String }
+#[derive(Default, Serialize)]
+pub struct Snapshot {
+    files: Vec<FileData>, references: Vec<Reference>, warnings: Vec<String>, sources: usize,
+}
+
+#[tauri::command]
+pub fn cancel(state: State<Session>) { state.cancelled.store(true, Ordering::Relaxed); }
+
+#[tauri::command]
+pub async fn scan(app: tauri::AppHandle, state: State<'_, Session>, sources: bool) -> Result<Snapshot, String> {
+    let root = state.path()?;
+    state.cancelled.store(false, Ordering::Relaxed);
+    tauri::async_runtime::spawn_blocking(move || {
+        let session = app.state::<Session>();
+        let result = collect(&root, sources, &session.cancelled, |index| {let _=app.emit("scan-progress",index);})?;
+        if root != session.path()? || session.cancelled.load(Ordering::Relaxed) {return Err("Scan cancelled".into())}
+        *session.baseline.lock().map_err(err)? = result.files.iter()
+            .map(|file| (root.join(&file.path),file.raw.as_ref().unwrap_or(&file.text).clone())).collect();
+        database(&app)?.execute("INSERT OR REPLACE INTO workspaces VALUES (?1, unixepoch())",
+            [root.display().to_string()]).map_err(err)?;
+        Ok::<Snapshot,String>(result)
+    }).await.map_err(err)?
+}
+
+fn collect(root: &Path, sources: bool, stop: &AtomicBool, progress: impl Fn(usize)) -> Result<Snapshot, String> {
+    let call = Regex::new(r#"(?:\bt|\$t|\b__|\btrans|@lang)\s*\(\s*["']([^"'\r\n]{1,256})["']\s*[,)]"#).map_err(err)?;
+    let mut out = Snapshot::default();
+    let mut bytes = 0;
+    let walker = WalkBuilder::new(root).follow_links(false).max_depth(Some(24))
+        .require_git(false).parents(false).git_global(false)
+        .filter_entry(|item| !matches!(item.file_name().to_str(),
+            Some("node_modules" | "vendor" | "dist" | "build" | "Pods" | "target" | "cache"))).build();
+    for (index, entry) in walker.enumerate() {
+        if stop.load(Ordering::Relaxed) { return Err("Scan cancelled".into()) }
+        if index % 64 == 0 { progress(index); }
+        if index > 50000 { return Err("Select a smaller folder (50,000 paths maximum)".into()) }
+        let entry = entry.map_err(err)?;
+        if !entry.file_type().is_some_and(|t| t.is_file()) { continue }
+        let file = entry.path();
+        let ext = file.extension().and_then(|x| x.to_str()).unwrap_or("");
+        let path = file.strip_prefix(root).map_err(err)?.to_string_lossy().replace('\\', "/");
+        let source = matches!(ext, "js"|"jsx"|"ts"|"tsx"|"vue") ||
+            (ext=="php" && !locale_path(&path));
+        if !(if source { sources } else { matches!(ext, "xcstrings"|"stringsdict"|"php"|"strings"|"jsonc"|"json5"|"pot"|"json"|"yaml"|"yml"|"arb"|"po"|"xml"|"properties"|"resx"|"xlf"|"xliff") }) { continue }
+        if !source && ext!="xcstrings" && !locale_path(&path) { continue }
+        if file.canonicalize().map_err(err)? != file || !file.starts_with(root) { return Err("Path changed during scan".into()) }
+        let mut data = Vec::new();
+        fs::File::open(file).map_err(err)?.take(2_097_153).read_to_end(&mut data).map_err(err)?;
+        bytes += data.len();
+        if bytes > 64*1024*1024 || out.files.len() >= 1000 { return Err("Scan size exceeded. Narrow the scope.".into()) }
+        if data.len() > 2_097_152 { out.warnings.push(format!("{path}: over 2 MiB")); continue }
+        let Ok(mut text) = String::from_utf8(data) else { out.warnings.push(format!("{path}: invalid UTF-8")); continue };
+        if source {
+            out.sources += 1;
+            if ext!="vue" {
+                for (line,key) in crate::scanner::references(ext,&text)? {
+                    if out.references.len()>=50000{return Err("Too many references".into())}
+                    out.references.push(Reference{path:path.clone(),line,key});
+                }
+                continue
+            }
+            for (i,line) in text.lines().enumerate() {
+                for m in call.captures_iter(line) {
+                    if out.references.len() >= 50000 { return Err("Too many references".into()) }
+                    out.references.push(Reference {path:path.clone(), line:i+1, key:m[1].into()});
+                }
+            }
+        } else {
+            let raw = matches!(ext,"yaml"|"yml").then(||text.clone());
+            if matches!(ext,"yaml"|"yml") {
+                if text.contains('&') || text.contains('*') || text.contains('!') { out.warnings.push(format!("{path}: restricted YAML syntax")); continue }
+                match serde_yaml_ng::from_str::<serde_yaml_ng::Value>(&text)
+                    .map_err(err).and_then(|v| serde_json::to_string(&v).map_err(err)) {
+                    Ok(json) => text = json,
+                    Err(e) => { out.warnings.push(format!("{path}: {e}")); continue }
+                }
+            }
+            out.files.push(FileData { path, text, raw });
+        }
+    }
+    Ok(out)
+}
+
+fn locale_path(path: &str) -> bool {
+    use std::sync::OnceLock;
+    static LOCALE: OnceLock<Regex> = OnceLock::new();
+    LOCALE.get_or_init(|| Regex::new(r"(^|/|[._-])[a-z]{2}([-_][A-Za-z0-9]{2,8})*(/|\.[^.]+$)|(^|/)values/strings\.xml$").unwrap()).is_match(path)
+}
+
+#[tauri::command]
+pub async fn git_status(state: State<'_, Session>) -> Result<(String,Vec<(String,String)>),String> {
+    let root = state.path()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if !root.join(".git").is_dir() || root.join(".git").is_symlink() { return Err("Select a repository root".to_string()) }
+        let repo = git2::Repository::open(&root).map_err(err)?;
+        let branch = repo.head().ok().and_then(|h| h.shorthand().map(str::to_owned)).unwrap_or_default();
+        let mut opts = git2::StatusOptions::new();
+        opts.include_untracked(true).recurse_untracked_dirs(true).update_index(false);
+        let statuses = repo.statuses(Some(&mut opts)).map_err(err)?;
+        let changes: Vec<(String,String)> = statuses.iter().filter_map(|s| Some((s.path()?.to_owned(), format!("{:?}",s.status())))).collect();
+        Ok((branch,changes))
+    }).await.map_err(err)?
+}
+
+#[tauri::command]
+pub async fn git_detail(state:State<'_,Session>)->Result<(String,Vec<String>),String>{
+    let root=state.path()?;
+    tauri::async_runtime::spawn_blocking(move ||{
+        if !root.join(".git").is_dir() || root.join(".git").is_symlink(){return Err("Select repository root".to_owned())}
+        let repo=git2::Repository::open(&root).map_err(err)?;
+        let tree=repo.head().and_then(|h|h.peel_to_tree()).map_err(err)?;
+        let mut opts=git2::DiffOptions::new();
+        for ext in ["json","yaml","yml","po","php","xml","strings","arb","properties"]{
+            opts.pathspec(format!("*.{ext}"));
+        }
+        let diff=repo.diff_tree_to_workdir_with_index(Some(&tree),Some(&mut opts)).map_err(err)?;
+        let mut text=String::new();
+        diff.print(git2::DiffFormat::Patch,|_,_,line|{
+            if text.len()+line.content().len()>524288{return false}
+            if matches!(line.origin(),'+'|'-'|' '){text.push(line.origin())}
+            text.push_str(&String::from_utf8_lossy(line.content()));
+            true
+        }).map_err(err)?;
+        let mut walk=repo.revwalk().map_err(err)?;
+        walk.push_head().map_err(err)?;
+        let mut commits=Vec::new();
+        for oid in walk.take(30){
+            let commit=repo.find_commit(oid.map_err(err)?).map_err(err)?;
+            commits.push(format!("{} {}",&commit.id().to_string()[..8],commit.summary().unwrap_or("")));
+        }
+        Ok::<_,String>((text,commits))
+    }).await.map_err(err)?
+}
+
+pub fn cli(args:&[String])->Result<i32,String>{
+    let mode=args.first().ok_or("Expected scan or references")?;
+    if !matches!(mode.as_str(),"scan"|"references") || args.len()!=2 {
+        return Err("Usage: visual10n scan|references PROJECT_FOLDER".into())
+    }
+    let root=Path::new(&args[1]).canonicalize().map_err(err)?;
+    if !root.is_dir() || root.parent().is_none(){return Err("Choose a project directory".into())}
+    let snapshot=collect(&root,mode=="references",&AtomicBool::new(false), |_|{})?;
+    let paths:Vec<_>=snapshot.files.iter().map(|file|&file.path).collect();
+    println!("{}",serde_json::json!({
+        "files":paths,"sources":snapshot.sources,"references":snapshot.references,
+        "warnings":snapshot.warnings
+    }));
+    Ok(if snapshot.warnings.is_empty(){0}else{1})
+}

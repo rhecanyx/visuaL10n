@@ -2,7 +2,21 @@
 
 ## Unreleased
 
+### Awaiting consolidated verification
+
+- Versioned SQLite storage, navigation translations, mapping, progress, optional file polling and windowed rendering.
+- Reviewed JSON batches, local recovery journal, draft persistence, limited format copy exports and new readers.
+- CSV and TSV previews, quality rules, syntax tree references, Git patches, reports and CLI modes.
+- Project memory, terminology, optional Ollama and OpenAI suggestions, manual CI, benchmark and packaging scripts, configurable updater.
+- No test, typecheck, build, signing or deployment was run for this revision.
+
 ### Added
+
+- Unverified workspace selection, recent folders, bounded scans, session drafts, JSON copy preview, basic validation, reports and read-only CLI.
+- Source reference candidates, repository status, session matches and glossary export.
+- Consolidated verification plan in test.md.
+
+### Earlier preview
 
 - Initial Tauri 2, React, TypeScript, and Vite project scaffold.
 - Product roadmap, architecture and security notes, and Rhecanyx website content source.
@@ -12,5 +26,5 @@
 
 ### Known limitations
 
-- The interface is a preview. Product features and packaging have not been implemented.
+- Current changes await verification. Native writes and platform packaging remain unverified.
 - Desktop launch remains unverified.

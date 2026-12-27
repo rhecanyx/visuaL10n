@@ -1,5 +1,11 @@
-# Security and privacy
+# Data and permissions
 
-The scaffold has only Tauri `core:default` capability. No unrestricted filesystem or shell permission is granted to the webview. There are no AI calls, telemetry, user-file scanning or write operations yet.
+The folder picker establishes the native scan root. Desktop scans skip symlinks and hidden entries and impose size limits. The optional monitor rereads loaded files every ten seconds. Git status and history can cover the whole repository.
 
-Before implementing file access, enforce authorized root and canonical path checks in Rust, validate symlinks and hashes, and preview changes before writing. AI providers must be explicit opt-in with secrets in the operating system credential store. These are requirements, not current guarantees for future features.
+Applying a reviewed JSON batch compares the on-disk text with the loaded original, journals before and after text, then replaces files individually. A failed batch attempts reverse restoration. Inspect pending records under History and rescan before recovery. Individual replacements do not provide atomicity across files. Path checks still have a race between checking and replacing a file. Ownership, ACLs, crash durability and recovery require platform verification.
+
+Recent paths, backups and explicitly saved workspace data are stored as plaintext in studio.sqlite under the application data directory. There is no automatic backup expiry. Reports and exports may include sensitive strings.
+
+The desktop AI panel sends one selected source string, language pair and model to the selected endpoint after confirmation. OpenAI uses HTTPS and may charge the user. Ollama uses loopback port 11434. OpenAI credentials use the operating system credential vault. No provider calls were made during development. Provider response handling is unverified.
+
+The manual updater requires VISUAL10N_UPDATE_URL and VISUAL10N_UPDATE_PUBLIC_KEY at compile time. No production channel or signing key is included. Signing credentials must stay outside the repository.

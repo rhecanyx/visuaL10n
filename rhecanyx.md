@@ -1,6 +1,6 @@
 # VisuaL10n — Rhecanyx web sitesi içerik kaynağı
 
-> Durum: Proje başlangıcı. Bu dosyadaki ürün işlevleri **planlanan özelliklerdir**; tamamlanmış veya yayınlanmış işlevler olarak sunulmamalıdır.
+> Durum: Proje başlangıcı. Bu dosyada belirtilen ürün hedeflerinin bazıları **kısmen kodlandı, doğrulanmadı**; tamamlanmış veya yayınlanmış işlevler olarak sunulmamalıdır.
 > Kaynak: [VisuaL10n-Codex-Proje-Baslangic.md](VisuaL10n-Codex-Proje-Baslangic.md), 22 Aralık 2026, sürüm 1.0.
 > Bu dosya, Rhecanyx web sitesi üzerinde VisuaL10n sayfasını hazırlayan proje tarafından okunmak üzere tutulur. Uygulamadaki doğrulanmış değişikliklerle birlikte güncellenmelidir.
 
@@ -16,17 +16,29 @@
 | Web başlığı | VisuaL10n. In motion. |
 | Önerilen adres | https://visual10n.rhecanyx.com — **plan**, yayın durumu doğrulanmadı |
 | Hedef kitle | Yazılım geliştiricileri, çevirmenler ve küçük ürün ekipleri |
-| Mevcut durum | Ürün şartnamesi, marka görselleri ve tüm ana modüller için gezilebilir arayüz önizlemesi mevcut. Yerelleştirme işlevleri, indirme paketi ve doğrulanmış ürün bağlantısı yok. |
+| Mevcut durum | Ürün şartnamesi, marka görselleri ve tüm ana modüller için gezilebilir arayüz önizlemesi mevcut. İlk yerelleştirme akışları kodlandı. Doğrulama ve dağıtım bekliyor. |
 
 VisuaL10n, çeviri kaynaklarını kullanıcının kendi proje dosyalarında ve Git deposunda tutmayı hedefler. Temel kullanım için hesap, zorunlu bulut bağlantısı veya AI servisi gerekmeyecektir. AI desteği ayrı bir isteğe bağlı özellik olarak planlanır.
 
 ## Web sitesi için yayın ilkesi
 
-- Aşağıdaki tüm modüllerin durumu şu an **Planlandı**. Tasarım maketi, şartname veya boş ekran bir özelliğin çalıştığı anlamına gelmez.
+- Aşağıdaki modül açıklamaları tam ürün hedefleridir. Kısmi çalışmalar için geliştirme kaydını esas al. Tasarım maketi, şartname veya boş ekran bir özelliğin çalıştığı anlamına gelmez.
 - Özellik kartları yalnız uygulamada gerçekleşen ve doğrulanan işlevlere göre **Çalışıyor ve test edildi**, **Uygulandı, doğrulanmadı** veya **Planlandı** durumuna geçirilmelidir.
 - İndirme, GitHub, dokümantasyon ve bağış düğmeleri ancak gerçek ve doğrulanmış hedefleri varsa etkinleştirilmelidir. Şu an indirme için uygun ifade: **Geliştirme aşamasında**.
 - Desteklenen biçim, işletim sistemi, AI sağlayıcısı, güvenli yazma ve performans iddiaları test kanıtı olmadan yayımlanmamalıdır.
 - Ekran görüntüsü kullanılırsa gerçek uygulamadan alındığı doğrulanmalı; maket veya örnek veri açıkça etiketlenmelidir.
+
+## Geliştirme kaydı · Uygulandı, doğrulanmadı
+
+Bu bölüm web sitesi için geliştirme haberi olarak kullanılabilir. Çalışan özellik veya platform desteği iddiaları toplu doğrulamayı bekliyor.
+
+- Proje seçiminde özel dosya ve dil eşlemesi, tarama ilerlemesi ve yüklü dosyaların isteğe bağlı izlenmesi kodlandı. Menü başlıkları altı dile çevrildi. İç ekranların çevirisi sürüyor.
+- Matris görünür satırları işler. Kaynak ve hedef dil karşılaştırması, eksik değer, yer tutucu, terim, uzunluk ve temel çoğul kontrolleri ile gerekçeli istisnalar eklendi.
+- Masaüstünde JSON değişikliklerini önizleme, seçili dosyaları onayla uygulama, yerel işlem günlüğü ve yedeğe dönme akışları yazıldı. Kurtarma ve veri bütünlüğü henüz doğrulanmadı.
+- Sınırlı PHP, YAML, Apple strings ve properties kopya çıktıları ile PO, XML, Apple katalogları, ARB, XLIFF, RESX ve yorumlu JSON okuma kodu var. Tam biçim desteği doğrulanmadı.
+- Kaynak kodu referansları, Git farkı ve geçmişi, CSV/TSV içe aktarma önizlemesi, HTML, Markdown, CSV ve JSON çıktıları eklendi.
+- Taslak, sözlük ve gözden geçirilmiş çeviri belleği masaüstünde kullanıcı isteğiyle yerel olarak kaydedilebilir. Tek metin için Ollama veya OpenAI önerisi, kullanıcı incelemesi ve taslağa alma akışları kodlandı. Sağlayıcı entegrasyonları sınanmadı.
+- CLI, elle başlatılan CI, ölçüm betiği, paketleme ve güncelleme yapılandırması hazırlandı. İmzalı sürüm, doğrulanmış performans ve indirme bağlantısı yok. [Test planı](test.md) beklemede.
 
 ## Temel değer önerisi
 
@@ -109,15 +121,15 @@ Web sayfasında koyu zemin, geometrik V/L amblemi ve lime/emerald vurgu önerili
 
 | Faz | Hedef | Durum |
 |---|---|---|
-| 0 | Masaüstü uygulama temeli, tema, marka, IPC, SQLite ve belgeler | Planlandı |
-| 1 | Çalışma alanı keşfi, JSON/YAML okuma ve matris | Planlandı |
-| 2 | JSON/YAML/PHP düzenleme, önizleme, çakışma ve geri alma | Planlandı |
-| 3 | PO/POT/XML, kalite kuralları, dashboard ve farklar | Planlandı |
-| 4 | Kaynak kodu taraması, Git görünümü, geçmiş ve raporlar | Planlandı |
-| 5 | İsteğe bağlı AI, çeviri belleği ve sözlük | Planlandı |
-| 6 | Ek dosya biçimleri | Planlandı |
-| 7 | CLI/CI ve gelişmiş kurallar | Planlandı |
-| 8 | Performans, platform QA, paketleme, web sitesi ve yayın | Planlandı |
+| 0 | Masaüstü uygulama temeli, tema, marka, IPC, SQLite ve belgeler | Kısmi, doğrulanmadı |
+| 1 | Çalışma alanı keşfi, JSON/YAML okuma ve matris | Kısmi, doğrulanmadı |
+| 2 | JSON/YAML/PHP düzenleme, önizleme, çakışma ve geri alma | Kısmi, doğrulanmadı |
+| 3 | PO/POT/XML, kalite kuralları, dashboard ve farklar | Kısmi, doğrulanmadı |
+| 4 | Kaynak kodu taraması, Git görünümü, geçmiş ve raporlar | Kısmi, doğrulanmadı |
+| 5 | İsteğe bağlı AI, çeviri belleği ve sözlük | Kısmi, doğrulanmadı |
+| 6 | Ek dosya biçimleri | Kısmi, doğrulanmadı |
+| 7 | CLI/CI ve gelişmiş kurallar | Kısmi, doğrulanmadı |
+| 8 | Performans, platform QA, paketleme, web sitesi ve yayın | Kısmi, doğrulanmadı |
 
 ## Bu dosyanın güncellenmesi
 

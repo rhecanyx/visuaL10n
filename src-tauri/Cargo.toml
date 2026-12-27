@@ -10,3 +10,20 @@ tauri-build = { version = "2" }
 
 [dependencies]
 tauri = { version = "2" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml_ng = "0.10"
+rfd = "0.15"
+ignore = "0.4"
+regex = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+git2 = { version = "0.20", default-features = false }
+tempfile = "3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls","json"] }
+keyring = { version = "3", features = ["apple-native","windows-native","sync-secret-service","crypto-rust"] }
+tree-sitter = "0.24"
+tree-sitter-javascript = "0.23"
+tree-sitter-typescript = "0.23"
+tree-sitter-php = "0.23"
+tauri-plugin-updater = "2"

@@ -4,7 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "benchmark": "node --experimental-strip-types scripts/benchmark.mjs",
+    "desktop:icons": "tauri icon assets/branding/icon.png",
+    "desktop:package": "tauri build --config src-tauri/tauri.bundle.conf.json",
     "dev": "vite",
+    "import": "node --experimental-strip-types scripts/import.mjs",
+    "validate": "node --experimental-strip-types scripts/validate.mjs",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",

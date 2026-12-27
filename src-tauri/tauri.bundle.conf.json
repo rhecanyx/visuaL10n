@@ -1,0 +1,9 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "DeveloperTool",
+    "icon": ["icons/icon.png","icons/icon.icns","icons/icon.ico"],
+    "shortDescription": "A local localization workspace"
+  }
+}

@@ -1,27 +1,17 @@
 # Roadmap
 
-Status legend: **Scaffolded** means files exist; it does not mean the feature works. **Planned** means no implementation yet.
+All changes await [consolidated verification](../test.md). The earlier preview build does not cover these changes. No phase has passed acceptance.
 
-| Phase | Goal | Current status |
+| Phase | Code awaiting verification | Open scope |
 |---|---|---|
-| 0 | Tauri shell, theme, branding, typed IPC, SQLite, docs, CI | **Partially scaffolded**: shell source, all main module UI previews, theme, docs, dependency install and lockfile; IPC, SQLite, CI and desktop smoke pending |
-| 1 | Workspace discovery, JSON/YAML read, matrix, cancellable scan | Planned |
-| 2 | JSON/YAML/PHP editing, preview/apply, conflict, undo | Planned |
-| 3 | PO/POT/XML, quality checks, dashboard, import/export, diff | Planned |
-| 4 | Source scan, Git read-only, history, reports | Planned |
-| 5 | Optional AI, Translation Memory, Glossary | Planned |
-| 6 | Additional format adapters | Planned |
-| 7 | CLI/CI and advanced rules | Planned |
-| 8 | Benchmarks, platform QA, packaging, website, release | Planned |
+| 0 | SQLite v1 migration, navigation in six languages, manual CI, Tauri shell | Translate remaining screens, native launch and platform checks |
+| 1 | Manual mapping, bounded folder scan, progress events, cancellation, windowed rows, optional polling of loaded files | New file discovery during watching, incremental refresh, full locale matching |
+| 2 | JSON replacements and simple root insertion, preflight comparison, reviewed batch, temporary replacement, SQLite backups and manual restore, manually saved drafts, limited PHP/YAML copy export | Nested insertion, rename/delete, full PHP/YAML writes, race and crash validation |
+| 3 | PO context and plural reading, Android plurals, ICU heuristics, length limits and reasoned ignores, CSV/TSV preview, reports | Full ICU parser, complete PO/XML editing, metadata and round trips |
+| 4 | JS/TS/JSX/TSX/PHP syntax trees, Vue heuristic, Git diff and commits, operation history, HTML/Markdown | Dynamic namespace analysis, Vue syntax tree, per-key history |
+| 5 | Explicit local saving of terms and reviewed memory, terminology checks, single OpenAI or Ollama suggestion with review | Fuzzy ranking, bulk jobs, budgets, cancellation and retries |
+| 6 | Apple formats, ARB, RESX, XLIFF, properties, JSON comments and trailing commas | Full JSON5, complex variants and lossless format writes |
+| 7 | Rust scan and references, Node validation, diff, report and CSV, import dry run, settings export, manual CI | Unified native validation, CLI apply, advanced project rules |
+| 8 | Synthetic benchmark, packaging profile, manual updater with compile-time channel and public key | Platform QA, signing credentials, distribution channel, recovery rehearsal, website and release |
 
-## Next phase 0 tasks
-
-1. Verify desktop launch on macOS and finalize platform icons.
-2. Design typed IPC contracts and add minimal Rust commands with narrow permissions.
-3. Add SQLite schema migration and workspace metadata storage.
-4. Add real workspace selection and test fixtures.
-5. Add lint, unit checks, CI, and basic accessibility review.
-
-No localization format has read, write, or round-trip support yet.
-
-Interface preview check: `npm run typecheck` and `npm run build` pass. All module screens are visual previews; desktop smoke remains pending.
+Run checks only in the verification phase. Publication is a separate decision.
