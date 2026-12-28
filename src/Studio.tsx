@@ -1,3 +1,4 @@
+import {TranslationEditor} from './TranslationEditor'
 import {approve,requestText} from './dialog'
 import {markdown,summarize,type JobEvent,type ReviewRow} from './report'
 import {bytes,readInput,type Encoding} from './encoding'
@@ -136,11 +137,11 @@ export function Studio(props:Props) {
   {showProjects && <main className="content studio">
     <div className="section-kicker">VISUAL10N / LOCAL WORKSPACE</div>
     <h1>{tr('Projects')}</h1>
-    <details><summary>{tr('Override locale mapping before opening files')}</summary>
-      <label>CSV / TSV · Key | en | tr | - <input value={columns} name="columns" placeholder="Key | en | tr | -" onChange={e=>setColumns(e.target.value)}/></label>
-      <textarea name="mappings" aria-label={tr('File mappings')} value={overrides} onChange={e=>setOverrides(e.target.value)} placeholder="path | pt-BR | common"/>
+    <details className="mappings"><summary>{tr('Override locale mapping before opening files')}</summary>
+      <label>CSV / TSV <input value={columns} name="columns" placeholder="Key | en | tr | -" onChange={e=>setColumns(e.target.value)}/></label>
+      <label>{tr('File mappings')}<textarea name="mappings"  aria-label={tr('File mappings')} value={overrides} onChange={e=>setOverrides(e.target.value)} placeholder="path | pt-BR | common"/></label>
     </details>
-    <section className="ui-panel">
+    <div className="project-actions"><section className="ui-panel">
       <h2>{tr('Open translations')}</h2>
       <p>{tr('Choose locale files such as en.json and tr.json. Export before closing or save the desktop workspace explicitly.')}</p>
       <input type="file" name="locales" aria-label={tr('Open translations')} multiple disabled={busy} accept=".csv,.tsv,.ts,.xcstrings,.stringsdict,.php,.yaml,.yml,.strings,.jsonc,.json5,.pot,.json,.arb,.po,.xml,.properties,.resx,.xliff,.xlf" onChange={e=>{
@@ -152,17 +153,18 @@ export function Studio(props:Props) {
     {desktop && <section className="ui-panel">
       <h2>{tr('Project folder')}</h2>
       <p>{tr('Scan locale files including YAML. Recent folder paths are stored on this device.')}</p>
-      <button disabled={busy} onClick={async()=>{
+      <button className="primary" disabled={busy} onClick={async()=>{
         try {
           const path = await invoke<string|null>('choose_folder')
           if(path) {setRoot(path); setError('')}
         } catch(e){setError(tr(String(e)))}
       }}>{tr('Choose folder')}</button>
-      {root && <><p>{root}</p><label><input type="checkbox" disabled={busy} name="scanSources" checked={sources} onChange={e=>setSources(e.target.checked)}/> Include source references in this folder</label>
+      {root && <><p>{root}</p><label><input type="checkbox" disabled={busy} name="scanSources" checked={sources} onChange={e=>setSources(e.target.checked)}/> {tr('Include source references in this folder')}</label>
         <button onClick={()=>void (busy ? invoke('cancel') : open())}>{busy?'Cancel scan · '+progress+' paths':tr('Scan folder')}</button></>}
       {!!recent.length && <details><summary>{tr('Recent folders')}</summary>{recent.map(x=><p key={x}>{x}</p>)}</details>}
     </section>}
-    {desktop && <section className="ui-panel">
+    </div>
+    {desktop && <section className="update-check">
       <button disabled={dirty||busy} onClick={async()=>{
         try {
           const version=await invoke<string>('update',{approved:null})
@@ -173,7 +175,7 @@ export function Studio(props:Props) {
           }
         }catch(e){setUpdateStatus(tr(String(e)))}
       }}>{tr('Check for updates')}</button>
-      <p>{updateStatus}</p>
+      {updateStatus && <p role="status">{updateStatus}</p>}
     </section>}
     {error && <pre role="alert">{error}</pre>}
     {project && <button onClick={()=>go('Overview')}>Return to {project.name}</button>}
@@ -204,9 +206,17 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   const [query,setQuery] = useState('')
   const [filter,setFilter] = useState('')
   const [group,setGroup] = useState('')
+  const narrow=useMemo(()=>window.matchMedia('(max-width: 719px), (min-width: 761px) and (max-width: 999px)'),[])
+  const [compact,setCompact]=useState(narrow.matches)
+  useEffect(()=>{
+    const update=()=>setCompact(narrow.matches)
+    narrow.addEventListener('change',update)
+    return ()=>narrow.removeEventListener('change',update)
+  },[narrow])
+  const rowHeight=compact?168:84
   const [start,setStart] = useState(0)
   const [locked,lock]=useState(false)
-  useEffect(()=>setStart(0),[page,source,target,query,filter,group])
+  useEffect(()=>setStart(0),[page,source,target,query,filter,group,compact])
   const [history,setHistory] = useState<Change[]>([])
   const [cursor,setCursor] = useState(0)
   const [terms,setTerms] = useState<{source:string,target:string,term:string,value:string}[]>([])
@@ -264,7 +274,25 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   const [refFilter,setRefFilter] = useState('')
   const [refLimit,setRefLimit] = useState(100)
   const refs = data.references.filter(r=>r.key.includes(refFilter))
+  const search=useRef<HTMLInputElement>(null)
   const [editing,setEditing] = useState('')
+  const selected=editing?rows.find(row=>row.id===editing):undefined
+  const resetFilters=()=>{setQuery('');setGroup('');setFilter('')}
+  useEffect(()=>{
+    function shortcut(e:KeyboardEvent){
+      if(document.querySelector('dialog[open]')||e.isComposing||!(e.ctrlKey||e.metaKey))return
+      if(e.key.toLowerCase()==='f'&&search.current){
+        e.preventDefault()
+        search.current.select()
+      }
+      if(e.key.toLowerCase()==='s'&&page!=='Projects'){
+        e.preventDefault()
+        go('History')
+      }
+    }
+    window.addEventListener('keydown',shortcut)
+    return ()=>window.removeEventListener('keydown',shortcut)
+  },[page,go])
   function save(edit:Change) {
     setHistory([...history.slice(0,cursor),edit])
     setCursor(cursor+1)
@@ -313,14 +341,12 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     if(!file || !file.path.endsWith('.json'))return
     const key=action==='rename'?await requestText(tr('New member name')):await approve(message('Preview removal of {0} in {1}?',row.key,file.path))?'':null
     if(key===null)return
-    try{
-      const p=structural(file.text,row.key,action,key)
-      const text=file.text.slice(0,p.start)+p.next+file.text.slice(p.end)
-      const parsed=catalog({files:[{...file,text}],references:[],sources:0,warnings:[]})
-      if(parsed.warnings.length)throw Error(parsed.warnings.join(' · '))
-      const change={file:file.path,original:file.text,text,diff:row.key+' · '+action+'\n− '+p.old+'\n+ '+p.next}
-      setBatch([change]);setCopy(change);go('History')
-    }catch(e){setError(String(e))}
+    const p=structural(file.text,row.key,action,key)
+    const text=file.text.slice(0,p.start)+p.next+file.text.slice(p.end)
+    const parsed=catalog({files:[{...file,text}],references:[],sources:0,warnings:[]})
+    if(parsed.warnings.length)throw Error(parsed.warnings.join(' · '))
+    const change={file:file.path,original:file.text,text,diff:row.key+' · '+action+'\n− '+p.old+'\n+ '+p.next}
+    setEditing('');setBatch([change]);setCopy(change);go('History')
   }
   function prepare(file:string) {
     setCopy(undefined)
@@ -364,32 +390,33 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   }:null
   if(page==='Projects') return null
   return <main className="content studio">
-    <div className="section-kicker">{name}</div>
+    <div className="section-kicker" title={name}>{name.split(/[\\/]/).pop()}</div>
     <h1>{tr(page)}</h1>
-    <div className="ui-toolbar">
+    <div className="ui-toolbar language-pair">
       <label>{tr('Source')} <select value={source} name="source" onChange={e=>{
         const next=e.target.value
         if(next===target) setTarget(source)
-        setSource(next); setEditing('')
+        setSource(next);setFilter(''); setEditing('')
       }}>{data.locales.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>{tr('Target')} <select value={target} name="target" onChange={e=>{setTarget(e.target.value);setEditing('')}}>
+      <button className="swap" type="button" disabled={!target} aria-label={tr('Swap languages')} title={tr('Swap languages')} onClick={()=>{setSource(target);setTarget(source);setFilter('')}}>⇄</button>
+      <label>{tr('Target')} <select value={target} name="target" onChange={e=>{setTarget(e.target.value);setFilter('');setEditing('')}}>
         {!target && <option value="">{tr('None')}</option>}
         {data.locales.filter(x=>x!==source).map(x=><option key={x}>{x}</option>)}
       </select></label>
-      <button onClick={()=>go('History')}>{tr('Review drafts')} ({changes.length})</button>
+      <button className={changes.length?'primary review':'review'} title="⌘ / Ctrl + S" onClick={()=>go('History')}>{tr('Review drafts')} ({changes.length})</button>
       <button onClick={()=>go('Projects')}>{tr('Open project')}</button>
     </div>
     {gitAllowed && <Native autoRefresh={autoRefresh} clean={clean && !editing && !batch.length && !locked} refresh={refresh} copies={batch} locked={locked} lock={()=>lock(true)} history={page==='History'}/>}
     {gitAllowed && ['Glossary','History','Memory','Settings'].includes(page) && <>
       <button onClick={()=>void persist()}>{tr('Save workspace locally')}</button>
       <button onClick={()=>void recover()}>{tr('Load workspace')}</button>
-      {page!=='History' && <p role="status">{error}</p>}
+      {page!=='History' && (error||workspaceNotice) && <p role="status">{error||workspaceNotice}</p>}
     </>}
     {!target && <p>{tr('Open two locales together to compare translations.')}</p>}
-    {!!data.warnings.length && <details><summary>{data.warnings.length} scan warnings</summary>
+    {!!data.warnings.length && <details><summary>{message('{0} scan warnings',data.warnings.length)}</summary>
       <pre>{data.warnings.join('\n')}</pre></details>}
     {page==='Overview' && <>
-      <details className="ui-panel"><summary>{tr('Format profiles')} · {project.inputs.length}</summary>
+      <details className="ui-panel profiles"><summary>{tr('Format profiles')} · {project.inputs.length}</summary>
         <table className="ui-table"><thead><tr><th>{tr('File')}</th><th>{tr('Encoding')}</th><th>{tr('Editing')}</th><th>{tr('Round-trip')}</th></tr></thead>
         <tbody>{project.inputs.map(input=><tr key={input.path}>
           <td>{input.path}<small>{tr(profile(input.path))}</small></td>
@@ -399,66 +426,64 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
         </tr>)}</tbody></table>
       </details>
       <div className="ui-report-grid">
-        <button onClick={()=>go('Translations')}>{sourceRows.length} source strings</button>
-        <button onClick={()=>go('Issues')}>{target?issues.length:'—'} review items</button>
-        <button onClick={()=>go('Reports')}>{target && sourceRows.length ? filled+' / '+sourceRows.length:'—'} filled and matching placeholders</button>
-        <button onClick={()=>go('Source Scan')}>{data.sources?data.references.length:'—'} static references</button>
+        <button onClick={()=>{resetFilters();go('Translations')}}><strong>{sourceRows.length}</strong>{tr('Source strings')}</button>
+        <button onClick={()=>{resetFilters();go('Issues')}}><strong>{target?issues.length:'—'}</strong>{tr('Review items')}</button>
+        <button onClick={()=>go('Reports')}><strong>{target && sourceRows.length ? filled+' / '+sourceRows.length:'—'}</strong>{tr('Valid translations')}</button>
+        <button onClick={()=>go('Source Scan')}><strong>{data.sources?data.references.length:'—'}</strong>{tr('Static references')}</button>
       </div>
-      <section className="ui-panel"><h2>{data.files} files · {data.locales.join(' / ')}</h2>
+      <section className="ui-panel"><h2>{message('{0} files',data.files)} · {data.locales.join(' / ')}</h2>
         {groups.map(x=><button key={x} onClick={()=>{setGroup(x);setQuery('');setFilter('');go('Translations')}}>{x}</button>)}
       </section></>}
     {['Translations','Compare','Issues','Memory'].includes(page) && <>
-      <div className="ui-toolbar">
-        <input className="ui-search" name="query" aria-label={tr('Search keys and translations')} placeholder={tr('Search keys and translations')} value={query} onChange={e=>setQuery(e.target.value)}/>
+      <div className="ui-toolbar filters">
+        <input type="search" ref={search} title="⌘ / Ctrl + F" className="ui-search" name="query" aria-label={tr('Search keys and translations')} placeholder={tr('Search keys and translations')} value={query} onChange={e=>setQuery(e.target.value)}/>
         <select aria-label={tr('File group')} name="group" value={group} onChange={e=>setGroup(e.target.value)}>
           <option value="">{tr('All groups')}</option>{groups.map(x=><option key={x}>{x}</option>)}
         </select>
         {page!=='Memory' && <select aria-label={tr('Status')} name="status" value={filter} onChange={e=>setFilter(e.target.value)}>
-          <option value="">{tr('All statuses')}</option>{[...new Set(rows.map(r=>r.status))].map(x=><option key={x}>{x}</option>)}
+          <option value="">{tr('All statuses')}</option>{[...new Set([...rows.map(r=>r.status),...(filter?[filter]:[])])].map(x=><option key={x} value={x}>{tr(x)}</option>)}
         </select>}
       </div>
+      {(query||group||(filter&&page!=='Memory')) && <button className="clear" onClick={resetFilters}>{tr('Clear filters')}</button>}
       {page==='Memory' && <>
         <p>Review matching translations below. Save or reload reviewed entries from Glossary.</p>
         {reviewed.map((r,i)=><p key={i}>{r.group} · {r.term} → {r.value}
-          <button onClick={()=>setReviewed(reviewed.filter((_,j)=>j!==i))}>{tr('Remove')}</button></p>)}
+          <button onClick={()=>{setReviewed(reviewed.filter((_,j)=>j!==i));mark()}}>{tr('Remove')}</button></p>)}
         <button onClick={()=>download('memory.json',JSON.stringify(reviewed,null,2))}>{tr('Export reviewed memory')}</button>
       </>}
       {page==='Translations' && !changes.length && <ImportSheet key={source+':'+target} source={source} target={target} data={data} canEdit={canEdit} apply={items=>{
         setHistory(items);setCursor(items.length);mark();go('History')
       }}/>}
-      <div className="ui-table-wrap grid-window" key={[page,source,target,query,filter,group].join('|')} onScroll={e=>{
-        if(!editing) setStart(Math.max(0,Math.floor(e.currentTarget.scrollTop/84)-8))
+      <div className={compact?"ui-table-wrap grid-window compact":"ui-table-wrap grid-window"} key={[page,source,target,query,filter,group,compact].join('|')} onScroll={e=>{
+        if(!editing) setStart(Math.max(0,Math.floor(e.currentTarget.scrollTop/rowHeight)-8))
       }}><table className="ui-table"><thead><tr><th>{tr('Key')}</th><th>{source}</th><th>{target}</th><th>{tr('Review')}</th></tr></thead>
         <tbody>
-          {start>0 && <tr aria-hidden="true" style={{height:start*84}}/>}
+          {start>0 && <tr aria-hidden="true" style={{height:start*rowHeight}}/>}
           {filtered.slice(start,start+40).map(r=>
           <tr key={r.id}><td><div>{r.key}<small>{r.group}</small>{r.cells.get(target)?.note && <small>{r.cells.get(target)?.note}</small>}{r.po && <details><summary>PO</summary>
               <pre>{[r.po.context,r.po.plural,...r.po.flags,...r.po.comments,...r.po.references].filter(Boolean).join('\n')}</pre>
-            </details>}</div></td><td><div>{r.original??'—'}</div></td>
-            <td>{editing===r.id && page==='Translations' ?
-              <form onSubmit={e=>{
-                e.preventDefault()
-                const value=String(new FormData(e.currentTarget).get('value'))
-                save({id:r.id,group:r.group,key:r.key,before:r.before,value,locale:target})
-              }}>
-                <textarea name="value" defaultValue={r.value} aria-label={r.key}/>
-                {r.cells.get(target)?.file.endsWith('.json') && !changes.length && <>
-                  <button type="button" onClick={()=>restructure(r.id,'rename')}>{tr('Rename target key')}</button>
-                  <button type="button" onClick={()=>restructure(r.id,'delete')}>{tr('Delete target key')}</button>
-                </>}
-                <button>{tr('Save draft')}</button><button type="button" onClick={()=>setEditing('')}>{tr('Cancel')}</button>
-                {reviewed.filter(x=>x.source===source && x.target===target).map(x=>({...x,score:similarity(x.term,r.original??"")})).filter(x=>x.score>=0.5).sort((a,b)=>b.score-a.score).slice(0,5).map((x,i)=><p key={i}>Reviewed · {Math.round(x.score*100)}% · {x.group} · {x.value}</p>)}
-                {memory.filter(m=>m.id!==r.id && m.original===r.original).slice(0,3).map(m=><p key={m.id}>Match · {m.value}</p>)}
-              </form> : <div>{r.value??'—'}</div>}</td>
-            <td>{page==='Issues' && <button onClick={async()=>{
+            </details>}</div></td><td data-language={source}><div dir="auto">{r.original??'—'}</div></td>
+            <td data-language={target}><div dir="auto">{r.value??'—'}</div></td>
+            <td><div className="row-actions"><span className={!target?'':r.status==='Translated'?'good':'warning'}>{target?tr(r.status):'—'}</span><div>{page==='Issues' && <button onClick={async()=>{
               const reason=(await requestText(tr('Why should this finding be ignored?')))?.trim()
               if(reason){setIgnored({...ignored,[ruleKey(r)]:reason});mark()}
             }}>{tr('Ignore')}</button>}{page==='Memory' && <button onClick={()=>{
               setReviewed([...reviewed.filter(m=>m.id!==r.id||m.source!==source||m.target!==target),{id:r.id,source,target,group:r.group,term:r.original!,value:r.value!}]);mark()
-            }}>{tr('Mark reviewed')}</button>}{target?tr(r.status):'—'}{target && r.original!==undefined && canEdit(r) && <button onClick={()=>{setEditing(r.id);go('Translations')}}>{tr('Edit')}</button>}</td></tr>)}{filtered.length>start+40 && <tr aria-hidden="true" style={{height:(filtered.length-start-40)*84}}/>}
+            }}>{tr('Mark reviewed')}</button>}{target && r.original!==undefined && canEdit(r) && <button aria-label={tr('Edit')+' · '+r.key} onClick={()=>setEditing(r.id)}>{tr('Edit')}</button>}</div></div></td></tr>)}{filtered.length>start+40 && <tr aria-hidden="true" style={{height:(filtered.length-start-40)*rowHeight}}/>}
         </tbody>
       </table></div>
-      <small>{filtered.length} results</small>
+      <small role="status">{filtered.length?message('{0} results',filtered.length):tr('No matching entries')}</small>
+      {selected && <TranslationEditor key={selected.id} name={selected.key} source={source} target={target}
+        file={destination({group:selected.group,locale:target})??selected.group}
+        initial={selected.value??''} original={selected.original??''}
+        validate={v=>evaluate(selected.original,v,source,target,{terms,maxLength,rules})}
+        onCancel={()=>setEditing('')}
+        onSave={value=>save({id:selected.id,group:selected.group,key:selected.key,before:selected.before,value,locale:target})}
+        structure={selected.cells.get(target)?.file.endsWith('.json')&&!changes.length&&!/\[\d+\]$/.test(selected.key)?action=>restructure(selected.id,action):undefined}>
+        {reviewed.filter(x=>x.source===source && x.target===target).map(x=>({...x,score:similarity(x.term,selected.original??"")})).filter(x=>x.score>=0.5).sort((a,b)=>b.score-a.score).slice(0,5).map((x,i)=><p key={i}>{tr('Reviewed')} · {Math.round(x.score*100)}% · {x.group} · {x.value}</p>)}
+        {[...new Set(memory.filter(m=>m.id!==selected.id && m.original===selected.original).map(m=>m.value))]
+          .slice(0,3).map(value=><p key={value}>{tr('Match')} · {value}</p>)}
+      </TranslationEditor>}
     </>}
     {page==='History' && <>
       {workspaceNotice && <p role="status">{workspaceNotice}</p>}
@@ -495,18 +520,18 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       {refs.length>refLimit && <button onClick={()=>setRefLimit(refLimit+100)}>{tr('Show more')}</button>}
     </>:<p>No source files scanned. Enable source references when opening a desktop folder.</p>)}
     {page==='Glossary' && <>
-      <form onSubmit={e=>{
+      <form className="term-form" onSubmit={e=>{
         e.preventDefault()
         const fields=new FormData(e.currentTarget)
         setTerms([...terms,{source,target,term:String(fields.get('term')),value:String(fields.get('value'))}])
         mark();e.currentTarget.reset()
       }}>
-        <input required name="term" placeholder={tr('Term')}/><input required name="value" placeholder={tr('Preferred translation')}/>
+        <label>{tr('Term')}<input required name="term"  /></label><label>{tr('Preferred translation')}<input required name="value"/></label>
         <button disabled={!target}>{tr('Add to session')}</button>
       </form>
       <button disabled={!terms.length} onClick={()=>download('terms.json',JSON.stringify(terms,null,2))}>{tr('Export terms')}</button>
       {terms.map((t,i)=><p key={i}>{t.source} → {t.target} · {t.term} → {t.value}
-        <button onClick={()=>setTerms(terms.filter((_,j)=>i!==j))}>{tr('Remove')}</button></p>)}
+        <button onClick={()=>{setTerms(terms.filter((_,j)=>i!==j));mark()}}>{tr('Remove')}</button></p>)}
     </>}
     {page==='Git' && <>
       {gitAllowed?<button onClick={async()=>{
@@ -519,15 +544,15 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       {detail && <><pre>{detail[0]}</pre>{detail[1].map(x=><p key={x}>{x}</p>)}</>}
       {git && <><h2>{git[0]} · {git[1].length} changes</h2>{git[1].map(([file,status])=><p key={file}>{file} · {status}</p>)}</>}
     </>}
-    {page==='Settings' && <section className="ui-panel"><h2>{tr('Quality rules')}</h2>
-      <p><label><input type="checkbox" checked={rules.preserveWhitespace} name="whitespace" onChange={e=>{setRules({...rules,preserveWhitespace:e.target.checked});mark()}}/> Preserve surrounding whitespace</label></p>
-      <p><label><input type="checkbox" checked={rules.checkPunctuation} name="punctuation" onChange={e=>{setRules({...rules,checkPunctuation:e.target.checked});mark()}}/> Match final punctuation</label></p>
+    {page==='Settings' && <section className="ui-panel rules"><h2>{tr('Quality rules')}</h2>
+      <p><label><input type="checkbox" checked={rules.preserveWhitespace} name="whitespace" onChange={e=>{setRules({...rules,preserveWhitespace:e.target.checked});mark()}}/> {tr('Preserve surrounding whitespace')}</label></p>
+      <p><label><input type="checkbox" checked={rules.checkPunctuation} name="punctuation" onChange={e=>{setRules({...rules,checkPunctuation:e.target.checked});mark()}}/> {tr('Match final punctuation')}</label></p>
       <p><label>{tr('Forbidden terms')} <input placeholder={tr('Comma-separated')} name="forbidden" value={rules.forbidden} onChange={e=>{setRules({...rules,forbidden:e.target.value});mark()}}/></label></p>
-      <label>Maximum target characters (0 disables) <input type="number" min="0" value={maxLength} name="maxLength" onChange={e=>{setMaxLength(Math.max(0,Number(e.target.value)));mark()}}/></label>
+      <label>{tr('Character limit (0 disables)')} <input type="number" min="0" step="1" value={maxLength||''} placeholder="0" name="maxLength" onChange={e=>{setMaxLength(Math.min(1000000,Math.max(0,Math.floor(Number(e.target.value)))));mark()}}/></label>
       {Object.entries(ignored).map(([key,reason])=><p key={key}>{JSON.parse(JSON.parse(key)[0])[1]} · {reason} <button onClick={()=>{
         const next={...ignored};delete next[key];setIgnored(next);mark()
       }}>{tr('Recheck')}</button></p>)}
-      <h2>{tr('Appearance')}</h2><button onClick={theme}>{light?'Dark':'Light'} theme</button>
+      <h2>{tr('Appearance')}</h2><button onClick={theme}>{tr(light?'Switch to dark theme':'Switch to light theme')}</button>
       <p>Local saving is optional on desktop. External translation requests require confirmation.</p></section>}
     {page==='AI Translate' && (desktop ? <Suggestions count={countJob} key={source+':'+target} source={source} target={target} rows={sourceRows.filter(r=>!drafts.has(r.id+target)&&canEdit(r))} save={save}/> : <p>{tr('Open the desktop app to configure a provider.')}</p>)}
   </main>

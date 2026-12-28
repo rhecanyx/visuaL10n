@@ -4,6 +4,8 @@
 
 Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 21 Node and 12 Rust tests passed. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
+Use Ctrl or Cmd with F to search the translation grid, Enter to save a draft in the editor, or S to review drafts in History. Review and apply or export separately to keep your changes. Narrow windows show each entry on two lines.
+
 ## Workspace
 
 Open Projects and choose locale files together, or use the desktop folder picker. A mapping line uses `relative path | locale | group`. Source references and polling are optional. Select source and target languages, filter the matrix and review drafts in History.

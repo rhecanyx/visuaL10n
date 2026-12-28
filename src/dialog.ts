@@ -28,7 +28,8 @@ function ask(message:string, initial?:string):Promise<string|null>{
   accept.textContent=tr('Confirm')
   form.append(cancel,accept)
   dialog.append(form)
-  document.body.append(dialog)
+  const host=document.querySelector('.app')??document.body
+  host.append(dialog)
   return new Promise(resolve=>{
     dialog.onclose=()=>{
       dialog.remove()

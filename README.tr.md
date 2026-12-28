@@ -2,6 +2,8 @@
 
 Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. macOS arm64 üzerinde ön yüz ve masaüstü geliştirme sürümü derlendi. 21 Node ve 12 Rust testi geçti. Sunucusuz geliştirme sürümü için npm run desktop:standalone kullanılır. Bu komut imzalı yükleyici oluşturmaz.
 
+Çeviri tablosunda Ctrl veya Cmd ile F aramayı açar. Düzenleyicide Ctrl veya Cmd ile Enter taslağı kaydeder. Ctrl veya Cmd ile S geçmişi açar. Değişikliklerin kalıcı olması için ayrıca uygulayın veya dışa aktarın.
+
 ## Kurulum ve kullanım
 
 Node 24, npm, Rust ve [Tauri ön koşullarını](https://v2.tauri.app/start/prerequisites/) hazırlayın. Bağımlılıklar için `npm ci`, tarayıcı için `npm run dev`, masaüstü için `npm run desktop:dev` kullanılır.

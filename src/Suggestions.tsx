@@ -34,7 +34,7 @@ export function Suggestions({count,source,target,rows,save}:{count:JobCounter,so
       <label>{tr('Provider')} <select value={local?'local':'cloud'} onChange={e=>{setLocal(e.target.value==='local');setResult('');setModel('')}}>
         <option value="local">Ollama · localhost</option><option value="cloud">OpenAI · paid API</option>
       </select></label>
-      <input aria-label={tr('Model')} value={model} onChange={e=>{setModel(e.target.value);setRates({...rates,input:0,output:0})}} placeholder={tr('Model ID')}/>
+      <label>{tr('Model')} <input aria-label={tr('Model')} value={model} onChange={e=>{setModel(e.target.value);setRates({...rates,input:0,output:0})}} placeholder={tr('Model ID')}/></label>
       {!local && <div>
         <p>OpenAI · USD per million tokens for the selected model. Estimates only. Reservations include retries and last until you leave this panel.</p>
         {(['input','output','limit'] as const).map(k=><label key={k}>{k==='limit'?'USD limit':k}
@@ -49,14 +49,14 @@ export function Suggestions({count,source,target,rows,save}:{count:JobCounter,so
         try{await invoke('store_key',{secret});setMessage(tr('Credential updated'))}
         catch(e){setMessage(tr(String(e)))}
       }}>
-        <input name="key" type="password" autoComplete="off" placeholder={tr('OpenAI key')} required/>
+        <label>{tr('OpenAI key')} <input name="key"  type="password" autoComplete="off" required/></label>
         <button>{tr('Save to OS vault')}</button>
         <button type="button" onClick={()=>void invoke('store_key',{secret:''}).then(()=>setMessage(tr('Credential deleted'))).catch(e=>setMessage(tr(String(e))))}>{tr('Remove key')}</button>
       </form>}
-      <select aria-label={tr('Source key')} value={id} onChange={e=>{select(e.target.value);setResult('')}}>
+      <label>{tr('Source key')} <select aria-label={tr('Source key')} value={id} onChange={e=>{select(e.target.value);setResult('')}}>
         <option value="">{tr('Choose one source string')}</option>
         {rows.map(r=><option key={r.id} value={r.id}>{r.group} · {r.key}</option>)}
-      </select>
+      </select></label>
       <pre>{text}</pre>
       <button disabled={!model||!text||!target||(!local&&reserved+cost>rates.limit)} onClick={async()=>{
         if(!text)return

@@ -1,5 +1,7 @@
 # Roadmap
 
+The UI verification pass covered 13 browser sections at 500 and 1100 pixels, scrolling through 1,000 synthetic keys, draft editing and search. On macOS the updated editor opened with target focus. Native editing after that step, screen reader use and other platforms still need verification. See [UI results](../test.md).
+
 The [second verification run](../test.md) on macOS arm64 passed the frontend build, native debug build, 21 Node tests, 9 Rust unit tests, 3 native CLI integration tests, formatting and strict Clippy. The desktop smoke test covered folder selection, JSON preview, cancellation, apply, key history, restore and a workspace reload. Vite polling and an embedded frontend were exercised using an isolated macOS app.
 
 The standard Tauri CLI still fails during FSEvents startup in this environment. Use npm run desktop:standalone for a debug executable. Installer, signing, cross-platform and broader recovery checks remain open.

@@ -4,6 +4,8 @@
 > Kaynak: [VisuaL10n-Codex-Proje-Baslangic.md](VisuaL10n-Codex-Proje-Baslangic.md), 22 Aralık 2026, sürüm 1.0.
 > Bu dosya, Rhecanyx web sitesi üzerinde VisuaL10n sayfasını hazırlayan proje tarafından okunmak üzere tutulur. Uygulamadaki doğrulanmış değişikliklerle birlikte güncellenmelidir.
 
+**Doğrulanan düzenleme akışı** — Kaynak ve hedef metin geniş ekranda yan yana görünür. Yazarken karakter sayısı ve kalite durumu güncellenir. Taslaklar geçmişte incelenebilir. Kullanıcı filtreleri temizleyebilir ve kaynak ile hedef dilleri değiştirebilir. Tarayıcıda sentetik JSON ile denendi. macOS uygulamasında yeni düzenleyicinin açılışı ve hedef odağı doğrulandı. Taslak kaydı dosyayı değiştirmez.
+
 ## 27 Aralık 2026 doğrulama kaydı
 
 macOS arm64 üzerinde geliştirme sürümü derlendi. 21 Node, 9 Rust birim ve 3 yerel CLI entegrasyon testi geçti. Gömülü arayüz Vite sunucusu olmadan açıldı. İki sentetik JSON dosyasıyla klasör seçimi, matris, taslak, fark önizleme, iptal, onaylı yazma, geçmiş ve geri yükleme denendi. Geri yüklenen dosyalar özgün kopyalarla bayt bayt eşleşti. Çalışma alanı kaydı yeniden başlatma sonrasında yüklendi.

@@ -1,5 +1,16 @@
 # VisuaL10n toplu doğrulama planı
 
+## Üçüncü tur — Formlar ve çeviri düzenleyicisi
+
+- [x] npm run typecheck, npm test (21/21), cargo fmt --check, cargo clippy --all-targets -- -D warnings, cargo test (9 birim ve 3 CLI), npm run desktop:standalone (Vite ve macOS arm64 debug) geçti. Son metin düzeltmeleri sonrası Node testleri ve gömülü derleme tekrar geçti.
+- [x] Chromium üzerinde 13 bölümde 1100 × 720 ve 500 × 720 boyutlarında başlık, sayfa taşması ve ana içerikteki input, select ve textarea için etiket taraması geçti. Açık ve koyu tema ile Türkçe ve İngilizce örnekleri incelendi. Tarayıcıda bulunmayan masaüstü kontrolleri bu taramaya dahil değil.
+- [x] 1.000 sentetik anahtarda son kayda ulaşıldı. Satır yüksekliği 84 ve 168 piksel. Düzenleme eylemi dar pencerede yatay kaydırma olmadan görünüyor.
+- [x] Dil takası, sonuçsuz arama, filtre sıfırlama, hedef odağı, değişiklikten vazgeçme sorusunun iptali, odağın dönüşü, yer tutucu düzeltme, karakter sayısı, yinelenen eşleşmelerin teke indirilmesi ve geçmişte taslak kontrol edildi. Ctrl+F, Ctrl+Enter ve Ctrl+S tarayıcıda klavye olaylarıyla denendi.
+- [x] Geliştirme sırasında yinelenen createRoot uyarısı görüldü. App ayrıldıktan sonra temiz yükleme ve App bileşeni güncellemesinde konsol hatası görülmedi.
+- [x] macOS QA uygulamasında geçici klasör seçildi, iki JSON tarandı, dil ve durum kontrolleri incelendi. Düzenleyici hedef metne odaklandı. Değişiklik öncesinde kayıt düğmesi devre dışıydı.
+- [ ] Masaüstünde kullanıcı etkileşimi algılandığı için yeni düzenleyicide metin girişi, Cmd+Enter, Escape ve dosyaya uygulama tekrar doğrulanmadı. Son eşleşme ve etiket düzeltmeleri yalnız tarayıcıda kontrol edildi. QA uygulamasını yeniden açarak tekrarla.
+- [ ] VoiceOver ile tablo eylemleri, büyük yazı, uzun yerelleştirilmiş seçenekler, kalan İngilizce metinler, gerçek sağlayıcı olmadan masaüstü AI alanları ve Windows/Linux görünümü ayrıca kontrol edilmeli.
+
 ## 27 Aralık 2026 · İkinci tur — macOS arm64 masaüstü
 
 Bu kayıt ilk turdaki ağ ve tam Rust derleme engellerini günceller. Geçici proje klasörü, ayrı uygulama kimliği ve boş test veritabanı kullanıldı. Ücretli sağlayıcı veya gerçek güncelleme kanalı kullanılmadı.
