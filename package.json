@@ -19,7 +19,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
-    "desktop:dev": "tauri dev"
+    "desktop:dev": "tauri dev",
+    "desktop:qa": "node scripts/macos-qa.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
@@ -34,5 +35,7 @@
     "typescript": "7.1.2",
     "vite": "8.4.4"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  }
 }

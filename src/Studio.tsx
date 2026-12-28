@@ -1,3 +1,4 @@
+import {Settings,type Preferences} from './Settings'
 import {TranslationEditor} from './TranslationEditor'
 import {approve,requestText} from './dialog'
 import {markdown,summarize,type JobEvent,type ReviewRow} from './report'
@@ -19,7 +20,7 @@ import './studio.css'
 
 type Section = ModuleName | 'Overview' | 'Projects'
 type Project = { inputs:Snapshot['files'], name:string, data:Catalog, native:boolean }
-type Props = { page:Section, go:(page:Section)=>void, light:boolean, theme:()=>void }
+type Props = Preferences & { page:Section, go:(page:Section)=>void }
 const desktop = isTauri()
 
 function profile(path:string){
@@ -43,7 +44,6 @@ function download(name:string, text:string,encoding?:Encoding) {
 
 export function Studio(props:Props) {
   const {page,go} = props
-  const [updateStatus,setUpdateStatus]=useState('')
   const [project,setProject] = useState<Project>()
   const [root,setRoot] = useState('')
   const [recent,setRecent] = useState<string[]>([])
@@ -135,7 +135,7 @@ export function Studio(props:Props) {
   const showProjects = page === 'Projects' || !project && page === 'Overview'
   return <>
   {showProjects && <main className="content studio">
-    <div className="section-kicker">VISUAL10N / LOCAL WORKSPACE</div>
+    <div className="section-kicker">{tr('Workspace')}</div>
     <h1>{tr('Projects')}</h1>
     <details className="mappings"><summary>{tr('Override locale mapping before opening files')}</summary>
       <label>CSV / TSV <input value={columns} name="columns" placeholder="Key | en | tr | -" onChange={e=>setColumns(e.target.value)}/></label>
@@ -160,29 +160,17 @@ export function Studio(props:Props) {
         } catch(e){setError(tr(String(e)))}
       }}>{tr('Choose folder')}</button>
       {root && <><p>{root}</p><label><input type="checkbox" disabled={busy} name="scanSources" checked={sources} onChange={e=>setSources(e.target.checked)}/> {tr('Include source references in this folder')}</label>
-        <button onClick={()=>void (busy ? invoke('cancel') : open())}>{busy?'Cancel scan · '+progress+' paths':tr('Scan folder')}</button></>}
+        <button onClick={()=>void (busy ? invoke('cancel') : open())}>{busy?tr('Cancel')+' · '+progress:tr('Scan folder')}</button></>}
       {!!recent.length && <details><summary>{tr('Recent folders')}</summary>{recent.map(x=><p key={x}>{x}</p>)}</details>}
     </section>}
     </div>
-    {desktop && <section className="update-check">
-      <button disabled={dirty||busy} onClick={async()=>{
-        try {
-          const version=await invoke<string>('update',{approved:null})
-          setUpdateStatus(version?tr('Available')+' · '+version:tr('No newer version'))
-          if(version && await approve(message('Download and install {0}? The app may close.',version))){
-            await invoke('update',{approved:version})
-            setUpdateStatus(tr('Installation requested. Restart the application.'))
-          }
-        }catch(e){setUpdateStatus(tr(String(e)))}
-      }}>{tr('Check for updates')}</button>
-      {updateStatus && <p role="status">{updateStatus}</p>}
-    </section>}
     {error && <pre role="alert">{error}</pre>}
-    {project && <button onClick={()=>go('Overview')}>Return to {project.name}</button>}
+    {project && <button onClick={()=>go('Overview')}>{tr('Overview')} · {project.name}</button>}
   </main>}
   {!showProjects && error && <p role="alert">{error}</p>}
   {project && <Workspace autoRefresh={()=>void open(undefined,true)} clean={!dirty&&!busy} key={revision} {...props} project={project} gitAllowed={project.native && root===project.name} refresh={()=>void open()} mark={()=>setDirty(true)}/>}
-  {!project && !showProjects && <main className="content studio"><h1>{tr(page)}</h1><button onClick={()=>go('Projects')}>{tr('Open project')}</button></main>}
+  {!project && page==='Settings' && <Settings {...props} clean={!busy} />}
+  {!project && !showProjects && page!=='Settings' && <main className="content studio"><h1>{tr(page)}</h1><button onClick={()=>go('Projects')}>{tr('Open project')}</button></main>}
   </>
 }
 
@@ -193,9 +181,9 @@ function similarity(a:string,b:string){
   return 2*[...left].filter(x=>right.has(x)).length/Math.max(1,left.size+right.size)
 }
 
-function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,theme,light}:Props & {autoRefresh:()=>void,clean:boolean,project:Project,refresh:()=>void,gitAllowed:boolean,mark:()=>void}) {
+function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,light,setLight,language,setLanguage}:Props & {autoRefresh:()=>void,clean:boolean,project:Project,refresh:()=>void,gitAllowed:boolean,mark:()=>void}) {
   const {data,name} = project
-  const [source,setSource] = useState(()=>data.locales.find(l=>data.rows.some(r=>r.cells.get(l)?.readOnly&&!data.mapping.has(JSON.stringify([r.group,l]))))??(data.locales.includes('en')?'en':data.locales[0]))
+  const [source,setSource] = useState(()=>data.locales.find(l=>data.rows.some(r=>r.cells.get(l)?.readOnly&&!data.mapping.has(JSON.stringify([r.group,l]))))??data.locales.find(l=>l===localStorage.getItem('preferredSource'))??(data.locales.includes('en')?'en':data.locales[0]))
   const [target,setTarget] = useState(data.locales.find(x=>x!==source) ?? '')
   useEffect(()=>{
     const first=data.locales.includes(source)?source:data.locales[0]
@@ -215,6 +203,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
   },[narrow])
   const rowHeight=compact?168:84
   const [start,setStart] = useState(0)
+  const [watch,setWatch]=useState(false)
   const [locked,lock]=useState(false)
   useEffect(()=>setStart(0),[page,source,target,query,filter,group,compact])
   const [history,setHistory] = useState<Change[]>([])
@@ -389,6 +378,23 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
     ...summarize(rows,source,target,reviewed,r=>!!ignored[ruleKey(r)])
   }:null
   if(page==='Projects') return null
+  if(page==='Settings')return <Settings light={light} setLight={setLight} language={language} setLanguage={setLanguage}
+    locales={data.locales} clean={clean&&!batch.length&&!locked}>
+    <section className="ui-panel rules"><h2>{tr('Quality rules')}</h2>
+      <p><label><input type="checkbox" checked={rules.preserveWhitespace} name="whitespace" onChange={e=>{setRules({...rules,preserveWhitespace:e.target.checked});mark()}}/> {tr('Preserve surrounding whitespace')}</label></p>
+      <p><label><input type="checkbox" checked={rules.checkPunctuation} name="punctuation" onChange={e=>{setRules({...rules,checkPunctuation:e.target.checked});mark()}}/> {tr('Match final punctuation')}</label></p>
+      <p><label>{tr('Forbidden terms')} <input placeholder={tr('Comma-separated')} name="forbidden" value={rules.forbidden} onChange={e=>{setRules({...rules,forbidden:e.target.value});mark()}}/></label></p>
+      <label>{tr('Character limit (0 disables)')} <input type="number" min="0" step="1" value={maxLength||''} placeholder="0" name="maxLength" onChange={e=>{setMaxLength(Math.min(1000000,Math.max(0,Math.floor(Number(e.target.value)))));mark()}}/></label>
+      {Object.entries(ignored).map(([key,reason])=><p key={key}>{JSON.parse(JSON.parse(key)[0])[1]} · {reason} <button onClick={()=>{
+        const next={...ignored};delete next[key];setIgnored(next);mark()
+      }}>{tr('Recheck')}</button></p>)}
+      {gitAllowed && <div>
+        <button onClick={()=>void persist()}>{tr('Save workspace locally')}</button>
+        <button onClick={()=>void recover()}>{tr('Load workspace')}</button>
+        {(error||workspaceNotice) && <p role="status">{error||workspaceNotice}</p>}
+      </div>}
+    </section>
+  </Settings>
   return <main className="content studio">
     <div className="section-kicker" title={name}>{name.split(/[\\/]/).pop()}</div>
     <h1>{tr(page)}</h1>
@@ -406,8 +412,8 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       <button className={changes.length?'primary review':'review'} title="⌘ / Ctrl + S" onClick={()=>go('History')}>{tr('Review drafts')} ({changes.length})</button>
       <button onClick={()=>go('Projects')}>{tr('Open project')}</button>
     </div>
-    {gitAllowed && <Native autoRefresh={autoRefresh} clean={clean && !editing && !batch.length && !locked} refresh={refresh} copies={batch} locked={locked} lock={()=>lock(true)} history={page==='History'}/>}
-    {gitAllowed && ['Glossary','History','Memory','Settings'].includes(page) && <>
+    {gitAllowed && <Native watch={watch} setWatch={setWatch} autoRefresh={autoRefresh} clean={clean && !editing && !batch.length && !locked} refresh={refresh} copies={batch} locked={locked} lock={()=>lock(true)} history={page==='History'}/>}
+    {gitAllowed && ['Glossary','History','Memory'].includes(page) && <>
       <button onClick={()=>void persist()}>{tr('Save workspace locally')}</button>
       <button onClick={()=>void recover()}>{tr('Load workspace')}</button>
       {page!=='History' && (error||workspaceNotice) && <p role="status">{error||workspaceNotice}</p>}
@@ -446,7 +452,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       </div>
       {(query||group||(filter&&page!=='Memory')) && <button className="clear" onClick={resetFilters}>{tr('Clear filters')}</button>}
       {page==='Memory' && <>
-        <p>Review matching translations below. Save or reload reviewed entries from Glossary.</p>
+        <p>{tr('Review drafts')} · {tr('Memory')}</p>
         {reviewed.map((r,i)=><p key={i}>{r.group} · {r.term} → {r.value}
           <button onClick={()=>{setReviewed(reviewed.filter((_,j)=>j!==i));mark()}}>{tr('Remove')}</button></p>)}
         <button onClick={()=>download('memory.json',JSON.stringify(reviewed,null,2))}>{tr('Export reviewed memory')}</button>
@@ -493,11 +499,10 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       <button disabled={!changes.length} onClick={()=>download('drafts.json',JSON.stringify(changes,null,2))}>{tr('Export changes')}</button>
       <section className="ui-panel">
         <h2>{tr('Preview changes')}</h2>
-        {gitAllowed && <p>Preview adds a file to the review list above. Select files to remove them.</p>}
-        {gitAllowed && batch.map(x=><button key={x.file} onClick={()=>setBatch(batch.filter(b=>b.file!==x.file))}>Remove {x.file}</button>)}
-        <p>JSON supports existing strings and nested object keys. Other editable formats export separate copies.</p>
+        {gitAllowed && <p>{tr('Preview files before applying them.')}</p>}
+        {gitAllowed && batch.map(x=><button key={x.file} onClick={()=>setBatch(batch.filter(b=>b.file!==x.file))}>{tr('Remove')} {x.file}</button>)}
         {[...new Set(changes.map(e=>destination(e)))].map(file=>
-          file && (/\.(csv|tsv|json|jsonc|json5|xcstrings|arb|po|ts|stringsdict|xml|resx|xlf|xliff)$/.test(file) || literalFormat.test(file)) && <button key={file} onClick={()=>prepare(file)}>Preview {file}</button>)}
+          file && (/\.(csv|tsv|json|jsonc|json5|xcstrings|arb|po|ts|stringsdict|xml|resx|xlf|xliff)$/.test(file) || literalFormat.test(file)) && <button key={file} onClick={()=>prepare(file)}>{tr('Preview')} {file}</button>)}
         {error && <p role="alert">{error}</p>}
         {copy && <><pre>{copy.diff}</pre><button onClick={()=>download('edited-'+copy.file.split('/').pop(),copy.text,project.inputs.find(f=>f.path===copy.file)?.encoding)}>{tr('Download reviewed copy')}</button></>}
       </section>
@@ -544,16 +549,6 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,th
       {detail && <><pre>{detail[0]}</pre>{detail[1].map(x=><p key={x}>{x}</p>)}</>}
       {git && <><h2>{git[0]} · {git[1].length} changes</h2>{git[1].map(([file,status])=><p key={file}>{file} · {status}</p>)}</>}
     </>}
-    {page==='Settings' && <section className="ui-panel rules"><h2>{tr('Quality rules')}</h2>
-      <p><label><input type="checkbox" checked={rules.preserveWhitespace} name="whitespace" onChange={e=>{setRules({...rules,preserveWhitespace:e.target.checked});mark()}}/> {tr('Preserve surrounding whitespace')}</label></p>
-      <p><label><input type="checkbox" checked={rules.checkPunctuation} name="punctuation" onChange={e=>{setRules({...rules,checkPunctuation:e.target.checked});mark()}}/> {tr('Match final punctuation')}</label></p>
-      <p><label>{tr('Forbidden terms')} <input placeholder={tr('Comma-separated')} name="forbidden" value={rules.forbidden} onChange={e=>{setRules({...rules,forbidden:e.target.value});mark()}}/></label></p>
-      <label>{tr('Character limit (0 disables)')} <input type="number" min="0" step="1" value={maxLength||''} placeholder="0" name="maxLength" onChange={e=>{setMaxLength(Math.min(1000000,Math.max(0,Math.floor(Number(e.target.value)))));mark()}}/></label>
-      {Object.entries(ignored).map(([key,reason])=><p key={key}>{JSON.parse(JSON.parse(key)[0])[1]} · {reason} <button onClick={()=>{
-        const next={...ignored};delete next[key];setIgnored(next);mark()
-      }}>{tr('Recheck')}</button></p>)}
-      <h2>{tr('Appearance')}</h2><button onClick={theme}>{tr(light?'Switch to dark theme':'Switch to light theme')}</button>
-      <p>Local saving is optional on desktop. External translation requests require confirmation.</p></section>}
     {page==='AI Translate' && (desktop ? <Suggestions count={countJob} key={source+':'+target} source={source} target={target} rows={sourceRows.filter(r=>!drafts.has(r.id+target)&&canEdit(r))} save={save}/> : <p>{tr('Open the desktop app to configure a provider.')}</p>)}
   </main>
 }

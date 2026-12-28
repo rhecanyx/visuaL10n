@@ -2,9 +2,11 @@
 
 [ Türkçe ](README.tr.md) · [Format profiles](docs/formats.md) · [CLI and CI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
 
-Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 21 Node and 12 Rust tests passed. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
+Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 24 Node and 15 Rust tests passed. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
 Use Ctrl or Cmd with F to search the translation grid, Enter to save a draft in the editor, or S to review drafts in History. Review and apply or export separately to keep your changes. Narrow windows show each entry on two lines.
+
+[Turkish user guide](using.md) · Settings contains the interface language, preferred source, theme, project quality rules and About. Eight of the 14 language packs have partial coverage. Projects can omit English. Use `npm run desktop:qa` to build a local macOS test app without the Tauri CLI watcher.
 
 ## Workspace
 
@@ -14,7 +16,7 @@ On desktop, each supported file preview adds a file to the review list. Remove u
 
 Save workspace locally stores drafts, terminology, reviewed memory and rule settings for the chosen desktop folder. Load workspace checks saved draft targets against the current scan. Export unsaved work before leaving. Optional AI suggestions require a provider, model and explicit request.
 
-## File profiles awaiting verification
+## File profiles and verification limits
 
 Overview lists each scanned file, encoding, editing scope and round-trip status. Browser selections download a reviewed copy. Desktop folder mode can apply a reviewed batch. UTF-8 and BOM-marked UTF-16 LE/BE are handled separately. Other encodings are outside this profile.
 

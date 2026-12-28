@@ -130,3 +130,19 @@
   .app .language-pair .review { grid-column:span 2; margin:0 }
   .studio .language-pair button:last-child { margin:0 }
 }
+.brand img { object-fit:contain }
+.brand strong { font-size:21px }
+.preferences { display:grid; grid-template-columns:minmax(150px,25%) minmax(0,1fr); gap:24px; align-items:start }
+.preference-menu { display:grid; gap:4px }
+.app .preference-menu button { margin:0; text-align:start; background:transparent; border-color:transparent; color:var(--muted) }
+.app .settings button[aria-pressed=true] { background:var(--lime-soft); border-color:var(--lime); color:var(--lime) }
+.settings .ui-panel { margin:0 }
+.settings label { display:block; margin-top:16px }
+.settings select { width:100% }
+.theme-options { display:flex; gap:10px }
+.theme-options button { flex:1 }
+.wordmark { width:228px; max-width:100%; padding:6px 12px; background:#0b101c; border-radius:10px; margin-bottom:16px }
+@media(max-width:900px) {
+  .preferences { grid-template-columns:minmax(0,1fr); gap:14px }
+  .preference-menu { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

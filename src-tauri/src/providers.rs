@@ -38,6 +38,17 @@ async fn translate(
     } else {
         "https://api.openai.com/v1/chat/completions"
     };
+    request_translation(endpoint, local, model, text, source, target).await
+}
+
+async fn request_translation(
+    endpoint: &str,
+    local: bool,
+    model: String,
+    text: String,
+    source: String,
+    target: String,
+) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .no_proxy()
@@ -116,4 +127,66 @@ pub async fn suggest(
     };
     state.0.lock().map_err(|_| "Job lock")?.remove(&id);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    #[test]
+    fn loopback_provider_results_and_errors() {
+        for (status, body, expected) in [
+            (
+                "200 OK",
+                r#"{"choices":[{"message":{"content":"Merhaba {name}"}}]}"#.to_string(),
+                Ok("Merhaba {name}"),
+            ),
+            ("200 OK", "{}".into(), Err("Missing suggestion")),
+            ("200 OK", "not json".into(), Err("Invalid response")),
+            ("200 OK", "x".repeat(65537), Err("Response too large")),
+            (
+                "429 Too Many Requests",
+                "".into(),
+                Err("Provider returned 429 Too Many Requests"),
+            ),
+        ] {
+            let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!(
+                "http://{}/v1/chat/completions",
+                server.local_addr().unwrap()
+            );
+            let worker = std::thread::spawn(move || {
+                let (mut stream, _) = server.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+                    .unwrap();
+                let mut data = Vec::new();
+                let mut chunk = [0; 2048];
+                while !String::from_utf8_lossy(&data).contains("Hello {name}") {
+                    let n = stream.read(&mut chunk).unwrap();
+                    assert!(n > 0);
+                    data.extend_from_slice(&chunk[..n]);
+                }
+                assert!(!String::from_utf8_lossy(&data)
+                    .to_lowercase()
+                    .contains("authorization:"));
+                write!(
+                    stream,
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .unwrap();
+            });
+            let result = tauri::async_runtime::block_on(request_translation(
+                &url,
+                true,
+                "mock".into(),
+                "Hello {name}".into(),
+                "en".into(),
+                "tr".into(),
+            ));
+            worker.join().unwrap();
+            assert_eq!(result, expected.map(String::from).map_err(String::from));
+        }
+    }
 }

@@ -5,8 +5,8 @@ import { useEffect,useRef,useState } from 'react'
 import {invoke} from '@tauri-apps/api/core'
 
 type Op=[number,string,string,number]
-export function Native({autoRefresh,clean,refresh,copies,history,locked,lock}:{
-  autoRefresh:()=>void,clean:boolean,refresh:()=>void,copies:{file:string,text:string,original:string,diff:string}[],history:boolean,locked:boolean,lock:()=>void
+export function Native({watch,setWatch,autoRefresh,clean,refresh,copies,history,locked,lock}:{
+  watch:boolean,setWatch:(value:boolean)=>void,autoRefresh:()=>void,clean:boolean,refresh:()=>void,copies:{file:string,text:string,original:string,diff:string}[],history:boolean,locked:boolean,lock:()=>void
 }) {
   const [details,setDetails]=useState('')
   async function inspect(id:number,path:string){
@@ -25,7 +25,6 @@ export function Native({autoRefresh,clean,refresh,copies,history,locked,lock}:{
   const [warning,setWarning]=useState('')
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
-  const [watch,setWatch]=useState(false)
   const latest=useRef({autoRefresh,clean})
   latest.current={autoRefresh,clean}
   useEffect(()=>{

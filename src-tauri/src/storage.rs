@@ -112,7 +112,17 @@ pub fn apply_copy(app: AppHandle, state: State<Session>, edits: Vec<Edit>) -> Re
             }
         }
     }
-    let mut db = database(&app)?;
+    commit_edits(root, &mut database(&app)?, &mut files, edits)
+}
+
+type Baselines = std::collections::HashMap<PathBuf, (String, &'static str)>;
+
+fn commit_edits(
+    root: PathBuf,
+    db: &mut rusqlite::Connection,
+    files: &mut Baselines,
+    edits: Vec<Edit>,
+) -> Result<(), String> {
     let tx = db.transaction().map_err(err)?;
     let mut ids = Vec::new();
     for edit in &edits {
@@ -185,12 +195,20 @@ pub fn operations(
 #[tauri::command]
 pub fn restore(app: AppHandle, state: State<Session>, id: i64) -> Result<(), String> {
     let root = state.path()?;
-    let db = database(&app)?;
+    let mut files = state.baseline.lock().map_err(err)?;
+    restore_entry(root, &database(&app)?, &mut files, id)
+}
+
+fn restore_entry(
+    root: PathBuf,
+    db: &rusqlite::Connection,
+    files: &mut Baselines,
+    id: i64,
+) -> Result<(), String> {
     let (path,old,new,recorded):(String,String,String,Option<String>)=db.query_row(
         "SELECT path,original,edited,encoding FROM journal WHERE id=?1 AND root=?2 AND status IN ('pending','applied')",
         params![id,root.display().to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(err)?;
     let file = root.join(path);
-    let mut files = state.baseline.lock().map_err(err)?;
     let baseline = files.get_mut(&file).ok_or("Rescan the original project")?;
     let (text, encoding) = snapshot(&root, &file)?;
     if encoding != baseline.1 || recorded.as_deref().is_some_and(|e| e != encoding) {
@@ -322,4 +340,88 @@ pub fn cli_replace(path: &Path, original: &str, edited: &str) -> Result<(), Stri
     let (_, saved) = backup.keep().map_err(err)?;
     eprintln!("Original saved at {}", saved.display());
     replace(root, path, original, edited, encoding)
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn second_target_conflict_rolls_back_first_without_losing_external_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let mut db = rusqlite::Connection::open_in_memory().unwrap();
+        crate::migrations::migrate(&db).unwrap();
+        let mut files = Baselines::new();
+        let mut edits = Vec::new();
+        for name in ["tr.json", "de.json"] {
+            let path = root.join(name);
+            fs::write(&path, "{}").unwrap();
+            files.insert(path, ("{}".into(), "utf-8"));
+            edits.push(Edit {
+                path: name.into(),
+                original: "{}".into(),
+                edited: r#"{"a":"b"}"#.into(),
+            });
+        }
+        fs::write(root.join("de.json"), "external").unwrap();
+        assert!(commit_edits(root.clone(), &mut db, &mut files, edits)
+            .unwrap_err()
+            .contains("de.json"));
+        assert_eq!(fs::read_to_string(root.join("tr.json")).unwrap(), "{}");
+        assert!(restore_entry(root.clone(), &db, &mut files, 2).is_err());
+        assert_eq!(
+            fs::read_to_string(root.join("de.json")).unwrap(),
+            "external"
+        );
+        let states: String = db
+            .query_row(
+                "SELECT group_concat(status) FROM (SELECT status FROM journal ORDER BY id)",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(states, "restored,pending");
+    }
+
+    #[test]
+    fn reopen_pending_journal_and_restore_utf16_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let database = root.join("test.db");
+        let mut db = rusqlite::Connection::open(&database).unwrap();
+        crate::migrations::migrate(&db).unwrap();
+        let path = root.join("ja.json");
+        let old = "\u{feff}{}".to_string();
+        let new = "\u{feff}{\"a\":\"東京\"}".to_string();
+        let bytes = crate::encoding::encode(&old, "utf-16be").unwrap();
+        fs::write(&path, &bytes).unwrap();
+        let mut files = Baselines::from([(path.clone(), snapshot(&root, &path).unwrap())]);
+        commit_edits(
+            root.clone(),
+            &mut db,
+            &mut files,
+            vec![Edit {
+                path: "ja.json".into(),
+                original: old,
+                edited: new.clone(),
+            }],
+        )
+        .unwrap();
+        db.execute("UPDATE journal SET status='pending'", [])
+            .unwrap();
+        drop(db);
+        let db = rusqlite::Connection::open(database).unwrap();
+        fs::write(&path, crate::encoding::encode(&new, "utf-16le").unwrap()).unwrap();
+        files.insert(path.clone(), snapshot(&root, &path).unwrap());
+        assert!(restore_entry(root.clone(), &db, &mut files, 1)
+            .unwrap_err()
+            .contains("Encoding"));
+        fs::write(&path, crate::encoding::encode(&new, "utf-16be").unwrap()).unwrap();
+        files.insert(path.clone(), snapshot(&root, &path).unwrap());
+        restore_entry(root.clone(), &db, &mut files, 1).unwrap();
+        assert_eq!(fs::read(path).unwrap(), bytes);
+        assert!(restore_entry(root, &db, &mut files, 1).is_err());
+    }
 }

@@ -20,7 +20,7 @@ export function identify(path: string) {
     try{return !!Intl.getCanonicalLocales(s.replaceAll('_','-'))[0]}catch{return false}
   }}
   const stem = name.replace(/\.[^.]+$/, '')
-  const suffix = locale.test(stem)&&/^[a-z]{2,3}_[A-Z]{2}$/.test(stem)?null:stem.match(/[._]([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)$/)
+  const suffix = locale.test(stem)&&/^[a-z]{2,3}_(?:[A-Z][a-z]{3}(?:_(?:[A-Z]{2}|\d{3}))?|[A-Z]{2}|\d{3})$/.test(stem)?null:stem.match(/[._]([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)$/)
   let language = ''
   let group = name
   const lproj=parts.findIndex(x=>x.endsWith('.lproj'))

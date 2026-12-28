@@ -1,5 +1,18 @@
 # VisuaL10n toplu doğrulama planı
 
+## 28 Aralık 2026 · Dördüncü tur — macOS arm64 ve Chromium
+
+- [x] npm run typecheck, npm run build, npm test (24/24), cargo fmt --check, kilitli tüm hedefler için Clippy -D warnings, cargo test --locked (12 birim ve 3 CLI), örnek npm run validate --fail-on error ve git diff --check geçti.
+- [x] 12 Node biçim grubunda ayrı hedef metinleri değiştirip yeniden okuma geçti. tests/browser-formats.html ile Qt TS, XLF, XLIFF, RESX, stringsdict ve Android XML için altı örnek geçti. İki hatalı XML reddedildi. Bu sonuçlar yalnızca örnek kapsamını doğrular.
+- [x] npm run benchmark -- --stress ile 10 dilde 50.000 anahtar, sıfır bulgu. Bu çalıştırmada katalog yaklaşık 797 ms, denetim 212 ms, RSS 535.003.136 bayt. Arayüz yükü ölçüme dahil değil.
+- [x] Chromium içinde Ayarlar üzerinden 14 dil seçildi. Altı pakette 192 ortak anahtar, sekiz pakette 83 anahtar var. Yer tutucular doğrulandı. İngilizce olmadan 13 paket okundu ve Japonca metin bellekte değiştirildi. Bölge ve yazı sistemi örnekleri geçti. İngilizce içeren bir projede tercih edilen Türkçe kaynak açıldı.
+- [x] 500 × 720 boyutunda 13 bölüm ve dört ayar alt bölümü taşma olmadan açıldı. 1100 × 720 boyutunda dil değiştirme, sunulan ikon ve yatay marka görseli kontrol edildi. Proje açmadan genel ayarlar ve sürüm bilgisine erişildi.
+- [x] npm run desktop:qa ile hazırlanan test uygulamasında ja.json ve tr.json tarandı. Hedefe metin girişi, Escape, vazgeçme onayını iptal etme, Cmd+Enter, Cmd+S, fark önizleme, onaylı yazma ve tekrar tarama geçti. Diskten yeni değer okundu. Yedekten sonra her iki dosya özgün içerikteydi.
+- [x] Rust testinde ikinci hedefte dış değişiklik ilk dosyanın geri alınmasına yol açtı. Harici değer korunup kayıt pending kaldı. Bekleyen işlem benzetiminde veritabanı yeniden açıldı, UTF-16 sırası değişince geri yükleme reddedildi ve özgün kodlama ile baytlar geri geldi. Gerçek güç kesintisi denenmedi.
+- [x] Rust yerel HTTP denemesinde başarılı yanıt, boş sonuç, bozuk JSON, boyut sınırı ve HTTP 429 geçti. tests/browser-provider.html sahte IPC ile onaysız gönderim, tekli hata, ret, toplu iptal ve taslağa kabulü denedi. 5 istek, 3 yanıt, 1 hata, 1 iptal, 1 ret ve 1 kabul kaydedildi. Ücretli istek yapılmadı.
+- [x] Menüdeki sürüm etiketi kaldırıldı. Ayarlar → Hakkında ekranında 0.0.0 sürümü ve kanal yok uyarısı görüldü. macOS uygulaması verilen ikonun ICNS dönüşümünü kullanıyor.
+- [ ] Standart Tauri build ve bundle dosya izleme başlatılırken sandbox içinde ve dışında FSEventStreamStart hatası verdi. Yerel QA paketi başarılı. İmzalı dağıtım, gerçek güncelleme kanalı, Windows/Linux, VoiceOver, canlı sağlayıcılar ve her biçimin tüm varyantları doğrulanmadı.
+
 ## Üçüncü tur — Formlar ve çeviri düzenleyicisi
 
 - [x] npm run typecheck, npm test (21/21), cargo fmt --check, cargo clippy --all-targets -- -D warnings, cargo test (9 birim ve 3 CLI), npm run desktop:standalone (Vite ve macOS arm64 debug) geçti. Son metin düzeltmeleri sonrası Node testleri ve gömülü derleme tekrar geçti.
@@ -8,7 +21,7 @@
 - [x] Dil takası, sonuçsuz arama, filtre sıfırlama, hedef odağı, değişiklikten vazgeçme sorusunun iptali, odağın dönüşü, yer tutucu düzeltme, karakter sayısı, yinelenen eşleşmelerin teke indirilmesi ve geçmişte taslak kontrol edildi. Ctrl+F, Ctrl+Enter ve Ctrl+S tarayıcıda klavye olaylarıyla denendi.
 - [x] Geliştirme sırasında yinelenen createRoot uyarısı görüldü. App ayrıldıktan sonra temiz yükleme ve App bileşeni güncellemesinde konsol hatası görülmedi.
 - [x] macOS QA uygulamasında geçici klasör seçildi, iki JSON tarandı, dil ve durum kontrolleri incelendi. Düzenleyici hedef metne odaklandı. Değişiklik öncesinde kayıt düğmesi devre dışıydı.
-- [ ] Masaüstünde kullanıcı etkileşimi algılandığı için yeni düzenleyicide metin girişi, Cmd+Enter, Escape ve dosyaya uygulama tekrar doğrulanmadı. Son eşleşme ve etiket düzeltmeleri yalnız tarayıcıda kontrol edildi. QA uygulamasını yeniden açarak tekrarla.
+- [x] Dördüncü turda metin girişi, Cmd+Enter, Escape ve dosyaya uygulama macOS üzerinde tamamlandı.
 - [ ] VoiceOver ile tablo eylemleri, büyük yazı, uzun yerelleştirilmiş seçenekler, kalan İngilizce metinler, gerçek sağlayıcı olmadan masaüstü AI alanları ve Windows/Linux görünümü ayrıca kontrol edilmeli.
 
 ## 27 Aralık 2026 · İkinci tur — macOS arm64 masaüstü

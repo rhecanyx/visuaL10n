@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Used the supplied icon and wordmark. Moved theme, language, version and update checks into Settings. Added a source language preference and fixed recognition of script and region names.
+- Split interface strings into 14 JSON files, including eight partial packs. Added the [user guide](using.md).
+- Added a macOS QA bundle script, tests for locale packs, an offline suggestion panel test, loopback provider checks and SQLite recovery tests.
+
 - Added a responsive translation editor with live quality feedback, discard confirmation and keyboard shortcuts. Updated form controls, filter reset, language swapping, theme persistence and compact table actions.
 
 - Added a watcher-independent embedded desktop build, Cargo.lock, native CLI integration tests and debug-only SQLite isolation.

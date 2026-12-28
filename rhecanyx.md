@@ -1,10 +1,18 @@
 # VisuaL10n — Rhecanyx web sitesi içerik kaynağı
 
-> Durum: İlk doğrulama turu başladı. Bu dosyada belirtilen ürün hedeflerinin bazıları **kısmen kodlandı, doğrulanmadı**; tamamlanmış veya yayınlanmış işlevler olarak sunulmamalıdır.
+> Durum: Yerel doğrulama sürüyor. Bu dosyada belirtilen ürün hedeflerinin bazıları **kısmen kodlandı, doğrulanmadı**; tamamlanmış veya yayınlanmış işlevler olarak sunulmamalıdır.
 > Kaynak: [VisuaL10n-Codex-Proje-Baslangic.md](VisuaL10n-Codex-Proje-Baslangic.md), 22 Aralık 2026, sürüm 1.0.
 > Bu dosya, Rhecanyx web sitesi üzerinde VisuaL10n sayfasını hazırlayan proje tarafından okunmak üzere tutulur. Uygulamadaki doğrulanmış değişikliklerle birlikte güncellenmelidir.
 
 **Doğrulanan düzenleme akışı** — Kaynak ve hedef metin geniş ekranda yan yana görünür. Yazarken karakter sayısı ve kalite durumu güncellenir. Taslaklar geçmişte incelenebilir. Kullanıcı filtreleri temizleyebilir ve kaynak ile hedef dilleri değiştirebilir. Tarayıcıda sentetik JSON ile denendi. macOS uygulamasında yeni düzenleyicinin açılışı ve hedef odağı doğrulandı. Taslak kaydı dosyayı değiştirmez.
+
+## 28 Aralık 2026 · Ayarlar ve dil desteği
+
+Ayarlar proje açmadan kullanılabilir. Genel bölümünden arayüz ve sonraki projeler için varsayılan kaynak dili seçilebilir. Görünüm bölümünde açık veya koyu tema seçilir. Kalite kuralları açık projeye uygulanır. Hakkında bölümünde sürüm ve masaüstü güncelleme denetimi bulunur. Test paketinde yayın kanalı bağlı değildir.
+
+Arayüzde 14 dil seçeneği vardır. İngilizce, Türkçe, Almanca, Fransızca, İspanyolca ve İtalyanca ortak sözlükteki tüm anahtarlara sahiptir. Portekizce, Hollandaca, Lehçe, Rusça, Ukraynaca, Japonca, Çince ve Korece kısmen çevrilmiştir. Bazı metinler İngilizce görünür. Site bunu 14 eksiksiz çeviri olarak tanıtmamalıdır.
+
+Projenin İngilizce dosyası içermesi gerekmez. macOS üzerinde Japonca kaynak ve Türkçe hedef kullanılarak düzenleme, önizleme, dosyaya uygulama, yeniden tarama ve yedeğe dönüş doğrulandı. [Kullanım kılavuzu](using.md) örnek dosyalar içerir.
 
 ## 27 Aralık 2026 doğrulama kaydı
 
@@ -40,7 +48,7 @@ VisuaL10n, çeviri kaynaklarını kullanıcının kendi proje dosyalarında ve G
 
 Bu bölüm web sitesi için geliştirme haberi olarak kullanılabilir. Çalışan özellik veya platform desteği iddiaları toplu doğrulamayı bekliyor.
 
-- Proje seçiminde özel dosya ve dil eşlemesi, tarama ilerlemesi ve yüklü dosyaların isteğe bağlı izlenmesi kodlandı. Menü başlıkları altı dile çevrildi. İç ekranların çevirisi sürüyor.
+- Proje seçiminde özel dosya ve dil eşlemesi, tarama ilerlemesi ve yüklü dosyaların isteğe bağlı izlenmesi kodlandı. Menü başlıkları 14 dil paketinde yer alır. İç ekranların çevirisi sürüyor.
 - Matris görünür satırları işler. Kaynak ve hedef dil karşılaştırması, eksik değer, yer tutucu, terim, uzunluk ve temel çoğul kontrolleri ile gerekçeli istisnalar eklendi.
 - Masaüstünde JSON değişikliklerini önizleme, seçili dosyaları onayla uygulama, yerel işlem günlüğü ve yedeğe dönme akışları yazıldı. Tek JSON dosyasıyla geri yükleme doğrulandı. Çok dosyalı çökme senaryoları bekliyor.
 - Sınırlı PHP, YAML, Apple strings ve properties kopya çıktıları ile PO, XML, Apple katalogları, ARB, XLIFF, RESX ve yorumlu JSON okuma kodu var. Tam biçim desteği doğrulanmadı.
@@ -52,7 +60,7 @@ Bu bölüm web sitesi için geliştirme haberi olarak kullanılabilir. Çalışa
 
 - İzleme yeni dosya adaylarını da arıyor. Kullanıcı yenilemeyi başlattığında aynı kalan girdilerin ayrıştırılmış içeriği tekrar kullanılabiliyor.
 - İç içe JSON anahtarları, hedef anahtar adı değişikliği ve silme önizlemesi eklendi. Kısıtlı PHP, YAML, PO, XML ve ilişkili biçimler için dosya uygulama kodu yazıldı. Karmaşık varyantların desteği henüz doğrulanmadı.
-- Menü ve ortak kontroller altı dile bağlandı. Bazı açıklamalar ve hata metinleri İngilizce kaldı.
+- Menü ve ortak kontroller ayrı JSON dosyalarına taşındı. Bazı açıklamalar ve hata metinleri İngilizce kaldı.
 - ICU seçim ve çoğul yapıları, terim, boşluk ve noktalama denetimleri genişletildi. Vue kaynak incelemesi ve işlem geçmişinde anahtar farkları eklendi.
 - İncelenmiş bellekte benzerlik sıralaması ve toplu öneriler için istek sayısı, karakter sınırı, iptal ve elle tekrar deneme eklendi. Kullanıcının girdiği birim fiyatlarla panel bazında tahmini USD sınırı eklendi. Sağlayıcı faturası bu tahminden farklı olabilir.
 - Yerel JSON5 okuma, JSON komut satırı doğrulaması ve incelenmiş kopyayı yedekle uygulama kodlandı. Web sitesi taslağı yereldir. Test, imza ve yayın bekliyor.
@@ -140,7 +148,7 @@ Yerel CLI için fark, rapor, sürümlü JSON aktarımı, dosyaya yazmayan içe a
 
 ## Platform, arayüz ve marka
 
-macOS ilk geliştirme hedefidir; Windows ve Linux sonraki platform hedefleridir. Gerçek cihazda sınanmayan platform “destekleniyor” diye işaretlenmemelidir. Uygulama arayüzü için açık/koyu tema, klavye erişimi, ekran okuyucu desteği, yüksek kontrast ve azaltılmış hareket planlanır. İlk arayüz dili hedefleri İngilizce, Türkçe, Almanca, Fransızca, İspanyolca ve İtalyancadır; bu dillerin mevcut olduğu anlamına gelmez.
+macOS arm64 üzerinde yerel geliştirme paketi denendi. Windows ve Linux için doğrulama bekleniyor. Açık ve koyu tema ile temel klavye işlemleri denendi. Ekran okuyucu uyumluluğu henüz doğrulanmadı.
 
 | Marka öğesi | Değer |
 |---|---|

@@ -67,11 +67,11 @@ export function Suggestions({count,source,target,rows,save}:{count:JobCounter,so
         try{setResult(await invoke<string>('suggest',{text,source,target,model,local}));count('received')}
         catch(e){count('failed');setMessage(tr(String(e)))}
         finally{setBusy(false)}
-      }}>{busy?'Waiting for provider…':'Request one suggestion'}</button>
+      }}>{tr(busy?'Waiting for provider…':'Request one suggestion')}</button>
       <p role="status">{message}</p>
       {row && result && <>
         <textarea aria-label={tr('Review suggestion')} value={result} onChange={e=>setResult(e.target.value)}/>
-        <p>{check}</p>
+        <p>{tr(check)}</p>
         <button disabled={!['Translated','Same as source'].includes(check)} onClick={async()=>{
           if(!await approve(tr('Use this suggestion as the current draft?')))return
           count('accepted')
