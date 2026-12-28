@@ -109,3 +109,26 @@ fn validation_thresholds_and_invalid_inputs() {
     fs::write(root.join("tr.json"), "{").unwrap();
     run(root, &args, 2);
 }
+
+#[test]
+fn language_folder_discovers_scripts_nested_php_and_unassigned_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    for code in ["en", "es"] {
+        fs::create_dir(root.join(code)).unwrap();
+        fs::write(
+            root.join(code).join("messages.php"),
+            "<?php return ['a'=>'A'];",
+        )
+        .unwrap();
+    }
+    fs::write(root.join("tr.js"), "export default {a:'A'}").unwrap();
+    fs::write(root.join("ja.ts"), "export default {a:'A'} as const").unwrap();
+    fs::write(root.join("messages.php"), "<?php return ['a'=>'A'];").unwrap();
+    let scan = run(root, &["scan", "."], 0);
+    let paths = scan["files"].as_array().unwrap();
+    for name in ["en/messages.php", "es/messages.php", "tr.js", "ja.ts"] {
+        assert!(paths.contains(&json!(name)), "{scan}");
+    }
+    assert_eq!(scan["candidates"], json!(["messages.php"]));
+}

@@ -13,7 +13,9 @@ import {Native} from './Native'
 import { listen } from '@tauri-apps/api/event'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { catalog, csv, type Catalog, type Snapshot } from './catalog'
+import {Coverage} from './LanguageOverview'
+import {translation} from './coverage'
+import { alignDictionaries, scriptDictionary, catalog, csv, type Catalog, type Snapshot } from './catalog'
 import type { ModuleName } from './ModuleView'
 import { preview, type Draft as Change } from './patch'
 import './studio.css'
@@ -49,6 +51,9 @@ export function Studio(props:Props) {
   const [recent,setRecent] = useState<string[]>([])
   const [columns,setColumns]=useState('')
   const [overrides,setOverrides]=useState('')
+  const [unassigned,setUnassigned]=useState<string[]>([])
+  const [appliedMappings,setAppliedMappings]=useState('')
+  const [suggestedGroups,setSuggestedGroups]=useState<string[]>([])
   const [sources,setSources] = useState(false)
   const [progress,setProgress]=useState(0)
   useEffect(()=>{
@@ -114,6 +119,7 @@ export function Studio(props:Props) {
         }
         input.group=group
       }
+      alignDictionaries(snapshot.files)
       if(!files && project?.native && project.name===root){
         const previous=new Map(project.inputs.map(f=>[f.path,f]))
         snapshot.files=snapshot.files.map(f=>{
@@ -122,8 +128,12 @@ export function Studio(props:Props) {
         })
       }
       const data = catalog(snapshot)
-      if (!data.files) throw Error(data.warnings.slice(0,5).join('\n') || 'No supported locale files found.')
+      const candidates=[...(snapshot.candidates??[]),...snapshot.files.filter(f=>!data.accepted.has(f.path)).map(f=>f.path)]
+      setUnassigned(candidates.sort())
+      setSuggestedGroups([...new Set(data.rows.map(r=>r.group))])
+      if (!data.files) throw Error(data.warnings.slice(0,5).join('\n') || (candidates.length?tr('Assign language'):tr('Open translations')))
       setOverrides(mappings)
+      setAppliedMappings(mappings)
       if(background){setProject({inputs:snapshot.files,name:root,data,native:true});return}
       setProject({inputs:snapshot.files,name:files ? files[0].name : root,data,native:!files})
       setRevision(n=>n+1)
@@ -137,6 +147,28 @@ export function Studio(props:Props) {
   {showProjects && <main className="content studio">
     <div className="section-kicker">{tr('Workspace')}</div>
     <h1>{tr('Projects')}</h1>
+    {!!unassigned.length && <section className="ui-panel">
+      <h2>{tr('Assign language')} · {unassigned.length}</h2>
+      <form className="term-form" onSubmit={e=>{
+        e.preventDefault()
+        const values=new FormData(e.currentTarget)
+        const path=String(values.get('file'))
+        const locale=String(values.get('locale')).trim()
+        const group=String(values.get('group')).trim()
+        if(!locale||!group||/[|\r\n]/.test(path+locale+group)){setError(tr('Check mapping'));return}
+        setOverrides(old=>[...old.split('\n').filter(x=>x.trim()&&x.split('|')[0].trim()!==path),[path,locale,group].join(' | ')].join('\n'))
+        setUnassigned(old=>old.filter(x=>x!==path))
+        setError('')
+        e.currentTarget.reset()
+      }}>
+        <label>{tr('File')}<select name="file">{unassigned.map(path=><option key={path}>{path}</option>)}</select></label>
+        <label>{tr('Language')}<input name="locale" placeholder="tr" required/></label>
+        <label>{tr('File group')}<input name="group" list="suggested-groups" defaultValue={suggestedGroups.length===1?suggestedGroups[0]:'common'} required/></label>
+        <datalist id="suggested-groups">{suggestedGroups.map(g=><option key={g} value={g}/>)}</datalist>
+        <button>{tr('Assign language')}</button>
+      </form>
+    </section>}
+    {overrides && overrides!==appliedMappings && <p role="status">{tr('Scan again')}</p>}
     <details className="mappings"><summary>{tr('Override locale mapping before opening files')}</summary>
       <label>CSV / TSV <input value={columns} name="columns" placeholder="Key | en | tr | -" onChange={e=>setColumns(e.target.value)}/></label>
       <label>{tr('File mappings')}<textarea name="mappings"  aria-label={tr('File mappings')} value={overrides} onChange={e=>setOverrides(e.target.value)} placeholder="path | pt-BR | common"/></label>
@@ -144,7 +176,7 @@ export function Studio(props:Props) {
     <div className="project-actions"><section className="ui-panel">
       <h2>{tr('Open translations')}</h2>
       <p>{tr('Choose locale files such as en.json and tr.json. Export before closing or save the desktop workspace explicitly.')}</p>
-      <input type="file" name="locales" aria-label={tr('Open translations')} multiple disabled={busy} accept=".csv,.tsv,.ts,.xcstrings,.stringsdict,.php,.yaml,.yml,.strings,.jsonc,.json5,.pot,.json,.arb,.po,.xml,.properties,.resx,.xliff,.xlf" onChange={e=>{
+      <input type="file" name="locales" aria-label={tr('Open translations')} multiple disabled={busy} accept=".js,.mjs,.cjs,.csv,.tsv,.ts,.xcstrings,.stringsdict,.php,.yaml,.yml,.strings,.jsonc,.json5,.pot,.json,.arb,.po,.xml,.properties,.resx,.xliff,.xlf" onChange={e=>{
         const files = Array.from(e.target.files ?? [])
         e.target.value=''
         if(files.length) void open(files)
@@ -156,7 +188,7 @@ export function Studio(props:Props) {
       <button className="primary" disabled={busy} onClick={async()=>{
         try {
           const path = await invoke<string|null>('choose_folder')
-          if(path) {setRoot(path); setError('')}
+          if(path) {if(path!==root){setUnassigned([]);setSuggestedGroups([]);if(root)setOverrides('')}setRoot(path); setError('')}
         } catch(e){setError(tr(String(e)))}
       }}>{tr('Choose folder')}</button>
       {root && <><p>{root}</p><label><input type="checkbox" disabled={busy} name="scanSources" checked={sources} onChange={e=>setSources(e.target.checked)}/> {tr('Include source references in this folder')}</label>
@@ -168,7 +200,7 @@ export function Studio(props:Props) {
     {project && <button onClick={()=>go('Overview')}>{tr('Overview')} · {project.name}</button>}
   </main>}
   {!showProjects && error && <p role="alert">{error}</p>}
-  {project && <Workspace autoRefresh={()=>void open(undefined,true)} clean={!dirty&&!busy} key={revision} {...props} project={project} gitAllowed={project.native && root===project.name} refresh={()=>void open()} mark={()=>setDirty(true)}/>}
+  {project && <Workspace unassigned={unassigned.length} autoRefresh={()=>void open(undefined,true)} clean={!dirty&&!busy} key={revision} {...props} project={project} gitAllowed={project.native && root===project.name} refresh={()=>void open()} mark={()=>setDirty(true)}/>}
   {!project && page==='Settings' && <Settings {...props} clean={!busy} />}
   {!project && !showProjects && page!=='Settings' && <main className="content studio"><h1>{tr(page)}</h1><button onClick={()=>go('Projects')}>{tr('Open project')}</button></main>}
   </>
@@ -181,9 +213,16 @@ function similarity(a:string,b:string){
   return 2*[...left].filter(x=>right.has(x)).length/Math.max(1,left.size+right.size)
 }
 
-function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,light,setLight,language,setLanguage}:Props & {autoRefresh:()=>void,clean:boolean,project:Project,refresh:()=>void,gitAllowed:boolean,mark:()=>void}) {
+function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,light,setLight,language,setLanguage}:Props & {unassigned:number,autoRefresh:()=>void,clean:boolean,project:Project,refresh:()=>void,gitAllowed:boolean,mark:()=>void}) {
   const {data,name} = project
-  const [source,setSource] = useState(()=>data.locales.find(l=>data.rows.some(r=>r.cells.get(l)?.readOnly&&!data.mapping.has(JSON.stringify([r.group,l]))))??data.locales.find(l=>l===localStorage.getItem('preferredSource'))??(data.locales.includes('en')?'en':data.locales[0]))
+  const [source,setSource] = useState(()=>{
+    const scripts=new Set(project.inputs.filter(scriptDictionary).map(f=>f.path))
+    const fixed=data.locales.find(locale=>data.rows.some(row=>{
+      const cell=row.cells.get(locale)
+      return cell?.readOnly&&!scripts.has(cell.file)&&!data.mapping.has(JSON.stringify([row.group,locale]))
+    }))
+    return fixed??data.locales.find(l=>l===localStorage.getItem('preferredSource'))??(data.locales.includes('en')?'en':data.locales[0])
+  })
   const [target,setTarget] = useState(data.locales.find(x=>x!==source) ?? '')
   useEffect(()=>{
     const first=data.locales.includes(source)?source:data.locales[0]
@@ -192,6 +231,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
     if(group && !data.rows.some(r=>r.group===group))setGroup('')
   },[data])
   const [query,setQuery] = useState('')
+  const [exact,setExact] = useState(false)
   const [filter,setFilter] = useState('')
   const [group,setGroup] = useState('')
   const narrow=useMemo(()=>window.matchMedia('(max-width: 719px), (min-width: 761px) and (max-width: 999px)'),[])
@@ -232,7 +272,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
     return result
   },[history,cursor])
   const rows = useMemo(()=>data.rows.map(row=>{
-    const original = row.cells.get(source)?.value
+    const original = translation(row,source,drafts)
     const before = row.cells.get(target)?.value
     const value = drafts.get(row.id+target)?.value ?? before
     let status:string=evaluate(original,value,source,target,{terms,maxLength,rules})
@@ -247,7 +287,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
   const memory = rows.filter(r=>r.status==='Translated'||r.status==='Same as source')
   const filtered = (page==='Issues'?issues:page==='Memory'?memory:rows).filter(r=>
     (page==='Memory' || !filter || r.status===filter) && (!group || r.group===group) &&
-    [r.key,r.original,r.value].some(x=>x?.toLowerCase().includes(query.toLowerCase())))
+    (exact?r.key===query:[r.key,r.original,r.value].some(x=>x?.toLowerCase().includes(query.toLowerCase()))))
   const changes = [...drafts.values()]
   const identities=(r:typeof rows[number])=>{
     const ns=r.group.split('/').pop()?.split('.')[0]
@@ -266,7 +306,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
   const search=useRef<HTMLInputElement>(null)
   const [editing,setEditing] = useState('')
   const selected=editing?rows.find(row=>row.id===editing):undefined
-  const resetFilters=()=>{setQuery('');setGroup('');setFilter('')}
+  const resetFilters=()=>{setExact(false);setQuery('');setGroup('');setFilter('')}
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
       if(document.querySelector('dialog[open]')||e.isComposing||!(e.ctrlKey||e.metaKey))return
@@ -344,7 +384,8 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
       const input=project.inputs.find(x=>x.path===file)!
       const edits=changes.filter(e=>destination(e)===file)
       for(const edit of edits) {
-        const base=data.rows.find(r=>r.id===edit.id)?.cells.get(source)?.value
+        const row=data.rows.find(r=>r.id===edit.id)
+        const base=row&&translation(row,source,drafts)
         if(source===edit.locale || !['Translated','Same as source'].includes(evaluate(base,edit.value,source,edit.locale,{terms,maxLength,rules})))
           throw Error('Review source language, empty values and placeholders first.')
       }
@@ -377,6 +418,12 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
     }:null,
     ...summarize(rows,source,target,reviewed,r=>!!ignored[ruleKey(r)])
   }:null
+  function chooseBase(next:string){
+    if(next===target)setTarget(source)
+    setSource(next)
+    resetFilters()
+    setEditing('')
+  }
   if(page==='Projects') return null
   if(page==='Settings')return <Settings light={light} setLight={setLight} language={language} setLanguage={setLanguage}
     locales={data.locales} clean={clean&&!batch.length&&!locked}>
@@ -399,11 +446,7 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
     <div className="section-kicker" title={name}>{name.split(/[\\/]/).pop()}</div>
     <h1>{tr(page)}</h1>
     <div className="ui-toolbar language-pair">
-      <label>{tr('Source')} <select value={source} name="source" onChange={e=>{
-        const next=e.target.value
-        if(next===target) setTarget(source)
-        setSource(next);setFilter(''); setEditing('')
-      }}>{data.locales.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label>{tr(page==='Overview'?'Base language':'Source')} <select value={source} name="source" onChange={e=>chooseBase(e.target.value)}>{data.locales.map(x=><option key={x}>{x}</option>)}</select></label>
       <button className="swap" type="button" disabled={!target} aria-label={tr('Swap languages')} title={tr('Swap languages')} onClick={()=>{setSource(target);setTarget(source);setFilter('')}}>⇄</button>
       <label>{tr('Target')} <select value={target} name="target" onChange={e=>{setTarget(e.target.value);setFilter('');setEditing('')}}>
         {!target && <option value="">{tr('None')}</option>}
@@ -422,10 +465,21 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
     {!!data.warnings.length && <details><summary>{message('{0} scan warnings',data.warnings.length)}</summary>
       <pre>{data.warnings.join('\n')}</pre></details>}
     {page==='Overview' && <>
+      {!!unassigned && <button onClick={()=>go('Projects')}>{tr('Assign language')} · {unassigned}</button>}
+      <Coverage key={source} data={data} drafts={drafts} source={source} choose={chooseBase}
+        inspect={(code,status,row)=>{
+          setTarget(code)
+          setFilter(status)
+          setExact(!!row)
+          setQuery(row?.key??'')
+          setGroup(row?.group??'')
+          go('Compare')
+          window.scrollTo(0,0)
+        }}/>
       <details className="ui-panel profiles"><summary>{tr('Format profiles')} · {project.inputs.length}</summary>
         <table className="ui-table"><thead><tr><th>{tr('File')}</th><th>{tr('Encoding')}</th><th>{tr('Editing')}</th><th>{tr('Round-trip')}</th></tr></thead>
         <tbody>{project.inputs.map(input=><tr key={input.path}>
-          <td>{input.path}<small>{tr(profile(input.path))}</small></td>
+          <td>{input.path}<small>{tr(scriptDictionary(input)?'Read-only':profile(input.path))}</small></td>
           <td>{input.encoding??'utf-8'}</td>
           <td>{tr(!data.accepted.has(input.path)?'Blocked · see warnings':!editableFiles.has(input.path)?'Read-only':project.native?'Write after preview':'Download after preview')}</td>
           <td>{tr('Pending')}</td>
@@ -438,11 +492,11 @@ function Workspace({autoRefresh,clean,project,refresh,gitAllowed,page,go,mark,li
         <button onClick={()=>go('Source Scan')}><strong>{data.sources?data.references.length:'—'}</strong>{tr('Static references')}</button>
       </div>
       <section className="ui-panel"><h2>{message('{0} files',data.files)} · {data.locales.join(' / ')}</h2>
-        {groups.map(x=><button key={x} onClick={()=>{setGroup(x);setQuery('');setFilter('');go('Translations')}}>{x}</button>)}
+        {groups.map(x=><button key={x} onClick={()=>{setGroup(x);setExact(false);setQuery('');setFilter('');go('Translations')}}>{x}</button>)}
       </section></>}
     {['Translations','Compare','Issues','Memory'].includes(page) && <>
       <div className="ui-toolbar filters">
-        <input type="search" ref={search} title="⌘ / Ctrl + F" className="ui-search" name="query" aria-label={tr('Search keys and translations')} placeholder={tr('Search keys and translations')} value={query} onChange={e=>setQuery(e.target.value)}/>
+        <input type="search" ref={search} title="⌘ / Ctrl + F" className="ui-search" name="query" aria-label={tr('Search keys and translations')} placeholder={tr('Search keys and translations')} value={query} onChange={e=>{setExact(false);setQuery(e.target.value)}}/>
         <select aria-label={tr('File group')} name="group" value={group} onChange={e=>setGroup(e.target.value)}>
           <option value="">{tr('All groups')}</option>{groups.map(x=><option key={x}>{x}</option>)}
         </select>

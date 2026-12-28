@@ -45,6 +45,26 @@ VisuaL10n aynı projeye ait çeviri dosyalarını anahtarlarına göre yan yana 
 {"hello":"Merhaba {name}"}
 ```
 
+## Bir klasördeki tüm dilleri karşılaştırma
+
+1. **Projeler → Klasör seç** ile dillerin ortak üst klasörünü seçin. Örneğin `lang/en/messages.php` ve `lang/tr/messages.php` için `lang` klasörünü seçin. **Klasörü tara** düğmesine basın. Kaynak kodu referanslarını taramanız gerekmez.
+2. **Genel bakış → Tüm diller** tablosunda her dilin dosya sayısını ve anahtar toplamını görün. Dosya sayısını genişleterek yolları inceleyin. Bir dilin adına tıklayarak veya üstteki **Temel dil** listesini kullanarak karşılaştırma yönünü değiştirin.
+3. **Eksik** sütunu temel dilde bulunan, o dilde bulunmayan anahtarları sayar. **Boş** ortak anahtarlardaki boş veya yalnızca boşluk içeren değerleri gösterir. **Fazla** yalnızca karşılaştırılan dilde bulunan anahtarları sayar. Kaydedilmiş oturum taslakları hesaba katılır.
+4. Bir sayıya tıklayarak o bulguları **Karşılaştır** ekranında açın. Birden fazla dildeki boşlukları birlikte görmek için **Eksik anahtarlar** bölümünü genişletin. Her eksik anahtar bir kez listelenir. Anahtar, dosya grubu veya kaynak cümleyle arayın. Altındaki dil düğmesi yalnız o anahtarı ve dili açar.
+5. Yeni temel dil seçmek için **Genel bakış** ekranına dönün. Temel dil değişimi dosyalara yazmaz.
+
+Örneğin İngilizcede 100 anahtar ve Türkçede 95 anahtar varsa, Türkçenin 95 anahtarı da İngilizcede bulunuyorsa 5 eksik görünür. Türkçeye özgü 2 anahtar varsa ortak sayı 93 olur ve tablo 7 eksik, 2 fazla gösterir. Aynı ada sahip anahtarlar farklı dosya gruplarında ayrı sayılır. Sayılar metin anahtarlarını ifade eder, cümle içindeki sözcükleri saymaz.
+
+**Dili bulunamayan dosyalar** için **Dosyaya dil ata** bölümünden dosyayı seçin. Örneğin tek başına duran `messages.php` dosyası için `tr` yazıp karşılaştıracağınız dosyalarla aynı grubu seçin. Atamayı ekledikten sonra klasörü tekrar tarayın. Dosya seçici kullanıyorsanız dosyaları birlikte yeniden seçin. Söz dizimi bozuk dosyalarda dil atamak tek başına yeterli olmayabilir. Tarama uyarılarına bakın.
+
+**JavaScript ve TypeScript** için `tr.js`, `es.mjs`, `de.cjs` ve `fr.ts` gibi statik sözlükler salt okunur karşılaştırılabilir. Örnek içerik aşağıdadır.
+
+```js
+export default { menu: { open: 'Aç', close: 'Kapat' } }
+```
+
+Uygulama proje kodu çalıştırmaz. Dinamik fonksiyonlar, hesaplanmış değerler ve birden çok modülün birleştirilmesi desteklenmez. Aynı dizinde farklı uzantılarla tekil dil dosyaları varsa eşdeğer gruplar birlikte incelenir. Belirsiz eşleşmelerde açıkça grup atayın.
+
 ## Dosya ve dil eşlemesi
 
 - Tek klasörde `tr.json`, `pt_BR.json`, `zh_Hant_TW.json` gibi adlar kullanabilirsiniz. Klasör yapısına göre ayrılan projelerde `locales/tr/common.json` ve `locales/ja/common.json` gibi yolları korumak için klasör taramasını kullanın.

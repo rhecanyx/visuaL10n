@@ -146,3 +146,17 @@
   .preferences { grid-template-columns:minmax(0,1fr); gap:14px }
   .preference-menu { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
+
+.studio .coverage .ui-table { min-width:480px; font-variant-numeric:tabular-nums }
+.coverage th:first-child { width:34% }
+.studio .coverage :is(td,th) { white-space:normal; vertical-align:middle; padding:10px }
+.coverage td:not(:first-child),.coverage th:not(:first-child) { text-align:center }
+.coverage .base { background:var(--lime-soft) }
+.coverage .base strong,.coverage td:nth-child(3) button { color:var(--lime) }
+.coverage td details { margin:0 }
+.coverage td summary { color:var(--muted); font-weight:400; font-size:12px }
+.app .coverage button { margin:0 4px 0 0; min-width:42px; min-height:34px; padding:5px 10px }
+.coverage .gaps { margin:14px 0 0 }
+.coverage .gaps input { width:100%; margin:10px 0 }
+.coverage article { border-top:1px solid var(--border); padding:14px 0 }
+.coverage article p { white-space:pre-wrap; color:var(--text); margin:6px 0 12px }

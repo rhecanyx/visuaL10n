@@ -4,6 +4,7 @@ Initial fixture checks used [disposable copies](../tests/fixtures/formats) and [
 
 | Profile | Read and preview scope | Limits |
 | --- | --- | --- |
+| JavaScript and TypeScript | Static object dictionaries in JS, MJS, CJS and non-XML TS, including default exports and CommonJS object assignments | Read-only. Expressions, imports and dynamic combinations are unsupported |
 | JSON | Strings in objects and arrays, separate literal and nested keys, insertion and structural preview | Non-string leaves are skipped |
 | JSONC, JSON5 | Existing string spans with comments and trailing commas | JSONC uses JSON strings. JSON5 has a separate tokenizer |
 | YAML | Mapping scalars, scalar lists, quoted keys and block text | Shared scalar references are locked. Unsupported structures may be refused or read-only. Editing a block can replace it with a quoted scalar |

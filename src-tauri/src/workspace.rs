@@ -92,6 +92,7 @@ pub struct Reference {
 }
 #[derive(Default, Serialize)]
 pub struct Snapshot {
+    candidates: Vec<String>,
     files: Vec<FileData>,
     references: Vec<Reference>,
     warnings: Vec<String>,
@@ -178,7 +179,8 @@ fn collect(
             .to_string_lossy()
             .replace('\\', "/");
         let explicit = include.contains(&path);
-        let qt = ext == "ts" && (explicit || sources) && {
+        let locale_hint = explicit || locale_path(&path);
+        let qt = ext == "ts" && {
             if file.canonicalize().map_err(err)? != file || !file.starts_with(root) {
                 return Err("Path changed during scan".into());
             }
@@ -192,44 +194,40 @@ fn collect(
             (xml.starts_with("<?xml") || xml.starts_with("<TS") || xml.starts_with("<!DOCTYPE TS"))
                 && xml.contains("<TS")
         };
-        let source = !qt && matches!(ext, "js" | "jsx" | "ts" | "tsx" | "vue")
-            || (ext == "php" && !explicit && !locale_path(&path));
-        if !(if source {
-            sources
-        } else {
-            matches!(
+        let script = matches!(ext, "js" | "mjs" | "cjs" | "ts");
+        let dictionary = matches!(
+            ext,
+            "json"
+                | "json5"
+                | "jsonc"
+                | "php"
+                | "yaml"
+                | "yml"
+                | "strings"
+                | "stringsdict"
+                | "po"
+                | "xml"
+        );
+        let standalone = qt
+            || matches!(
                 ext,
-                "ts" | "csv"
+                "csv"
                     | "tsv"
-                    | "xcstrings"
-                    | "stringsdict"
-                    | "php"
-                    | "strings"
-                    | "jsonc"
-                    | "json5"
                     | "pot"
-                    | "json"
-                    | "yaml"
-                    | "yml"
-                    | "arb"
-                    | "po"
-                    | "xml"
-                    | "properties"
                     | "resx"
+                    | "properties"
+                    | "xcstrings"
                     | "xlf"
                     | "xliff"
-            )
-        }) {
-            continue;
+                    | "arb"
+            );
+        // Expose unassigned paths without reading their contents as translations.
+        if !standalone && !locale_hint && (script || dictionary) {
+            out.candidates.push(path.clone());
         }
-        if !source
-            && !explicit
-            && !matches!(
-                ext,
-                "ts" | "pot" | "resx" | "properties" | "xcstrings" | "xlf" | "xliff" | "arb"
-            )
-            && !locale_path(&path)
-        {
+        let mut source = !standalone
+            && ((script || ext == "php") && !locale_hint || matches!(ext, "jsx" | "tsx" | "vue"));
+        if !(standalone || (locale_hint && (script || dictionary)) || source && sources) {
             continue;
         }
         if file.canonicalize().map_err(err)? != file || !file.starts_with(root) {
@@ -254,6 +252,21 @@ fn collect(
                 .push(format!("{path}: invalid UTF-8 or UTF-16"));
             continue;
         };
+        // Locale-looking paths can also contain application code. Keep source
+        // references available without making a script an editable file.
+        if script && !qt && !explicit && locale_hint {
+            let body = text.trim_start_matches('\u{feff}').trim_start();
+            if !["export", "const ", "module.exports", "{", "//", "/*"]
+                .iter()
+                .any(|start| body.starts_with(start))
+            {
+                out.candidates.push(path.clone());
+                if !sources {
+                    continue;
+                }
+                source = true;
+            }
+        }
         if source {
             out.sources += 1;
             let refs = if ext == "vue" {
@@ -325,7 +338,14 @@ pub(crate) fn locale_path(path: &str) -> bool {
         .trim_start_matches("src/")
         .trim_start_matches("lib/")
         .trim_start_matches("app/");
-    if path.contains(".lproj/") {
+    static PREFIX: OnceLock<Regex> = OnceLock::new();
+    if PREFIX
+        .get_or_init(|| {
+            Regex::new(r"(^|/)[a-z]{2,3}([-_][A-Za-z0-9]{2,8})*\.[^/]+\.[^.]+$").unwrap()
+        })
+        .is_match(path)
+        || path.contains(".lproj/")
+    {
         return true;
     }
     LOCALE.get_or_init(|| Regex::new(r"(^|/|[._-])[a-z]{2,3}([-_][A-Za-z0-9]{1,8})*(/|\.[^.]+$)|(^|/)values(?:-[^/]+)?/[^/]+\.xml$|\.lproj/|/LC_MESSAGES/").unwrap()).is_match(path)
@@ -436,7 +456,7 @@ pub fn cli(args: &[String]) -> Result<i32, String> {
     println!(
         "{}",
         serde_json::json!({
-            "files":paths,"sources":snapshot.sources,"references":snapshot.references,
+            "files":paths,"candidates":snapshot.candidates,"sources":snapshot.sources,"references":snapshot.references,
             "warnings":snapshot.warnings
         })
     );

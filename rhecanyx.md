@@ -6,6 +6,10 @@
 
 **Doğrulanan düzenleme akışı** — Kaynak ve hedef metin geniş ekranda yan yana görünür. Yazarken karakter sayısı ve kalite durumu güncellenir. Taslaklar geçmişte incelenebilir. Kullanıcı filtreleri temizleyebilir ve kaynak ile hedef dilleri değiştirebilir. Tarayıcıda sentetik JSON ile denendi. macOS uygulamasında yeni düzenleyicinin açılışı ve hedef odağı doğrulandı. Taslak kaydı dosyayı değiştirmez.
 
+## Tüm dillerin anahtar karşılaştırması
+
+Genel bakışta kullanıcı temel dili seçer. Her dil için dosyalar, anahtar toplamı, eksik anahtarlar, boş çeviriler ve fazlalıklar görünür. Eksik anahtarlar listesi kaynak cümleyi ve o anahtarın bulunmadığı dilleri gösterir. Dil seçildiğinde ilgili karşılaştırma açılır. Beş dil içeren JSON, JavaScript ve PHP örneği macOS üzerinde tarandı. Statik JavaScript ve TypeScript desteği salt okunurdur. Dil bilgisi belirsiz dosyalara kullanıcı dil ve grup atayabilir. Tüm betikleri veya her dosya biçimini okuyabildiği iddia edilmemelidir.
+
 ## 28 Aralık 2026 · Ayarlar ve dil desteği
 
 Ayarlar proje açmadan kullanılabilir. Genel bölümünden arayüz ve sonraki projeler için varsayılan kaynak dili seçilebilir. Görünüm bölümünde açık veya koyu tema seçilir. Kalite kuralları açık projeye uygulanır. Hakkında bölümünde sürüm ve masaüstü güncelleme denetimi bulunur. Test paketinde yayın kanalı bağlı değildir.

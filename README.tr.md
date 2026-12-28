@@ -1,10 +1,14 @@
 # VisuaL10n
 
-Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. macOS arm64 üzerinde ön yüz ve masaüstü geliştirme sürümü derlendi. 24 Node ve 15 Rust testi geçti. Sunucusuz geliştirme sürümü için npm run desktop:standalone kullanılır. Bu komut imzalı yükleyici oluşturmaz.
+Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. macOS arm64 üzerinde ön yüz ve masaüstü geliştirme sürümü derlendi. 29 Node ve 16 Rust testi geçti. Sunucusuz geliştirme sürümü için npm run desktop:standalone kullanılır. Bu komut imzalı yükleyici oluşturmaz.
 
 Çeviri tablosunda Ctrl veya Cmd ile F aramayı açar. Düzenleyicide Ctrl veya Cmd ile Enter taslağı kaydeder. Ctrl veya Cmd ile S geçmişi açar. Değişikliklerin kalıcı olması için ayrıca uygulayın veya dışa aktarın.
 
 [Kullanım kılavuzu](using.md) · Ayarlar içinde arayüz dili, varsayılan kaynak, tema, proje kalite kuralları ve Hakkında bulunur. 14 arayüz dilinin sekizi kısmen çevrildi. İngilizce dosyası gerekmez. macOS için yerel test paketi `npm run desktop:qa` komutuyla oluşturulur.
+
+## Tüm dilleri karşılaştırma
+
+Projeler ekranından ortak dil klasörünü tarayın. Genel bakışta temel dili seçin. Tüm diller tablosunda anahtar sayıları, eksikler, boş değerler ve fazlalıklar görünür. Eksik anahtarları genişletip kaynak cümle üzerinden ilgili dile geçin. Statik JavaScript ve TypeScript sözlükleri salt okunurdur. Algılanamayan dosyalara dil ve grup atayıp yeniden tarayın.
 
 ## Kurulum ve kullanım
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added all-language key counts and missing source text in Overview, per-language comparison filters, manual language assignment, and read-only static JS and TS dictionaries.
+
 - Used the supplied icon and wordmark. Moved theme, language, version and update checks into Settings. Added a source language preference and fixed recognition of script and region names.
 - Split interface strings into 14 JSON files, including eight partial packs. Added the [user guide](using.md).
 - Added a macOS QA bundle script, tests for locale packs, an offline suggestion panel test, loopback provider checks and SQLite recovery tests.

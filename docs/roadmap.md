@@ -1,5 +1,7 @@
 # Roadmap
 
+The fifth verification pass covers the multi-language Overview, source switching, missing keys by group and language, and folder discovery for static scripts. macOS scanned five disposable JSON, JS and PHP files together. Chromium exercised manual mapping and switching from English to Spanish. 29 Node tests and 16 Rust tests passed. See [usage](../using.md).
+
 The fourth verification run passed 24 Node tests, 12 Rust unit tests and 3 Rust CLI integration tests. The macOS QA app used Japanese and Turkish JSON files to test Escape, keyboard draft saving, disk writes, rescanning and restoration. The offline provider UI and Rust loopback tests passed. Recovery checks covered a second-file conflict and reopening a simulated pending UTF-16 journal. See [test results](../test.md).
 
 Settings is available before opening a project. It includes language, preferred source, appearance, quality rules and About. The existing brand assets are used in the sidebar and About panel. Run `npm run desktop:qa` on macOS to assemble a local debug app with its own identifier.

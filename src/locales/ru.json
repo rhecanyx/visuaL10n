@@ -81,5 +81,13 @@
   "Preview": "Просмотр",
   "Preview files before applying them.": "Проверьте файлы перед применением.",
   "Waiting for provider…": "Ожидание ответа…",
-  "Request one suggestion": "Запросить перевод"
+  "Request one suggestion": "Запросить перевод",
+  "All languages": "Все языки",
+  "Base language": "Базовый язык",
+  "Language": "Язык",
+  "Keys": "Ключи",
+  "Missing keys": "Недостающие ключи",
+  "Includes drafts": "Включая черновики",
+  "Assign language": "Назначить язык",
+  "Scan again": "Сканировать снова"
 }

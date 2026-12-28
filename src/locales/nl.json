@@ -81,5 +81,13 @@
   "Preview": "Voorbeeld",
   "Preview files before applying them.": "Controleer bestanden voor toepassing.",
   "Waiting for provider…": "Wachten op antwoord…",
-  "Request one suggestion": "Suggestie aanvragen"
+  "Request one suggestion": "Suggestie aanvragen",
+  "All languages": "Alle talen",
+  "Base language": "Basistaal",
+  "Language": "Taal",
+  "Keys": "Sleutels",
+  "Missing keys": "Ontbrekende sleutels",
+  "Includes drafts": "Inclusief concepten",
+  "Assign language": "Taal toewijzen",
+  "Scan again": "Opnieuw scannen"
 }

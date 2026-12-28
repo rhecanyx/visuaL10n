@@ -81,5 +81,13 @@
   "Preview": "Prévia",
   "Preview files before applying them.": "Revise os arquivos antes de aplicar.",
   "Waiting for provider…": "Aguardando resposta…",
-  "Request one suggestion": "Solicitar sugestão"
+  "Request one suggestion": "Solicitar sugestão",
+  "All languages": "Todos os idiomas",
+  "Base language": "Idioma base",
+  "Language": "Idioma",
+  "Keys": "Chaves",
+  "Missing keys": "Chaves ausentes",
+  "Includes drafts": "Inclui rascunhos",
+  "Assign language": "Atribuir idioma",
+  "Scan again": "Analisar novamente"
 }

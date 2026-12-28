@@ -190,5 +190,13 @@
   "Preview": "Önizle",
   "Preview files before applying them.": "Uygulamadan önce dosyaları önizleyin.",
   "Waiting for provider…": "Sağlayıcı bekleniyor…",
-  "Request one suggestion": "Öneri iste"
+  "Request one suggestion": "Öneri iste",
+  "All languages": "Tüm diller",
+  "Base language": "Temel dil",
+  "Language": "Dil",
+  "Keys": "Anahtarlar",
+  "Missing keys": "Eksik anahtarlar",
+  "Includes drafts": "Taslaklar dahil",
+  "Assign language": "Dosyaya dil ata",
+  "Scan again": "Eşlemeleri uygulamak için klasörü tekrar tarayın veya dosyaları yeniden seçin."
 }

@@ -190,5 +190,13 @@
   "Preview": "Preview",
   "Preview files before applying them.": "Preview files before applying them.",
   "Waiting for provider…": "Waiting for provider…",
-  "Request one suggestion": "Request one suggestion"
+  "Request one suggestion": "Request one suggestion",
+  "All languages": "All languages",
+  "Base language": "Base language",
+  "Language": "Language",
+  "Keys": "Keys",
+  "Missing keys": "Missing keys",
+  "Includes drafts": "Includes drafts",
+  "Assign language": "Assign language",
+  "Scan again": "Scan again"
 }

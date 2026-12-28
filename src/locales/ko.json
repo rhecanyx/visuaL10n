@@ -81,5 +81,13 @@
   "Preview": "미리 보기",
   "Preview files before applying them.": "적용 전에 파일을 확인하세요.",
   "Waiting for provider…": "응답 대기 중…",
-  "Request one suggestion": "제안 요청"
+  "Request one suggestion": "제안 요청",
+  "All languages": "모든 언어",
+  "Base language": "기준 언어",
+  "Language": "언어",
+  "Keys": "키 수",
+  "Missing keys": "누락된 키",
+  "Includes drafts": "초안 포함",
+  "Assign language": "언어 지정",
+  "Scan again": "다시 검사"
 }

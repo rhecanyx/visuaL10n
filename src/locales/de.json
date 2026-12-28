@@ -190,5 +190,13 @@
   "Preview": "Vorschau",
   "Preview files before applying them.": "Dateien vor dem Anwenden prüfen.",
   "Waiting for provider…": "Warte auf Anbieter…",
-  "Request one suggestion": "Vorschlag anfordern"
+  "Request one suggestion": "Vorschlag anfordern",
+  "All languages": "Alle Sprachen",
+  "Base language": "Basissprache",
+  "Language": "Sprache",
+  "Keys": "Schlüssel",
+  "Missing keys": "Fehlende Schlüssel",
+  "Includes drafts": "Mit Entwürfen",
+  "Assign language": "Sprache zuweisen",
+  "Scan again": "Erneut scannen"
 }

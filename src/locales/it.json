@@ -190,5 +190,13 @@
   "Preview": "Anteprima",
   "Preview files before applying them.": "Controlla i file prima di applicare.",
   "Waiting for provider…": "In attesa…",
-  "Request one suggestion": "Richiedi suggerimento"
+  "Request one suggestion": "Richiedi suggerimento",
+  "All languages": "Tutte le lingue",
+  "Base language": "Lingua di riferimento",
+  "Language": "Lingua",
+  "Keys": "Chiavi",
+  "Missing keys": "Chiavi mancanti",
+  "Includes drafts": "Bozze incluse",
+  "Assign language": "Assegna lingua",
+  "Scan again": "Ripeti scansione"
 }

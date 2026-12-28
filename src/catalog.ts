@@ -5,7 +5,7 @@ import {schema} from './icu.ts'
 import {type PoDetails,literals,literalFormat,gettext,jsonComments} from './formats.ts'
 export type InputFile = { path: string, text: string, encoding?:import('./encoding.ts').Encoding, columns?:string[], raw?:string|null, language?:string, group?:string }
 export type Snapshot = {
-  files: InputFile[], references: { path: string, line: number, key: string }[],
+  candidates?:string[], files: InputFile[], references: { path: string, line: number, key: string }[],
   sources: number, warnings: string[]
 }
 export type Cell = { readOnly?:boolean, file: string, value: string, note?:string, po?:PoDetails }
@@ -20,7 +20,10 @@ export function identify(path: string) {
     try{return !!Intl.getCanonicalLocales(s.replaceAll('_','-'))[0]}catch{return false}
   }}
   const stem = name.replace(/\.[^.]+$/, '')
-  const suffix = locale.test(stem)&&/^[a-z]{2,3}_(?:[A-Z][a-z]{3}(?:_(?:[A-Z]{2}|\d{3}))?|[A-Z]{2}|\d{3})$/.test(stem)?null:stem.match(/[._]([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)$/)
+  const reserved=['app','lib','res','src']
+  const standalone=locale.test(stem)&&!reserved.includes(stem.split(/[-_]/)[0])&&/^[a-z]{2,3}[-_](?:[a-z]{4}(?:[-_](?:[a-z]{2}|\d{3}))?|[a-z]{2}|\d{3})$/i.test(stem)
+  const suffix=standalone?null:stem.match(/[._-]([a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)$/)
+  const prefix=stem.match(/^([a-z]{2,3}(?:[-_][A-Z][a-z]{3})?(?:[-_](?:[A-Z]{2}|\d{3}))?)[.](.+)$/)
   let language = ''
   let group = name
   const lproj=parts.findIndex(x=>x.endsWith('.lproj'))
@@ -32,14 +35,17 @@ export function identify(path: string) {
     language=parts[lproj].slice(0,-6)
     if(language==='Base')language='und'
     parts[lproj]='{locale}.lproj'
-  }else if (locale.test(stem) && !parts.some(x=>locale.test(x) && !['src','app','lib','res'].includes(x)) && !suffix) {
+  }else if(prefix && !reserved.includes(prefix[1]) && !suffix){
+    language=prefix[1]
+    group='{locale}.'+prefix[2]+name.slice(stem.length)
+  }else if (locale.test(stem) && !reserved.includes(stem) && !parts.some(x=>locale.test(x) && !reserved.includes(x)) && !suffix) {
     language = stem
     group = name.endsWith('.po')?'messages.{locale}.po':name.replace(stem, '{locale}')
   } else if (suffix) {
     language = suffix[1]
     group = stem.slice(0, suffix.index) + '.{locale}' + name.slice(stem.length)
   } else {
-    const index = parts.reduce((last, part, i) => (locale.test(part)&&!['src','app','lib','res'].includes(part)) || /^values(-[a-z]{2})?$/.test(part) ? i : last, -1)
+    const index = parts.reduce((last, part, i) => (locale.test(part)&&!reserved.includes(part)) || /^values(-[a-z]{2})?$/.test(part) ? i : last, -1)
     if(index<0 && /\.(properties|resx|pot)$/.test(name))return {language:'und',group:[...parts,stem+'.{locale}.'+(name.endsWith('.pot')?'po':name.split('.').pop())].join('/')}
     if (index < 0) throw Error('Cannot detect locale')
     language = parts[index].replace(/^values-/, '').replace(/^values$/, 'und')
@@ -52,6 +58,41 @@ export function identify(path: string) {
   return { language: Intl.getCanonicalLocales(language.replaceAll('_','-'))[0], group: [...parts, group].join('/') }
 }
 
+export function scriptDictionary(file:InputFile){
+  return /\.(?:[cm]?js|ts)$/.test(file.path) && !(/\.ts$/.test(file.path) && /^\s*</.test(file.text))
+}
+
+// Never import or execute project scripts. Only a single literal object is accepted.
+function scriptStrings(file:InputFile){
+  let body=file.text.replace(/^(?:\s|\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*/,'')
+    .replace(/^(?:export\s+default\s*|module\.exports\s*=\s*|export\s+const\s+[$\w]+\s*=\s*)/,'')
+    .replace(/}\s*(?:as\s+const\s*)?;?\s*$/,'}')
+  const binding=body.match(/^const\s+([$\w]+)\s*=\s*(\{[\s\S]*\})\s*(?:as\s+const\s*)?;?\s*(?:export\s+default\s+|module\.exports\s*=\s*)\1\s*;?\s*$/)
+  if(binding)body=binding[2]
+  if(!body.startsWith('{'))throw Error('Expected a static object export')
+  return json5Strings({path:file.path,text:body})
+}
+
+// Match equivalent paths with different extensions only when there is one file per language.
+// Keep the assignment on the input so preview verification uses the same row identities.
+export function alignDictionaries(files:InputFile[]){
+  const families=new Map<string,{file:InputFile,language:string,group:string}[]>()
+  for(const file of files){
+    if(file.group||file.language||!(scriptDictionary(file)||/\.(json[5c]?|php|ya?ml|properties|strings)$/.test(file.path)))continue
+    try{
+      const {group,language}=identify(file.path)
+      const family=group.replace(/\.[^.]+$/,'')
+      const list=families.get(family)??[]
+      list.push({file,language,group})
+      families.set(family,list)
+    }catch{/* Unidentified files are shown for manual mapping. */}
+  }
+  for(const [family,list] of families){
+    if(new Set(list.map(x=>x.group)).size<2 || new Set(list.map(x=>x.language)).size!==list.length)continue
+    for(const {file,language} of list){file.language=language;file.group=family}
+  }
+}
+
 const locked=new WeakMap<InputFile,Set<string>>()
 const notes=new WeakMap<InputFile,Map<string,PoDetails>>()
 function entries(file: InputFile) {
@@ -61,7 +102,9 @@ function entries(file: InputFile) {
     values.set(key, value)
   }
   const text = file.text.replace(/^\uFEFF/, '')
-  if(file.path.endsWith('.json5')){
+  if(scriptDictionary(file)){
+    return scriptStrings(file)
+  }else if(file.path.endsWith('.json5')){
     for(const [key,value] of json5Strings(file))add(key,value)
   } else if(/\.(stringsdict|xml|resx|xlf|xliff|ts)$/.test(file.path)){
     for(const row of xmlCatalog(file.path,file.text))add(row.key,row.value)
@@ -113,7 +156,7 @@ function entries(file: InputFile) {
     }
     if (file.path.endsWith('.arb')) for (const k of values.keys()) if (k.startsWith('["@')) values.delete(k)
   }
-  if (!values.size) throw Error('No supported strings')
+  if (!values.size && !(/\.json$/.test(file.path)&&/^\s*\{\s*\}\s*$/.test(text)) && !file.path.endsWith('.php')) throw Error('No supported strings')
   return values
 }
 
@@ -165,7 +208,7 @@ export function catalog(snapshot: Snapshot) {
         commit()
         continue
       }
-      if(/\.(xlf|xliff|ts)$/.test(file.path)||file.path.endsWith('.xml')&&/<(?:\w+:)?xliff\b/.test(file.text)){
+      if((/\.(xlf|xliff|ts)$/.test(file.path)&&!scriptDictionary(file))||file.path.endsWith('.xml')&&/<(?:\w+:)?xliff\b/.test(file.text)){
         const units=xmlCatalog(file.path,file.text)
         if(!units.length)throw Error('No translation units')
         for(const u of units){
@@ -220,15 +263,17 @@ export function catalog(snapshot: Snapshot) {
       const values = cache.get(file)??entries(file)
       cache.set(file,values)
       const metadata=file.path.endsWith('.arb')?JSON.parse(file.text.replace(/^\uFEFF/,'')):null
-      if(!file.path.endsWith('.pot')&&locked.get(file)?.size!==values.size)mapTarget(group,language)
+      const readOnly=file.path.endsWith('.pot')||scriptDictionary(file)
+      if(!readOnly&&locked.get(file)?.size!==values.size)mapTarget(group,language)
       for (const [key,value] of values) {
         const row=stage(group,key)
         if(row.cells.has(language))throw Error('Duplicate locale '+language)
         const meta=metadata?.['@'+(/^\["(?:[^"\\]|\\.)*"\]$/.test(key)?JSON.parse(key)[0]:key)]
         const note=meta?[meta.description,Object.keys(meta.placeholders??{}).join(', ')].filter(Boolean).join(' · '):undefined
-        row.cells.set(language, {file:file.path,value,note,readOnly:locked.get(file)?.has(key)||file.path.endsWith('.pot'),po:notes.get(file)?.get(key)})
+        row.cells.set(language, {file:file.path,value,note,readOnly:locked.get(file)?.has(key)||readOnly,po:notes.get(file)?.get(key)})
       }
       commit()
+      locales.add(language)
     } catch (e) { warnings.push(file.path + ' · ' + String(e)) }
   }
   return {mapping,rows:[...rows.values()], locales:[...locales].sort(), warnings, accepted,files:accepted.size,

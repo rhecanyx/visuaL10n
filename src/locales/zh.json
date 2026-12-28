@@ -81,5 +81,13 @@
   "Preview": "预览",
   "Preview files before applying them.": "应用前请预览文件。",
   "Waiting for provider…": "等待响应…",
-  "Request one suggestion": "请求建议"
+  "Request one suggestion": "请求建议",
+  "All languages": "所有语言",
+  "Base language": "基准语言",
+  "Language": "语言",
+  "Keys": "键数",
+  "Missing keys": "缺失的键",
+  "Includes drafts": "包含草稿",
+  "Assign language": "分配语言",
+  "Scan again": "重新扫描"
 }

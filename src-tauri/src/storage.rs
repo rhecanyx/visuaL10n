@@ -244,7 +244,10 @@ pub async fn changed(app: AppHandle) -> Result<Vec<PathBuf>, String> {
                 "pot" | "resx" | "properties" | "xcstrings" | "xlf" | "xliff" | "arb"
             ) || (matches!(
                 ext,
-                "csv"
+                "js" | "mjs"
+                    | "cjs"
+                    | "ts"
+                    | "csv"
                     | "tsv"
                     | "json"
                     | "json5"

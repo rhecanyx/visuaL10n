@@ -1,5 +1,13 @@
 # VisuaL10n toplu doğrulama planı
 
+## Beşinci tur — Dil klasörü ve temel dil karşılaştırması
+
+- [x] 29 Node, 12 Rust birim ve 4 Rust CLI testi geçti. Tip kontrolü, Vite, macOS QA derlemesi, cargo fmt ve sıkı Clippy geçti.
+- [x] macOS QA içinde geçici lang klasöründeki en.json, tr.js, es.json, fr.php ve de.json birlikte tarandı. Türkçe 5, İspanyolca 1, Fransızca 3 eksik gösterdi. key99 satırından es seçildiğinde yalnızca ilgili İngilizce metin ve eksik hedef açıldı.
+- [x] Chromium üzerinde 100/95/99 anahtarlı en/tr/es ve iki ek dil denendi. İspanyolca temel dil olunca Türkçede 4 eksik, İngilizcede 1 fazla bulundu. Filtrelenmiş karşılaştırma 4 satır gösterdi. messages.php dosyasına tr ve aynı grup atanıp dosyalar tekrar seçilince eksik sayı 1 oldu.
+- [x] Otomatik testler eşit sayıda ama farklı anahtarları, boş değerleri, eksik dosya gruplarını, boş JSON nesnesini, taslak etkisini, iç içe PHP klasörlerini, statik betikleri ve dinamik ifadelerin reddini kapsıyor. Son eklenen bağlı sabit dışa aktarımı ve küçük harfli bölge kodları Node üzerinde denendi.
+- [ ] Aynı iş akışının Windows ve Linux masaüstü doğrulaması bekliyor.
+
 ## 28 Aralık 2026 · Dördüncü tur — macOS arm64 ve Chromium
 
 - [x] npm run typecheck, npm run build, npm test (24/24), cargo fmt --check, kilitli tüm hedefler için Clippy -D warnings, cargo test --locked (12 birim ve 3 CLI), örnek npm run validate --fail-on error ve git diff --check geçti.

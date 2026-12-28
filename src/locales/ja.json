@@ -81,5 +81,13 @@
   "Preview": "プレビュー",
   "Preview files before applying them.": "適用前にファイルを確認してください。",
   "Waiting for provider…": "応答を待っています…",
-  "Request one suggestion": "候補を取得"
+  "Request one suggestion": "候補を取得",
+  "All languages": "すべての言語",
+  "Base language": "基準言語",
+  "Language": "言語",
+  "Keys": "キー数",
+  "Missing keys": "不足しているキー",
+  "Includes drafts": "下書きを含む",
+  "Assign language": "言語を割り当てる",
+  "Scan again": "再スキャン"
 }
