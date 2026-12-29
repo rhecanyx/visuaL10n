@@ -28,7 +28,7 @@
 
 ### Sınırlar
 
-- [ ] Otomatik izin incelemesi kullanım sınırı nedeniyle npm run desktop:dev komutunu çalıştırmadı. Tarayıcı dev:poll ile, masaüstü ayrı QA paketiyle sınandı. Standart Tauri geliştirme ve paketleme akışı, desktop:poll ile tam açılış ve imzalı kurulum/güncelleme doğrulanmadı.
+- [ ] Otomatik izin incelemesi kullanım sınırı nedeniyle npm run desktop:dev komutunu çalıştırmadı. Tarayıcı dev:poll ile, masaüstü ayrı QA paketiyle sınandı. Daha sonra ayrı izin verilen desktop:poll Vite ve Rust uygulamasını başlattı ancak com.apple.hiservices-xpcservice bağlantı hatası verdi. Pencere görünmedi. Ctrl+C sonrası 1420 portunda dinleyici kalmadı. Standart Tauri geliştirme ve paketleme akışı, desktop:poll ile tam açılış ve imzalı kurulum/güncelleme doğrulanmadı.
 - [ ] Aşağıdaki eski listelerde kısmen denenen maddeler açık bırakıldı. Özellikle tüm biçim varyantları, macOS sistem yazı boyutu değişiklikleri, klavyeyle tüm tablo geçişleri, eşzamanlı yazma yarışları ve gerçek disk doluluğu için tam manuel doğrulama yok. VoiceOver, gerçek AI servisleri ve diğer platformlar kapsam dışında.
 
 ## Beşinci tur — Dil klasörü ve temel dil karşılaştırması
@@ -94,7 +94,7 @@ macOS arm64, Node 24.16.0, npm 11.13.0, Cargo 1.99.1. Yalnız sentetik dosyalar 
 ## A · Kurulum ve derleme
 
 - [x] macOS üzerinde klasör izleme EMFILE verirken Vite polling modunda localhost:1420 HTTP 200 döndü ve geçici TypeScript dosyası için change olayı alındı. npm run typecheck ve node --check scripts/desktop-poll.mjs geçti.
-- [ ] npm run desktop:poll ile çevrimiçi tam başlatma, pencere, IPC ve kapatınca portun serbest kalmasını doğrula. Çevrimdışı deneme Tauri izleyicisine takılmadan Cargo’ya ulaştı ve eksik git2 nedeniyle 101 ile durdu.
+- [ ] npm run desktop:poll ile çevrimiçi tam başlatma, pencere, IPC ve kapatınca portun serbest kalmasını doğrula. Son deneme Cargo aşamasını geçti, macOS pencere bağlantısında durdu. Altıncı tur kaydına bakın.
 
 - [x] Temiz kopyada Node 24 ile npm ci, npm run typecheck ve npm run build çalıştır. Çıktıdaki CSS, JS ve giriş sayfasını aç.
 - [ ] src-tauri altında Cargo bağımlılıklarını çöz, Cargo.lock değişikliklerini incele. cargo fmt --check, cargo clippy --all-targets -- -D warnings ve cargo test çalıştır. Sıfır test sonucunu özellik kanıtı sayma.
