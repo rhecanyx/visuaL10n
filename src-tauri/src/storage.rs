@@ -75,10 +75,11 @@ pub fn apply_copy(app: AppHandle, state: State<Session>, edits: Vec<Edit>) -> Re
             let body = text.trim_start_matches('\u{feff}');
             match extension {
                 "json" | "xcstrings" | "arb" => {
-                    serde_json::from_str::<serde_json::Value>(body).map_err(err)?;
+                    serde_json::from_str::<crate::cli::dictionary::Dictionary>(body)
+                        .map_err(err)?;
                 }
                 "jsonc" | "json5" => {
-                    json5::from_str::<serde_json::Value>(body).map_err(err)?;
+                    json5::from_str::<crate::cli::dictionary::Dictionary>(body).map_err(err)?;
                 }
                 "yaml" | "yml" => {
                     serde_yaml_ng::from_str::<serde_yaml_ng::Value>(body).map_err(err)?;
@@ -266,9 +267,19 @@ pub fn resources(
     state: State<Session>,
     payload: Option<String>,
 ) -> Result<String, String> {
+    resource_payload(
+        &database(&app)?,
+        state.path()?.display().to_string(),
+        payload,
+    )
+}
+
+fn resource_payload(
+    db: &rusqlite::Connection,
+    root: String,
+    payload: Option<String>,
+) -> Result<String, String> {
     use rusqlite::OptionalExtension;
-    let root = state.path()?.display().to_string();
-    let db = database(&app)?;
     if let Some(value) = payload {
         if value.len() > 4194304 {
             return Err("Resource limit exceeded".into());
@@ -485,5 +496,43 @@ mod recovery_tests {
         );
         restore_entry(root, &db, &mut files, 1).unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+    }
+
+    #[test]
+    fn full_journal_prevents_writes() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let mut db = rusqlite::Connection::open(root.join("full.sqlite")).unwrap();
+        crate::migrations::migrate(&db).unwrap();
+        let pages: i64 = db.query_row("PRAGMA page_count", [], |r| r.get(0)).unwrap();
+        db.pragma_update(None, "max_page_count", pages).unwrap();
+        let file = root.join("en.json");
+        let original = "a".repeat(65536);
+        fs::write(&file, &original).unwrap();
+        let mut files = Baselines::from([(file.clone(), snapshot(&root, &file).unwrap())]);
+        let edit = Edit {
+            path: "en.json".into(),
+            original: original.clone(),
+            edited: "new".into(),
+        };
+        let reason = commit_edits(root, &mut db, &mut files, vec![edit]).unwrap_err();
+        assert!(reason.contains("full"), "{reason}");
+        assert_eq!(fs::read_to_string(&file).unwrap(), original);
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM journal", [], |r| r.get::<_, i32>(0))
+                .unwrap(),
+            0
+        );
+    }
+
+    #[test]
+    fn resources_are_scoped_and_size_limited() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        crate::migrations::migrate(&db).unwrap();
+        let saved = r#"{"terms":[]}"#.to_string();
+        resource_payload(&db, "root-a".into(), Some(saved.clone())).unwrap();
+        assert!(resource_payload(&db, "root-a".into(), Some("a".repeat(4194305))).is_err());
+        assert_eq!(resource_payload(&db, "root-b".into(), None).unwrap(), "[]");
+        assert_eq!(resource_payload(&db, "root-a".into(), None).unwrap(), saved);
     }
 }

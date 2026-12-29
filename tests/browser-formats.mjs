@@ -25,3 +25,29 @@ for(const text of ['<!DOCTYPE x SYSTEM "file:///invalid"><x/>','<resources><stri
   if(!read({path:'en.xml',text}).warnings.length)throw Error('Unsafe input accepted')
 }
 document.body.textContent=JSON.stringify({checks,rejected:2})
+
+function editXml(path,text,transform){
+  const file={path,text},row=read(file).rows[0]
+  const before=row.cells.get('tr').value
+  return preview(file,[{id:row.id,key:row.key,group:row.group,locale:'tr',before,value:transform(before)}]).text
+}
+function reject(fn){
+  try{fn()}catch{return}
+  throw Error('Unsafe XML edit permitted')
+}
+const android=body=>'<resources><string name="title">'+body+'</string></resources>'
+const cdata=android('<![CDATA[test]]>')
+if(editXml('tr.xml',cdata,()=>'<A&B>')!==android('<![CDATA[<A&B>]]>'))throw Error('CDATA lost')
+reject(()=>editXml('tr.xml',cdata,()=>']]>'))
+for(const raw of ['x<!--note-->y','x<![CDATA[y]]>','<b>test <i>nested</i></b>'])
+  reject(()=>editXml('tr.xml',android(raw),()=>'new'))
+const mixed=android('<b>test <i>nested</i></b>')
+if(editXml('tr.xml',mixed,v=>v.replace('nested','a & b'))!==mixed.replace('nested','a &amp; b'))throw Error('Markup lost')
+const resources=read({path:'values-pt-rBR/strings.xml',text:'<resources><string name="id" translatable="false">x</string><string-array name="a"><item>A</item><item>B</item></string-array><plurals name="p"><item quantity="other">C</item></plurals></resources>'})
+if(resources.rows.length!==3||!resources.locales.includes('pt-BR'))throw Error('Android locales '+resources.locales)
+const resx=read({path:'tr.resx',text:'<root><data name="x" type="System.Byte[]"><value>A</value></data><data name="s"><value>X</value><comment>Context</comment></data></root>'})
+if(resx.rows.length!==1||resx.rows[0].cells.get('tr').note!=='Context')throw Error('RESX context')
+const files=['first','second'].map(id=>'<file id="'+id+'"><unit id="same"><segment id="a"><source>Open</source><target>Aç</target></segment></unit></file>')
+const xliff='<xliff version="2.0" srcLang="en" trgLang="tr">'+files.join('')+'</xliff>'
+if(editXml('tr.xliff',xliff,()=> 'Açın')!==xliff.replace('Aç','Açın'))throw Error('XLIFF file identity')
+document.body.textContent+=' CDATA, inline codes, Android, RESX and XLIFF passed'

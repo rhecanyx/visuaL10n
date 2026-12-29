@@ -15,7 +15,7 @@ mockIPC((command,args)=>{
     jobs.delete(args.job)
     return
   }
-  if(command!=='suggest'||!args.local)throw Error('Unexpected IPC')
+  if(command!=='suggest'||(!args.local&&args.model!=='offline-test'))throw Error('Unexpected IPC')
   requests++
   if(mode==='wait')return new Promise((_,reject)=>jobs.set(args.job,reject))
   if(mode==='error')throw Error('offline')
@@ -70,6 +70,35 @@ async function run(){
   await click('Accept as draft')
   await until(()=>saved.length===1,'draft')
   if(!saved[0].value||counts.rejected!==1||counts.accepted!==1||requests!==5||jobs.size)throw Error('unexpected counters')
-  output.textContent=JSON.stringify({passed:true,counts,requests})
+  const localCounts={...counts}
+  fill(find('fieldset select'),'cloud')
+  await until(()=>find('fieldset input[type=number]'),'rates')
+  fill(find('fieldset input'),'offline-test')
+  await until(()=>find('fieldset input').value==='offline-test','model')
+  const [input,price,limit]=document.querySelectorAll('fieldset input[type=number]')
+  const one=()=>button('Request one suggestion')
+  if(!one().disabled)throw Error('missing pricing allowed')
+  for(const field of [input,price]){fill(field,'1');await until(()=>field.value==='1','rate')}
+  fill(limit,'0.003')
+  await until(()=>!one().disabled,'single reservation')
+  await click('Request batch')
+  await until(()=>find('details [role=status]').textContent===tr('Budget exceeded'),'batch cap')
+  if(requests!==5)throw Error('overspent')
+  await click('Request one suggestion')
+  await click('Confirm')
+  await until(()=>counts.received===4&&one()?.disabled,'spent')
+  fill(limit,'0.02')
+  mode='error'
+  await click('Request batch')
+  await click('Confirm')
+  await until(()=>counts.failed===3,'two failures')
+  mode='success'
+  const retry=[...document.querySelectorAll('details button')].find(b=>b.textContent.includes('2'))
+  retry.click()
+  await click('Confirm')
+  await until(()=>counts.received===6,'retry')
+  fill(find('fieldset input'),'new-model')
+  await until(()=>!input.value&&!price.value&&one()?.disabled,'price reset')
+  output.textContent=JSON.stringify({passed:true,localCounts,counts,requests})
 }
 run().catch(e=>{output.textContent='FAIL '+e.message}).finally(()=>{root.unmount();clearMocks()})

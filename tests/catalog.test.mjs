@@ -90,3 +90,54 @@ test('history keeps mapped languages and groups separate for repeated keys',()=>
   assert.equal(historyDiff(file.path,text,text.replace('Aç','Açın'),file),'sheet.csv\nA · x · tr\n− Aç\n+ Açın')
   assert.equal(historyDiff('messages.json','{"old":"A"}','{"new":"B"}'),'messages.json\nold\n− A\n+ ∅\nnew\n− ∅\n+ B')
 })
+
+import {schema} from '../src/icu.ts'
+test('ICU nesting, ordinal, styles, quotes, exact numbers and invalid branches',()=>{
+  const item='{count, plural, offset:1 =0 {none} one {one} other {{who, select, team {# members} other {#}}}}'
+  assert.doesNotThrow(()=>schema(item,'en'))
+  assert.doesNotThrow(()=>schema("{n, selectordinal, one {1} two {2} few {3} other {#}} '{skip}' {t, time, short} {d, date, long} {x, number, integer} {z, duration} {m, spellout} {k, ordinal}",'en'))
+  for(const invalid of ['{a, plural, one {x}}','{a, select, other {x} other {y}}','{a, plural, =z {x} other {y}}','{d, date, }','{x, select, other {'.repeat(45)+'}}'.repeat(45)])assert.throws(()=>schema(invalid))
+})
+test('JSON5 literal keys, escaped characters, continuation and stale text',()=>{
+  const file={path:'tr.json5',text:"{ 'a.b': 'a\\x21', a:{b:'\\u00c7'}, 'list[0]':'literal', list:['line\\\nend'], }"}
+  const rows=read(file).rows
+  assert.deepEqual(rows.map(row=>row.cells.get('tr').value),['a!','Ç','literal','lineend'])
+  assert.equal(new Set(rows.map(r=>r.key)).size,4)
+  assert.throws(()=>preview(file,[{...edit(rows[1],'Yeni'),before:'stale'}]))
+  assert.match(preview(file,[edit(rows[2],'Yeni')]).text,/Yeni/)
+})
+test('Apple device and plural variants with equal values remain independent',()=>{
+  const unit={stringUnit:{state:'translated',value:'Aç'}}
+  const variants={device:{mac:unit,iphone:unit},plural:{one:unit,other:unit}}
+  const file={path:'catalog.xcstrings',text:JSON.stringify({sourceLanguage:'en',strings:{Open:{localizations:{tr:{variations:variants}}},Skip:{shouldTranslate:false}}})}
+  const rows=read(file).rows
+  assert.equal(rows.length,4)
+  const result=preview(file,[edit(rows[0],'Bir'),edit(rows[2],'İki')])
+  assert.deepEqual(read({...file,text:result.text}).rows.map(r=>r.cells.get('tr').value),['Bir','Aç','İki','Aç'])
+})
+test('Unicode and line endings round-trip across supported byte orders',()=>{
+  for(const encoding of ['utf-8','utf-16le','utf-16be'])for(const newline of ['\n','\r\n']){
+    const text='\ufeff{'+newline+'"a":"😀"'+newline+'}'+newline
+    const file={path:'tr.json',...decodeInput(new Uint8Array(bytes(text,encoding)))}
+    const changed=preview(file,[edit(read(file).rows[0],'🟢')])
+    assert.equal(decodeInput(new Uint8Array(bytes(changed.text,encoding))).text,text.replace('😀','🟢'))
+  }
+  for(const data of [[0xff,0xfe,0x00,0xd8],[0xfe,0xff,0xdc,0],[0xff,0x80]])assert.throws(()=>decodeInput(Uint8Array.from(data)))
+})
+
+test('JSON5 rejects bare newlines and stray slashes',()=>{
+  for(const text of ["{a:'bad\nvalue'}","{a:'ok'}/"]){
+    assert.ok(read({path:'tr.json5',text}).warnings.length)
+  }
+})
+
+import {savedWorkspace} from '../src/savedWorkspace.ts'
+test('restore checks the entire saved workspace before replacing the session',()=>{
+  const data=read({path:'en.json',text:'{"x":"Open"}'},{path:'tr.json',text:'{"x":"Aç"}'})
+  const draft=edit(data.rows[0],'Açın')
+  const restore=value=>savedWorkspace(JSON.stringify({terms:[],...value}),data)
+  assert.deepEqual(restore({changes:[draft]}).changes,[draft])
+  assert.deepEqual(restore({}).changes,[])
+  for(const entry of [{rules:{}},{ignored:[]},{terms:{}},{reviewed:[null]},{changes:[draft,draft]},{changes:[{...draft,before:'stale'}]},{changes:[{...draft,value:2}]}])
+    assert.throws(()=>restore(entry))
+})

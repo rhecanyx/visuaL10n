@@ -49,6 +49,13 @@ test('CSV export and changed cell dry run',t=>{
   assert.equal(JSON.parse(run('import',0,...args)).changes.length,1)
   put('matrix.csv',matrix.replace('Hello','Wrong').replace('Merhaba','Selam'))
   run('import',2,...args)
+  const good='Group,Key,en,tr\n{locale}.json,title,Hello,Selam'
+  put('matrix.csv',good+'\n{locale}.json,title,Hello,Merhaba')
+  run('import',2,...args)
+  put('matrix.csv','Group,Key,en,tr,tr\n{locale}.json,title,Hello,Selam,Merhaba')
+  run('import',2,...args)
+  put('matrix.csv',Buffer.from('\ufeff'+good,'utf16le'))
+  assert.equal(JSON.parse(run('import',0,...args)).changes.length,1)
   assert.equal(get('tr.json'),original)
 })
 

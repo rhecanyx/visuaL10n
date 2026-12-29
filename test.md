@@ -1,5 +1,30 @@
 # VisuaL10n toplu doğrulama planı
 
+## Yedinci tur — macOS arm64
+
+### Elle doğrulanan akışlar
+
+- [x] `npm run desktop:live` geliştirme paketini hazırladı. Mac penceresi localhost:1420 üzerinden açıldı. Geçici klasör seçimi ve IPC çalıştı. İki dosyada 100 anahtarın 100’ü geçerli çıktı. Git deposu olmayan klasörde kök seçme uyarısı görüldü.
+- [x] ⌘F ve Tab ile ilk düzenleme düğmesine geçtim. İlk denemede End odağı belgeye taşıdı. Düzeltmeden sonra End ile key0099, Home ile key0000, oklar ve sayfa tuşlarıyla key0041, key0040 ve key0037 doğrulandı. Return ile açılan düzenleyici Escape ve taslak kaydından sonra odağı satıra geri verdi.
+- [x] İzleme kapalıyken taslağı yerel veritabanına kaydettim. Önizlemeden sonra geçici tr.json değerini dışarıdan değiştirdim. Onaylı yazma reddedildi. Yeni taramada ve uygulama yeniden açıldıktan sonra eski taslak reddedildi. Dış değer korundu. Kanal tanımsız güncelleme uyarısı görüldü. Pencereyi kapatıp geliştirme sunucusunu Ctrl+C ile durdurduktan sonra 1420 portu boştu.
+- [x] Chromium’da CSV için yinelenen satır, yanlış kaynak ve yinelenen dil sütunu reddedildi. UTF-16 LE BOM ile Merhaba → Selam önizlendi. Taslağa ekleme, geri alma, yineleme ve JSON farkı doğruydu.
+- [x] Site taslağında testlerin başlamadığına ilişkin eski ifade güncellendi. Açık görünümde 360 ve koyu görünümde 1440 pikselde yatay taşma yoktu. Logo yüklendi, beş bağlantının hedefi bulundu ve Tab odağı ilk bağlantıda görünürdü.
+
+### Kontrollü deneyler ve regresyonlar
+
+- [x] Sekiz eşzamanlı yazıcı ilk koşuyu geçti ancak tekrarda üçüncü koşuda ikisi de başarı bildirdi. Unix kilidi eklendikten sonra 100 koşunun her birinde yalnız bir yazıcı başarılı oldu. Kilide uymayan başka yazılımlar için mutlak koruma garantisi yok.
+- [x] Test veritabanında max_page_count sınırıyla SQLITE_FULL oluşturuldu. Özgün dosya korundu ve yarım günlük kaydı kalmadı. Gerçek Mac diski doldurulmadı. 4 MiB üzeri çalışma alanı önceki kaydı değiştirmedi. Başka proje kökü kaydı göremedi. Bozuk alanlar ve çakışan taslaklar yükleme öncesinde reddedildi.
+- [x] Tarayıcıda altı XML profili, CDATA ayraçları, geçersiz kapanış, karışık yorum, iç içe etiket, pt-BR Android dizileri ve çoğulları, RESX, iki dosyalı XLIFF denendi. RESX açıklaması ilk denemede kayboldu. Düzeltme sonrası tümü geçti. Yerel CLI’de Android dizi öğeleri yinelenen anahtar hatası veriyordu. Düzeltme sonrasında Android, RESX ve çok segmentli XLIFF dışa aktarma testleri geçti.
+- [x] Sahte IPC yerel ve bulut kiplerinde toplam 10 istek, 6 yanıt, 3 hata, 1 iptal, 1 kabul ve 1 ret üretti. Tekli ve toplu rezerv, limit aşımı, yeniden deneme ve model değişiminde fiyat sıfırlama doğrulandı. Yerel HTTP sunucusunda 401 ve zaman aşımı da denendi. Gerçek sağlayıcı veya gerçek anahtar kullanılmadı.
+- [x] İç içe ICU, ordinal, seçeneğin tekrarı, stil ve derinlik, JSON5 kaçışları ve hatalı satır sonları, aynı metinli Apple varyasyonları, UTF-8 ve UTF-16 LE/BE, CRLF, LF ve emoji denendi. İlk JSON5 örneğinde fazladan ters eğik çizgi, UTF-16 örneğinde Uint8Array bekleyen okuyucuya ArrayBuffer verilmesi testte düzeltildi.
+- [x] Gizli klasör ve dış bağlantı atlandı. Geçersiz kodlama ve 2 MiB üstü dosyalar uyarı verdi. 1.001 dosya ve 64 MiB üstü taramalar ayrı ayrı reddedildi.
+- [x] İzole kopyada npm ci, desktop:icons, üretim derlemesi ve o aşamadaki 35 Node testi geçti. Son çalışma ağacında 36 Node, 22 Rust birim ve 7 CLI testi, typecheck, Vite, macOS QA paketi, plist, cargo fmt, Clippy ve örnek doğrulama geçti.
+
+### Açık sınırlar
+
+- [ ] Standart Tauri CLI, desktop:dev ve --no-watch ile Cargo.toml izleyicisinde FSEventStreamStart hatası verdi. İzole imzasız desktop:package --debug --bundles app denemesi sandbox içinde ve dışında aynı aşamada durdu. Terminalde open -W çağrısı -10827 döndürdü. Ayrı Dev.app Mac uygulama arayüzü üzerinden açıldı. Bu doğrulama standart CLI sürecinin otomatik kapanışını kapsamaz.
+- [ ] Aşağıdaki önceki planlarda karma maddelerin yalnızca kaydedilmiş alt kontrolleri doğrulanmış sayılır. Tüm biçim varyantları, tüm çeviri dizeleri, sistem genelinde yazı boyutu değişiklikleri, fiziksel disk doluluğu ve güç kesintisi için tam manuel kapsama iddiası yok. İmzalı dağıtım, VoiceOver, gerçek AI sağlayıcıları ve diğer işletim sistemleri kapsam dışında.
+
 ## Altıncı tur — macOS arm64
 
 ### Mac uygulamasında elle doğrulananlar
@@ -135,7 +160,7 @@ Yukarıdaki dosya en.json, aşağıdaki dosya tr.json olsun.
 - [ ] YAML basit eşleme, yinelenen anahtar, etiket, anchor, alias ve özel karakterli metinleri dene. Destek dışı içeriği kayıpsız yazılabilir gösterme.
 - [ ] ARB metadata, tekil PO, properties, Android XML, RESX ve XLIFF için basit metin ile karmaşık varyantları karşılaştır. XML DTD ve harici entity erişimi olmamalı. Atlanan alanları kaydet.
 - [x] Kaynak taramasını kapalı ve açık dene. JS, TS, JSX, Vue ve PHP çağrıları için yol ve satırı kontrol et. Yorumlar ve dinamik anahtarlar kesin bulgu sayılmamalı. Kullanılmayan adaylar silinmemeli.
-- [ ] Geçici Git deposunda izlenmeyen, değişmiş ve çakışan dosyaları, yanlış kökü ve dalı kontrol et. Index ve çalışma ağacı değişmemeli.
+- [x] Geçici Git deposunda izlenmeyen, değişmiş ve çakışan dosyaları, yanlış kökü ve dalı kontrol et. Index ve çalışma ağacı değişmemeli.
 - [ ] Aynı kaynak metni iki farklı bağlamda dene. Eşleşmeler otomatik uygulanmamalı. Sözlükte terim ekle, sil, dışa aktar. Proje geçişinde terimler sızmamalı.
 - [ ] Node 24 ile npm run validate -- en.json tr.json çalıştır. B örneği çıkış 1, geçerli çeviriler 0, bozuk dosya veya yanlış argüman 2 vermeli. JSON çıktısını matris ile karşılaştır.
 
@@ -197,9 +222,9 @@ Tüm maddeler beklemede. Bu bölüm, yukarıdaki ilk tur beklentileriyle çeliş
 
 ### Ek kabul maddeleri
 
-- [ ] Masaüstünde taslak kaydet, yeniden aç ve yükle. Hedef metin değişmişse kayıt geri yüklenmemeli. Eski kayıt, 4 MiB üst sınırı, yanlış kök ve bozuk veri durumlarında mevcut oturumu koru.
+- [x] Masaüstünde taslak kaydet, yeniden aç ve yükle. Hedef metin değişmişse kayıt geri yüklenmemeli. Eski kayıt, 4 MiB üst sınırı, yanlış kök ve bozuk veri durumlarında mevcut oturumu koru.
 - [ ] Karakter sınırı ve gerekçeli istisna ekle. Dil veya değer değiştiğinde eski istisna uygulanmamalı. Yeniden denetleme ve yerel kayıt sonrası sonucu karşılaştır.
-- [ ] npm run import -- --dry-run en.json tr.json matrix.csv ile geçerli, hatalı ve yinelenen satırları dene. Disk içeriği sabit kalmalı. CLI ve arayüzde aynı bulguları bekle.
+- [x] npm run import -- --dry-run en.json tr.json matrix.csv ile geçerli, hatalı ve yinelenen satırları dene. Disk içeriği sabit kalmalı. CLI ve arayüzde aynı bulguları bekle.
 
 ## G · Üçüncü geliştirme turu
 
@@ -215,7 +240,7 @@ Bu turda hiçbir doğrulama çalıştırılmadı. Aşağıdaki kontroller öncek
 - [ ] Faz 5. Yakın eşleşmelerin sıralamasını, bağlamı ve farklı dil çiftlerini dene. Sahte sağlayıcıyla istek ve karakter sınırı, işlem sırasında iptal, iptalden sonra geç dönen yanıt, 429, zaman aşımı, başarısızları tekrar deneme, düzenle, kabul ve reddet akışlarını kontrol et. Kabul öncesinde taslak oluşmamalı. İptal edilmiş HTTP isteğinin sağlayıcıda ücret üretmediği varsayılmamalı.
 - [ ] Faz 6. Yerel klasör taramasında JSON5 tek tırnak, yorum, tırnaksız üye, hex, trailing comma ve yinelenen anahtarı dene. Tarayıcıdaki sınırlı profil ile karşılaştır. ARB metadata ve Apple varyasyonlarını incele. Düzenlenemeyen biçimler için yazma düğmesi sunulmamalı.
 - [ ] Faz 7. Yerel çalıştırılabilir dosyada validate en.json tr.json ve apply en.json tr.json reviewed.json --dry-run dene. Önizlemede disk aynı kalmalı. Yalnız geçici kopyada --write ile yedek, bozuk dosya, kaynakla aynı hedef, yetki ve dış değişim kontrollerini dene. Yerel, Node ve arayüz sonuçlarını karşılaştır. Gelişmiş kuralların kaydı, yeniden açılması ve ayar çıktısını denetle.
-- [ ] Faz 8. website/index.html taslağını dar ve geniş ekranda, klavye ve açık/koyu sistem tercihiyle incele. Logo yolu ve geliştirme durumu doğru olmalı. İmza, canlı dağıtım, domain ve yayın işlemleri bu testin dışında.
+- [x] Faz 8. website/index.html taslağını dar ve geniş ekranda, klavye ve açık/koyu sistem tercihiyle incele. Logo yolu ve geliştirme durumu doğru olmalı. İmza, canlı dağıtım, domain ve yayın işlemleri bu testin dışında.
 
 ## H · Son geliştirme turu
 
@@ -243,9 +268,9 @@ Bu bölümdeki maddeler çalıştırılmadı. Önceki bölümlerde belirtilen JS
 - [ ] ICU iç içe select, plural, selectordinal, offset, tam sayı dalları, yinelenen seçenek, other eksikliği, tırnaklı ayraçlar, stil ve derinlik sınırı için yerel CLI ve arayüz sonuçlarını kaydet. Ayarsız CLI ile dışa aktarılan hedef sınıfları kullanılan CLI arasındaki farkı kontrol et.
 - [ ] Yerel validate ile PHP sabit dizi, PO bağlam ve çoğul, Apple strings ve properties girdilerini karşılaştır. Dinamik PHP çalıştırılmamalı. Farklı biçimleri aynı dosya grubu gibi yazmaya çalışma engellenmeli.
 - [ ] Her yazılabilir CLI biçiminde visual10n apply SOURCE TARGET COPY --dry-run --config workspace.json ile başla. Hedefin değişmediğini doğrula. Geçici hedefte --write kullan, yedek içeriğini karşılaştır. Eski anahtar kaybı, bozuk biçim, eşit kaynak ve hedef, dış düzenleme, eksik alan ve PHP yazımı engellenmeli.
-- [ ] JSON5 içinde kaçışlı tek ve çift tırnak, Unicode ve hex, satır devamı, köşeli parantezli gerçek anahtar ve dizi indisini karşılaştır. Önceki değer farklıysa yama oluşmamalı. Apple kataloglarında aynı metne sahip farklı varyantları ayrı dene.
+- [x] JSON5 içinde kaçışlı tek ve çift tırnak, Unicode ve hex, satır devamı, köşeli parantezli gerçek anahtar ve dizi indisini karşılaştır. Önceki değer farklıysa yama oluşmamalı. Apple kataloglarında aynı metne sahip farklı varyantları ayrı dene.
 - [ ] PO yorum, referans, bağlam, msgid_plural ve fuzzy bayrağını matriste incele. Fuzzy çeviriler gözden geçirilmiş belleğe kendiliğinden eklenmemeli. Kaydetme sonrası diğer alanlar aynı kalmalı.
-- [ ] Tek CDATA düğümünde özel karakterleri değiştir ve ayraçların korunduğunu denetle. Geçersiz kapanış dizisi, yorum ve düz metinle karışık CDATA kayıplı yazılmamalı.
+- [x] Tek CDATA düğümünde özel karakterleri değiştir ve ayraçların korunduğunu denetle. Geçersiz kapanış dizisi, yorum ve düz metinle karışık CDATA kayıplı yazılmamalı.
 - [ ] Dağıtım provasını docs/distribution.md ile izole ortamda yap. Eksik anahtar, ayrı platform imzası, eksik .sig, hatalı URL, yinelenen platform, aynı dosya adı ve mevcut latest.json için beklenen hataları incele. İmza geçerliliğini ayrıca doğrula. Gerçek yayın yapma.
 
 ## J · Biçim uyumluluğu ve dosya bütünlüğü

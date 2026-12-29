@@ -38,7 +38,16 @@ async fn translate(
     } else {
         "https://api.openai.com/v1/chat/completions"
     };
-    request_translation(endpoint, local, model, text, source, target).await
+    request_translation(
+        endpoint,
+        local,
+        model,
+        text,
+        source,
+        target,
+        Duration::from_secs(45),
+    )
+    .await
 }
 
 async fn request_translation(
@@ -48,11 +57,12 @@ async fn request_translation(
     text: String,
     source: String,
     target: String,
+    timeout: Duration,
 ) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .no_proxy()
-        .timeout(Duration::from_secs(45))
+        .timeout(timeout)
         .build()
         .map_err(|_| "Connection unavailable")?;
     let mut request = client.post(endpoint);
@@ -141,6 +151,12 @@ mod tests {
                 r#"{"choices":[{"message":{"content":"Merhaba {name}"}}]}"#.to_string(),
                 Ok("Merhaba {name}"),
             ),
+            (
+                "401 Unauthorized",
+                "".into(),
+                Err("Provider returned 401 Unauthorized"),
+            ),
+            ("timeout", "".into(), Err("Request failed or timed out")),
             ("200 OK", "{}".into(), Err("Missing suggestion")),
             ("200 OK", "not json".into(), Err("Invalid response")),
             ("200 OK", "x".repeat(65537), Err("Response too large")),
@@ -170,6 +186,10 @@ mod tests {
                 assert!(!String::from_utf8_lossy(&data)
                     .to_lowercase()
                     .contains("authorization:"));
+                if status == "timeout" {
+                    std::thread::sleep(Duration::from_millis(750));
+                    return;
+                }
                 write!(
                     stream,
                     "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -184,6 +204,7 @@ mod tests {
                 "Hello {name}".into(),
                 "en".into(),
                 "tr".into(),
+                Duration::from_millis(500),
             ));
             worker.join().unwrap();
             assert_eq!(result, expected.map(String::from).map_err(String::from));

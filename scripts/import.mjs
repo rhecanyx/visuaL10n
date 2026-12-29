@@ -18,7 +18,7 @@ async function main([flag,left,right,sheet,...rest]){
   const source=catalog({...input,files:files.slice(0,1)}).locales[0]
   const target=data.locales.find(l=>l!==source)
   const [header,...rows]=parseSheet(await load(sheet),sheet.endsWith('.tsv')?'\t':',')
-  if(!header.includes(source)||!header.includes(target)||header[0]!=='Group'||header[1]!=='Key')throw Error('Check matrix columns')
+  if(new Set(header).size!==header.length||!header.includes(source)||!header.includes(target)||header[0]!=='Group'||header[1]!=='Key')throw Error('Check matrix columns')
   const changes=[]
   const index=new Map(data.rows.map(r=>[r.id,r]))
   for(const cells of rows){

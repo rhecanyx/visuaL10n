@@ -1,4 +1,4 @@
-mod dictionary;
+pub(crate) mod dictionary;
 use crate::rules::{schema, Policy};
 use dictionary::Dictionary;
 use regex::Regex;
@@ -80,22 +80,98 @@ fn parse(file: &str, text: &str) -> Result<BTreeMap<String, String>, String> {
         }
         "xml" | "resx" | "xlf" | "xliff" => {
             let doc = roxmltree::Document::parse(text).map_err(|e| e.to_string())?;
+            let mut indexes = std::collections::HashMap::new();
+            for parent in doc.descendants().filter(|n| {
+                n.is_element() && matches!(n.tag_name().name(), "string-array" | "unit" | "xliff")
+            }) {
+                for (index, child) in parent
+                    .children()
+                    .filter(|n| {
+                        n.is_element() && matches!(n.tag_name().name(), "item" | "segment" | "file")
+                    })
+                    .enumerate()
+                {
+                    indexes.insert(child.id(), index);
+                }
+            }
+            let multiple_files = doc
+                .descendants()
+                .filter(|n| n.tag_name().name() == "file")
+                .take(2)
+                .count()
+                > 1;
             for node in doc.descendants().filter(|n| n.is_element()) {
                 let Some(parent) = node.parent_element() else {
                     continue;
                 };
                 let key = match node.tag_name().name() {
-                    "string" => node.attribute("name").map(str::to_owned),
-                    "value" if parent.attribute("type").is_none() => {
+                    "string" if node.attribute("translatable") != Some("false") => {
+                        node.attribute("name").map(str::to_owned)
+                    }
+                    "value"
+                        if parent.attribute("mimetype").is_none()
+                            && parent
+                                .attribute("type")
+                                .is_none_or(|t| t.split(',').next() == Some("System.String")) =>
+                    {
                         parent.attribute("name").map(str::to_owned)
                     }
-                    "target" => node
-                        .ancestors()
-                        .find_map(|p| p.attribute("id"))
-                        .map(str::to_owned),
-                    "item" => parent
-                        .attribute("name")
-                        .map(|n| format!("{n}/{}", node.attribute("quantity").unwrap_or(""))),
+                    "target"
+                        if !node
+                            .ancestors()
+                            .any(|n| n.attribute("translate") == Some("no")) =>
+                    {
+                        let unit = node
+                            .ancestors()
+                            .find(|n| matches!(n.tag_name().name(), "unit" | "trans-unit"));
+                        let file = node.ancestors().find(|n| n.tag_name().name() == "file");
+                        let file_id = if let Some(f) = file.filter(|_| multiple_files) {
+                            Some(
+                                match f.attribute("original").or_else(|| f.attribute("id")) {
+                                    Some(name) => serde_json::json!(name),
+                                    None => serde_json::json!(indexes
+                                        .get(&f.id())
+                                        .ok_or("Missing XLIFF file identity")?),
+                                },
+                            )
+                        } else {
+                            None
+                        };
+                        let segment = if parent.tag_name().name() == "segment" {
+                            Some(match parent.attribute("id") {
+                                Some(name) => serde_json::json!(name),
+                                None => serde_json::json!(indexes
+                                    .get(&parent.id())
+                                    .ok_or("Missing XLIFF segment identity")?),
+                            })
+                        } else {
+                            None
+                        };
+                        let id = unit
+                            .and_then(|n| n.attribute("id").or_else(|| n.attribute("name")))
+                            .ok_or("Missing XLIFF unit identifier")?;
+                        if file_id.is_none() && segment.is_none() {
+                            Some(id.to_owned())
+                        } else {
+                            Some(serde_json::json!([file_id, id, segment]).to_string())
+                        }
+                    }
+                    "item"
+                        if parent.attribute("translatable") != Some("false")
+                            && matches!(parent.tag_name().name(), "string-array" | "plurals") =>
+                    {
+                        let name = parent
+                            .attribute("name")
+                            .ok_or("Missing Android resource name")?;
+                        let item = if parent.tag_name().name() == "plurals" {
+                            serde_json::json!(node
+                                .attribute("quantity")
+                                .ok_or("Missing plural quantity")?)
+                        } else {
+                            serde_json::json!(indexes[&node.id()])
+                        };
+                        Some(serde_json::json!([name, item]).to_string())
+                    }
                     _ => None,
                 };
                 if let Some(key) = key {

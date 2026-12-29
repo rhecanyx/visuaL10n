@@ -1,6 +1,6 @@
 # VisuaL10n
 
-Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. macOS arm64 üzerinde ön yüz ve masaüstü geliştirme sürümü derlendi. 30 Node ve 25 Rust testi geçti. macOS denemesinde yeni CSV dosyalarının algılanması, grup bazında geçmiş ve geri yükleme doğrulandı. Sunucusuz geliştirme sürümü için npm run desktop:standalone kullanılır. Bu komut imzalı yükleyici oluşturmaz.
+Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. macOS arm64 üzerinde ön yüz ve masaüstü geliştirme sürümü derlendi. 36 Node ve 29 Rust testi geçti. macOS denemesinde yeni CSV dosyalarının algılanması, grup bazında geçmiş ve geri yükleme doğrulandı. Sunucusuz geliştirme sürümü için npm run desktop:standalone kullanılır. Bu komut imzalı yükleyici oluşturmaz.
 
 Çeviri tablosunda Ctrl veya Cmd ile F aramayı açar. Düzenleyicide Ctrl veya Cmd ile Enter taslağı kaydeder. Ctrl veya Cmd ile S geçmişi açar. Değişikliklerin kalıcı olması için ayrıca uygulayın veya dışa aktarın.
 
@@ -12,7 +12,7 @@ Projeler ekranından ortak dil klasörünü tarayın. Genel bakışta temel dili
 
 ## Kurulum ve kullanım
 
-Node 24, npm, Rust ve [Tauri ön koşullarını](https://v2.tauri.app/start/prerequisites/) hazırlayın. Bağımlılıklar için `npm ci`, tarayıcı için `npm run dev`, masaüstü için `npm run desktop:dev` kullanılır.
+Node 24, npm, Rust ve [Tauri ön koşullarını](https://v2.tauri.app/start/prerequisites/) hazırlayın. Bağımlılıklar için `npm ci`, tarayıcı için `npm run dev`, masaüstü için `npm run desktop:dev` kullanılır. Mac’te Tauri izleyicisi başlatılamıyorsa `npm run desktop:live` komutunu çalıştırın. Kendi Vite sunucunuz hazırken Finder üzerinden `src-tauri/target/qa/VisuaL10n Dev.app` paketini açın. Çıkışta sunucuyu Ctrl+C ile durdurun.
 
 1. Projeler ekranında aynı gruba ait kaynak ve hedef dosya kopyalarını seçin. Gerekirse `göreli yol | dil | grup` eşlemesi girin.
 2. Genel bakışta uyarıları ve [biçim kapsamını](docs/formats.md) inceleyin. Kaynak ve hedef dilleri seçin.

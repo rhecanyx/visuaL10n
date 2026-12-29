@@ -7,6 +7,8 @@ function decodeToken(raw:string){
   }
   const quoted=raw[0]==="'"||raw[0]==='"'
   const body=quoted?raw.slice(1,-1):raw
+  const unescaped=body.replace(/\\(?:\r\n|[\s\S])/g,'')
+  if(/[\r\n]/.test(unescaped))throw Error('Unescaped JSON5 line break')
   return body.replace(/\\(?:u[\da-fA-F]{4}|x[\da-fA-F]{2}|\r\n|[\s\S])/g,escape=>{
     const c=escape[1]
     if((c==='u'||c==='x')&&escape.length>2)return String.fromCharCode(parseInt(escape.slice(2),16))

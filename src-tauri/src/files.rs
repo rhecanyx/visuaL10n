@@ -40,6 +40,16 @@ pub fn replace(
     if original != expected || encoding != expected_encoding {
         return Err("External change detected".into());
     }
+    // Serialize cooperating writers across app and CLI processes. The final
+    // snapshot check below also catches changes made before acquiring the lock.
+    #[cfg(unix)]
+    let _guard = {
+        let guard = fs::File::open(path).map_err(err)?;
+        guard
+            .try_lock()
+            .map_err(|e| format!("Cannot lock file for writing: {e}"))?;
+        guard
+    };
     let metadata = fs::metadata(path).map_err(err)?;
     #[cfg(unix)]
     if std::os::unix::fs::MetadataExt::nlink(&metadata) > 1 {
@@ -167,5 +177,34 @@ mod tests {
             assert_eq!(fs::read_to_string(&file).unwrap(), "old");
             assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn competing_writers_cannot_both_accept_one_snapshot() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let file = root.join("tr.json");
+        fs::write(&file, "old").unwrap();
+        let gate = std::sync::Barrier::new(8);
+        std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..8)
+                .map(|i| {
+                    let next = format!("writer-{i}");
+                    let (gate, file, root) = (&gate, &file, &root);
+                    scope.spawn(move || {
+                        gate.wait();
+                        replace(root, file, "old", &next, "utf-8")
+                            .ok()
+                            .map(|()| next)
+                    })
+                })
+                .collect();
+            let winners: Vec<_> = threads
+                .into_iter()
+                .filter_map(|t| t.join().unwrap())
+                .collect();
+            assert_eq!(winners, [fs::read_to_string(&file).unwrap()]);
+        });
     }
 }

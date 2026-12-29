@@ -85,6 +85,8 @@ npm run desktop:qa
 
 İşlem başarıyla bittiğinde Terminal’de oluşturulan uygulamanın yolu görünür. 1.1 bölümündeki adımları izleyin. Bu paketi açmak için geliştirme sunucusunu çalışır durumda bırakmanız gerekmez.
 
+Geliştirme sırasında canlı önizleme için `npm run desktop:live` komutunu çalıştırın. Kendi Vite sunucunuzun 1420 portunda hazır olduğunu gördükten sonra Finder’da `src-tauri/target/qa/VisuaL10n Dev.app` paketini açın. Bu paket ayrı bir çalışma alanı kullanır. Önyüz değişikliklerini otomatik alır. Rust kodu değişirse uygulamayı kapatıp komutu yeniden çalıştırın. İşiniz bitince uygulamadan çıkın ve Terminal’de Ctrl+C ile sunucuyu durdurun.
+
 <a id="panel"></a>
 
 ## 2. Kontrol paneli ve menüler
@@ -483,6 +485,9 @@ Temel dil seçimini uygulamanın arayüz diliyle karıştırmayın. Örneğin T�
 | --- | --- | --- |
 | ⌘F | Arama kutusu bulunan çeviri tabloları | Arama metnini seçer. |
 | ⌘Enter | Çeviri düzenleyicisi | Değişen metni taslak olarak kaydeder. |
+| ↑ / ↓ | Tabloda bir satır düğmesi odaktayken | Önceki veya sonraki satıra geçer. |
+| Home / End | Tablo satırında | Filtrelenmiş listenin ilk veya son satırına gider. |
+| Page Up / Page Down | Tablo satırında | Görünür alan kadar geri veya ileri gider. |
 | ⌘S | Açık çalışma alanı | Taslak incelemesi için Geçmiş ekranını açar. |
 | Escape | Düzenleme penceresi | Çıkış ister. Kaydedilmemiş metin varsa onay sorulur. |
 | ⌘Q | Uygulama | Uygulamadan çıkar. Önce çalışmanızı koruyun. |

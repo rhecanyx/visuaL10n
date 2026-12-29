@@ -6,10 +6,11 @@ import pkg from '../package.json' with {type:'json'}
 
 if(process.platform!=='darwin')throw Error('macOS only')
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
-const identifier='com.rhecanyx.visual10n.qa4'
-const productName='VisuaL10n QA4'
+const live=process.argv.includes('--live')
+const identifier=live?'com.rhecanyx.visual10n.dev':'com.rhecanyx.visual10n.qa4'
+const productName=live?'VisuaL10n Dev':'VisuaL10n QA4'
 const app='src-tauri/target/qa/'+productName+'.app'
-execFileSync('npm',['run','desktop:standalone'],{
+execFileSync(live?'cargo':'npm',live?['build','--locked','--manifest-path','src-tauri/Cargo.toml']:['run','desktop:standalone'],{
   env:{...process.env,TAURI_CONFIG:JSON.stringify({identifier,productName})},stdio:'inherit'
 })
 const contents=app+'/Contents'

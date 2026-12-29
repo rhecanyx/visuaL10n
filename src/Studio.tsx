@@ -1,3 +1,5 @@
+import {savedWorkspace} from './savedWorkspace'
+import {flushSync} from 'react-dom'
 import {Settings,type Preferences} from './Settings'
 import {TranslationEditor} from './TranslationEditor'
 import {approve,requestText} from './dialog'
@@ -278,7 +280,7 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
     let status:string=evaluate(original,value,source,target,{terms,maxLength,rules})
     const po=row.cells.get(target)?.po
     if(po?.flags.includes('fuzzy') && ['Translated','Same as source'].includes(status))status='Fuzzy'
-    return {...row, original,before,value,status,po}
+    return {...row, original,before,value,status,po,note:row.cells.get(target)?.note||row.cells.get(source)?.note}
   }).filter(r=>r.status!=='Absent'),[data,source,target,drafts,terms,maxLength,rules])
   const sourceRows = rows.filter(r=>r.original!==undefined)
   const ruleKey=(r:ReviewRow)=>JSON.stringify([r.id,source,target,r.status,r.value])
@@ -288,6 +290,36 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
   const filtered = (page==='Issues'?issues:page==='Memory'?memory:rows).filter(r=>
     (page==='Memory' || !filter || r.status===filter) && (!group || r.group===group) &&
     (exact?r.key===query:[r.key,r.original,r.value].some(x=>x?.toLowerCase().includes(query.toLowerCase()))))
+  // Keep keyboard focus on a real control when the virtual window moves.
+  function navigateRows(event:React.KeyboardEvent<HTMLDivElement>){
+    if(event.altKey||event.metaKey||event.ctrlKey||event.nativeEvent.isComposing)return
+    const button=event.target
+    if(!(button instanceof HTMLElement))return
+    const current=button.closest<HTMLTableRowElement>('tr[data-index]')
+    if(!current)return
+    const grid=event.currentTarget
+    const index=Number(current.dataset.index)
+    const step=Math.max(1,Math.floor(grid.clientHeight/rowHeight)-1)
+    const positions:Record<string,number>={ArrowUp:index-1,ArrowDown:index+1,PageUp:index-step,PageDown:index+step,Home:0,End:filtered.length-1}
+    if(!Object.hasOwn(positions,event.key))return
+    event.preventDefault()
+    const next=Math.min(filtered.length-1,Math.max(0,positions[event.key]))
+    const action=button instanceof HTMLButtonElement?Array.from(current.querySelectorAll('button')).indexOf(button):0
+    const height=grid.querySelector('thead')?.offsetHeight??0
+    const top=next*rowHeight
+    if(top<grid.scrollTop)grid.scrollTop=top
+    else if(top+rowHeight+height>grid.scrollTop+grid.clientHeight)
+      grid.scrollTop=top+rowHeight+height-grid.clientHeight
+    flushSync(()=>setStart(Math.max(0,Math.floor(grid.scrollTop/rowHeight)-8)))
+    const row=grid.querySelector<HTMLTableRowElement>('tr[data-index="'+next+'"]')
+    if(!row)return
+    const buttons=row.querySelectorAll('button')
+    const control=buttons[action]??buttons[0]??row
+    control.focus({preventScroll:true})
+  }
+  useEffect(()=>{
+    if(start>0 && start>=filtered.length)setStart(Math.max(0,filtered.length-40))
+  },[start,filtered.length])
   const changes = [...drafts.values()]
   const identities=(r:typeof rows[number])=>{
     const ns=r.group.split('/').pop()?.split('.')[0]
@@ -343,14 +375,8 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
     try {
       setWorkspaceNotice('')
       setError('')
-      const saved=JSON.parse(await invoke<string>('resources',{payload:null}))
-      if(!saved.terms)throw Error('No saved workspace')
-      const restored:Change[]=saved.changes??[]
-      const byId=new Map(data.rows.map(row=>[row.id,row]))
-      for(const c of restored) {
-        if(!byId.has(c.id)||!data.locales.includes(c.locale)||byId.get(c.id)?.cells.get(c.locale)?.value!==c.before)
-          throw Error('Saved drafts conflict with the current files. No changes loaded.')
-      }
+      const saved=savedWorkspace(await invoke<string>('resources',{payload:null}),data)
+      const restored=saved.changes
       setHistory(restored);setCursor(restored.length)
       setTerms(saved.terms);setReviewed(saved.reviewed??[]);setIgnored(saved.ignored??{})
       setMaxLength(saved.maxLength??0);if(saved.rules)setRules(saved.rules);setWorkspaceNotice(tr('Loaded saved workspace'));mark()
@@ -514,13 +540,13 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
       {page==='Translations' && !changes.length && <ImportSheet key={source+':'+target} source={source} target={target} data={data} canEdit={canEdit} apply={items=>{
         setHistory(items);setCursor(items.length);mark();go('History')
       }}/>}
-      <div className={compact?"ui-table-wrap grid-window compact":"ui-table-wrap grid-window"} key={[page,source,target,query,filter,group,compact].join('|')} onScroll={e=>{
+      <div className={compact?"ui-table-wrap grid-window compact":"ui-table-wrap grid-window"} key={[page,source,target,query,filter,group,compact].join('|')} onKeyDown={navigateRows} onScroll={e=>{
         if(!editing) setStart(Math.max(0,Math.floor(e.currentTarget.scrollTop/rowHeight)-8))
       }}><table className="ui-table"><thead><tr><th>{tr('Key')}</th><th>{source}</th><th>{target}</th><th>{tr('Review')}</th></tr></thead>
         <tbody>
           {start>0 && <tr aria-hidden="true" style={{height:start*rowHeight}}/>}
-          {filtered.slice(start,start+40).map(r=>
-          <tr key={r.id}><td><div>{r.key}<small>{r.group}</small>{r.cells.get(target)?.note && <small>{r.cells.get(target)?.note}</small>}{r.po && <details><summary>PO</summary>
+          {filtered.slice(start,start+40).map((r,index)=>
+          <tr key={r.id} data-index={start+index} tabIndex={-1}><td><div>{r.key}<small>{r.group}</small>{r.note && <small>{r.note}</small>}{r.po && <details><summary>PO</summary>
               <pre>{[r.po.context,r.po.plural,...r.po.flags,...r.po.comments,...r.po.references].filter(Boolean).join('\n')}</pre>
             </details>}</div></td><td data-language={source}><div dir="auto">{r.original??'—'}</div></td>
             <td data-language={target}><div dir="auto">{r.value??'—'}</div></td>

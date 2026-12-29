@@ -1,5 +1,6 @@
 import {tr} from './locales'
-import {useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
+import {readInput} from './encoding'
 import {parseSheet} from './formats'
 import {quality,type Catalog,type Row} from './catalog'
 import type {Draft} from './patch'
@@ -7,11 +8,20 @@ import type {Draft} from './patch'
 export function ImportSheet({source,target,data,canEdit,apply}:{canEdit:(row:Row)=>boolean,source:string,target:string,data:Catalog,apply:(changes:Draft[])=>void}){
   const [pending,setPending]=useState<Draft[]>([])
   const [error,setError]=useState('')
+  const revision=useRef(0)
+  useEffect(()=>{
+    setPending([])
+    setError('')
+    return ()=>{revision.current++}
+  },[data])
   async function load(file:File){
+    const request=++revision.current
     setPending([]);setError('')
     try{
       if(file.size>2097152)throw Error('2 MiB limit')
-      const [header,...rows]=parseSheet(await file.text(),file.name.endsWith('.tsv')?'\t':',')
+      const {text}=await readInput(file)
+      if(request!==revision.current)return
+      const [header,...rows]=parseSheet(text,file.name.endsWith('.tsv')?'\t':',')
       const col=header.indexOf(target)
       if(new Set(header).size!==header.length||!target||col<0||!header.includes(source)||header[0]!=='Group'||header[1]!=='Key')throw Error('Expected Group, Key and locale columns')
       const index=new Map(data.rows.map(r=>[r.id,r]))
@@ -34,7 +44,7 @@ export function ImportSheet({source,target,data,canEdit,apply}:{canEdit:(row:Row
       }
       setPending(changes)
       if(!changes.length)setError(tr('No changes'))
-    }catch(e){setError(tr(String(e)))}
+    }catch(e){if(request===revision.current)setError(tr(String(e)))}
   }
   return <details><summary>{tr('Import CSV / TSV')}</summary>
     <input type="file" name="matrix" aria-label={tr('Import CSV / TSV')} accept=".csv,.tsv" onChange={e=>{const file=e.target.files?.[0];if(file)void load(file)}}/>

@@ -176,3 +176,35 @@ fn duplicate_members_block_validation_and_writes() {
         assert_eq!(fs::read_to_string(root.join(target)).unwrap(), original);
     }
 }
+
+#[test]
+fn xml_profiles_keep_distinct_items_and_omit_binary_resources() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    for (path, xml, count) in [
+        (
+            "resources.xml",
+            r#"<resources><string-array name="letters"><item>A</item><item>B</item></string-array><string translatable="false" name="skip">X</string><plurals name="messages"><item quantity="one">one</item><item quantity="other">many</item></plurals></resources>"#,
+            4,
+        ),
+        (
+            "locale.resx",
+            r#"<root><data name="text" type="System.String, mscorlib"><value>Open</value></data><data name="image" mimetype="application/octet-stream"><value>binary</value></data></root>"#,
+            1,
+        ),
+        (
+            "locale.xliff",
+            r#"<xliff><file id="a"><unit id="u"><segment><target>A</target></segment><segment><target>B</target></segment></unit></file><file id="b"><unit id="u"><segment><target>C</target></segment></unit></file></xliff>"#,
+            3,
+        ),
+    ] {
+        fs::write(root.join(path), xml).unwrap();
+        assert_eq!(
+            run(root, &["export", path, path], 0)["rows"]
+                .as_array()
+                .unwrap()
+                .len(),
+            count
+        );
+    }
+}

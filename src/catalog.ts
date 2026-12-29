@@ -94,6 +94,7 @@ export function alignDictionaries(files:InputFile[]){
 }
 
 const locked=new WeakMap<InputFile,Set<string>>()
+const xmlNotes=new WeakMap<InputFile,Map<string,string>>()
 const notes=new WeakMap<InputFile,Map<string,PoDetails>>()
 function entries(file: InputFile) {
   const values = new Map<string,string>()
@@ -107,7 +108,12 @@ function entries(file: InputFile) {
   }else if(file.path.endsWith('.json5')){
     for(const [key,value] of json5Strings(file))add(key,value)
   } else if(/\.(stringsdict|xml|resx|xlf|xliff|ts)$/.test(file.path)){
-    for(const row of xmlCatalog(file.path,file.text))add(row.key,row.value)
+    const comments=new Map<string,string>()
+    for(const row of xmlCatalog(file.path,file.text)){
+      add(row.key,row.value)
+      if(row.note)comments.set(row.key,row.note)
+    }
+    xmlNotes.set(file,comments)
   } else if (/\.pot?$/.test(file.path)) {
     const details=new Map<string,PoDetails>()
     notes.set(file,details)
@@ -269,7 +275,7 @@ export function catalog(snapshot: Snapshot) {
         const row=stage(group,key)
         if(row.cells.has(language))throw Error('Duplicate locale '+language)
         const meta=metadata?.['@'+(/^\["(?:[^"\\]|\\.)*"\]$/.test(key)?JSON.parse(key)[0]:key)]
-        const note=meta?[meta.description,Object.keys(meta.placeholders??{}).join(', ')].filter(Boolean).join(' · '):undefined
+        const note=meta?[meta.description,Object.keys(meta.placeholders??{}).join(', ')].filter(Boolean).join(' · '):xmlNotes.get(file)?.get(key)
         row.cells.set(language, {file:file.path,value,note,readOnly:locked.get(file)?.has(key)||readOnly,po:notes.get(file)?.get(key)})
       }
       commit()

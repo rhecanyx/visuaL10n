@@ -13,6 +13,8 @@ visual10n import --dry-run en.json tr.json exchange.json --config workspace.json
 visual10n apply en.json tr.json reviewed.json --dry-run
 ~~~
 
+Android array entries use their index and plural entries use their quantity. Multi-file and segmented XLIFF exports distinguish files and segments. Re-export those matrices before editing an exchange created with an older CLI.
+
 Native export creates a version 1 JSON document. Each source row has a key, source, before and value. A missing translation starts as null. Include both before and value even when null. JSON, JSON5, JSONC and ARB validation rejects repeated object members. Edit only value. Import rejects repeated keys, stale values and deletions, then evaluates the proposed target including unchanged rows. It prints keys and findings without modifying any file. A partial exchange is allowed. Use a fresh output path outside the locale folder for shell redirection.
 
 Apply takes a separately reviewed complete target file in the original format. Never pass exchange JSON to apply. Only an explicit --write in place of --dry-run requests replacement. A sibling backup is retained. PHP and POT cannot be applied. Native input profiles include JSON, ARB, JSON5, JSONC, YAML, selected XML, RESX, XLIFF, PHP arrays, properties, Apple strings and PO/POT. Native parsing is independent of the editor. Compare their results before relying on automation.

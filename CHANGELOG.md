@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a macOS development bundle for live frontend testing without Tauri file watching. Preserved keyboard focus across virtual table pages.
+- Fixed RESX comment display, native XML resource identities, UTF-16 matrix imports, duplicate matrix headers and invalid JSON5 line breaks.
+- Added Unix file locking for concurrent replacements and validation of saved workspace data before restoring a session. Updated the website preview and its light theme.
+
 - Fixed grouped multilingual history, CSV/TSV and Qt catalog discovery during folder monitoring, and the populated count in reports. Expanded Git diff format coverage and stabilized recent folder order.
 - Fixed rollback on failed SQLite migrations and protected hard-linked files against replacement on Unix.
 - Native CLI validation and apply reject duplicate JSON, ARB, JSONC and JSON5 members. Exchange imports require explicit before and value fields.

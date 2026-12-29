@@ -2,7 +2,7 @@
 
 [ Türkçe ](README.tr.md) · [Format profiles](docs/formats.md) · [CLI and CI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
 
-Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 30 Node and 25 Rust tests passed. The macOS QA run also verified automatic CSV discovery, group-specific history and restoration. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
+Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 36 Node and 29 Rust tests passed. The macOS QA run also verified automatic CSV discovery, group-specific history and restoration. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
 Use Ctrl or Cmd with F to search the translation grid, Enter to save a draft in the editor, or S to review drafts in History. Review and apply or export separately to keep your changes. Narrow windows show each entry on two lines.
 
@@ -38,6 +38,8 @@ Reports cover the selected language pair across groups, including drafts. Covera
 The desktop database migration to schema 2 records encoding in new journal entries. Earlier entries have no recorded encoding. Preserve a copy of studio.sqlite before the first verification run. Older binaries reject the newer schema.
 
 ## Development and later verification
+
+On macOS, if Tauri fails to watch Cargo.toml, run `npm run desktop:live`, wait for Vite to listen on port 1420 and open `src-tauri/target/qa/VisuaL10n Dev.app` in Finder. Quit the app and stop Vite with Ctrl+C when finished. This development bundle uses separate application data. Only open it while your own local Vite server is running.
 
 If native folder watching fails, use `npm run dev:poll` or `npm run desktop:poll`. Vite checks frontend files every 500 ms and skips src-tauri. The desktop command runs Cargo directly. Restart it after Rust changes. Polling can use more CPU. Use npm run desktop:standalone to embed the production frontend in a debug executable under src-tauri/target/debug. This skips the Tauri CLI watcher and needs no Vite server at runtime. It does not sign or package an installer. In debug mode VISUAL10N_TEST_DATA_DIR can point to an existing absolute directory for a separate SQLite database.
 

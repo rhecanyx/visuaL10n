@@ -98,6 +98,10 @@ Bir dilin neden eksik göründüğünü dosya grubu ve anahtar düzeyinde incele
 
 ## 4. Özellikler ve dosya desteği
 
+**Uzun çeviri listelerinde klavyeyle gezinme.** Bir satırdaki düzenleme düğmesine odaklanın. Ok tuşlarıyla satır değiştirin, Home veya End ile listenin başına ya da sonuna gidin. Page Up ve Page Down ile daha hızlı ilerleyin. Düzenleyiciyi Escape ile kapattığınızda aynı satırdan devam edebilirsiniz.
+
+**Dosya çakışmaları.** Kayıtlı bir taslağın önceki değeri diskteki hedefle uyuşmuyorsa VisuaL10n yüklemeyi durdurur. Güncel dosyayı yeniden tarayıp iki metni karşılaştırın. Mac’te eşzamanlı yazımlarda uygulama dosya kilidi kullanır. Harici düzenleyiciler bu kilide uymayabilir.
+
 ### Dil klasörünü tanıma
 
 `en.json` ve `tr.json` gibi dosya adlarını, `en/messages.php` ve `tr/messages.php` gibi klasörleri veya `pt_BR.json` ve `zh_Hant_TW.json` gibi bölge ve yazı sistemi kodlarını kullanabilirsiniz. İngilizce dosyası gerekmez. Japonca kaynak ile Türkçe hedef de seçilebilir.
