@@ -2,7 +2,7 @@
 
 [ Türkçe ](README.tr.md) · [Format profiles](docs/formats.md) · [CLI and CI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
 
-Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 29 Node and 16 Rust tests passed. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
+Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 30 Node and 25 Rust tests passed. The macOS QA run also verified automatic CSV discovery, group-specific history and restoration. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
 Use Ctrl or Cmd with F to search the translation grid, Enter to save a draft in the editor, or S to review drafts in History. Review and apply or export separately to keep your changes. Narrow windows show each entry on two lines.
 

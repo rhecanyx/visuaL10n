@@ -408,7 +408,7 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
   const report=page==='Reports'?{
     name:name.split(/[\\/]/).pop(),generatedAt:new Date().toISOString(),source,target,
     scope:'Selected languages across all groups, including drafts',
-    files:data.files,sourceKeys:sourceRows.length,filled:target?filled:null,
+    files:data.files,sourceKeys:sourceRows.length,filled:target?sourceRows.filter(r=>r.value?.trim()).length:null,
     warnings:data.warnings,draftCount:drafts.size,workspaceSessionAI:jobs,
     sourceScan:data.sources?{
       files:data.sources,references:data.references.length,
@@ -455,7 +455,7 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
       <button className={changes.length?'primary review':'review'} title="⌘ / Ctrl + S" onClick={()=>go('History')}>{tr('Review drafts')} ({changes.length})</button>
       <button onClick={()=>go('Projects')}>{tr('Open project')}</button>
     </div>
-    {gitAllowed && <Native watch={watch} setWatch={setWatch} autoRefresh={autoRefresh} clean={clean && !editing && !batch.length && !locked} refresh={refresh} copies={batch} locked={locked} lock={()=>lock(true)} history={page==='History'}/>}
+    {gitAllowed && <Native inputs={project.inputs} watch={watch} setWatch={setWatch} autoRefresh={autoRefresh} clean={clean && !editing && !batch.length && !locked} refresh={refresh} copies={batch} locked={locked} lock={()=>lock(true)} history={page==='History'}/>}
     {gitAllowed && ['Glossary','History','Memory'].includes(page) && <>
       <button onClick={()=>void persist()}>{tr('Save workspace locally')}</button>
       <button onClick={()=>void recover()}>{tr('Load workspace')}</button>

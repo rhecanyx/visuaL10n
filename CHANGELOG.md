@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed grouped multilingual history, CSV/TSV and Qt catalog discovery during folder monitoring, and the populated count in reports. Expanded Git diff format coverage and stabilized recent folder order.
+- Fixed rollback on failed SQLite migrations and protected hard-linked files against replacement on Unix.
+- Native CLI validation and apply reject duplicate JSON, ARB, JSONC and JSON5 members. Exchange imports require explicit before and value fields.
+
 - Added all-language key counts and missing source text in Overview, per-language comparison filters, manual language assignment, and read-only static JS and TS dictionaries.
 
 - Used the supplied icon and wordmark. Moved theme, language, version and update checks into Settings. Added a source language preference and fixed recognition of script and region names.

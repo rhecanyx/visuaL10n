@@ -130,7 +130,7 @@ Kaynak taraması belirli anahtarların geçtiği dosyaları ve satırları bulma
 
 ### Taslaktan kayda
 
-**Taslağı kaydet** ile yaptığınız değişiklik oturuma eklenir. **Geçmiş** ekranında hedef dosyayı önizleyin. Klasörden açılan yazılabilir dosyalar için uygulama listesini kontrol edip onaylayın. Ayrı bir kopya gerekiyorsa incelenen dosyayı indirin. Yerel disk geçmişinden önceki sürüme dönebilirsiniz.
+**Taslağı kaydet** ile yaptığınız değişiklik oturuma eklenir. **Geçmiş** ekranında hedef dosyayı önizleyin. Klasörden açılan yazılabilir dosyalar için uygulama listesini kontrol edip onaylayın. Ayrı bir kopya gerekiyorsa incelenen dosyayı indirin. Yerel disk geçmişinden önceki sürüme dönebilirsiniz. Bir CSV tablosunda farklı gruplar aynı anahtarı kullanıyorsa geçmiş ekranında hangi grubun hangi dilde değiştiğini görebilirsiniz. macOS denemesinde A ve B gruplarındaki `title` anahtarlarından yalnızca A grubunun Türkçe karşılığı değiştirildi ve ardından yedekten geri yüklendi.
 
 ### Gizlilik ve yerel çalışma
 

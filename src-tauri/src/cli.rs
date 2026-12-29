@@ -1,4 +1,6 @@
+mod dictionary;
 use crate::rules::{schema, Policy};
+use dictionary::Dictionary;
 use regex::Regex;
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, io::Read, path::Path};
@@ -51,7 +53,11 @@ fn parse(file: &str, text: &str) -> Result<BTreeMap<String, String>, String> {
     match ext {
         "json" | "arb" | "yaml" | "yml" | "json5" | "jsonc" => {
             let root: Value = match ext {
-                "json5" | "jsonc" => json5::from_str(text).map_err(|e| e.to_string())?,
+                "json5" | "jsonc" => {
+                    json5::from_str::<Dictionary>(text)
+                        .map_err(|e| e.to_string())?
+                        .0
+                }
                 "yaml" | "yml" => {
                     if Regex::new(r"(?m)(?:^|[\s,\[{])(?:!|[&*][^\s]+)")
                         .map_err(|e| e.to_string())?
@@ -61,7 +67,11 @@ fn parse(file: &str, text: &str) -> Result<BTreeMap<String, String>, String> {
                     }
                     serde_yaml_ng::from_str(text).map_err(|e| e.to_string())?
                 }
-                _ => serde_json::from_str(text).map_err(|e| e.to_string())?,
+                _ => {
+                    serde_json::from_str::<Dictionary>(text)
+                        .map_err(|e| e.to_string())?
+                        .0
+                }
             };
             collect(&root, String::new(), &mut map);
             if ext == "arb" {
@@ -230,7 +240,9 @@ type Strings = BTreeMap<String, String>;
 struct ExchangeRow {
     key: String,
     source: String,
+    #[serde(deserialize_with = "serde::Deserialize::deserialize")]
     before: Option<String>,
+    #[serde(deserialize_with = "serde::Deserialize::deserialize")]
     value: Option<String>,
 }
 

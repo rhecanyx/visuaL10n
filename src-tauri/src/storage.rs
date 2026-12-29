@@ -131,6 +131,8 @@ fn commit_edits(
         ids.push(tx.last_insert_rowid());
     }
     tx.commit().map_err(err)?;
+    #[cfg(test)]
+    recovery_tests::interrupt(0);
     for (i, edit) in edits.iter().enumerate() {
         let file = root.join(&edit.path);
         if let Err(reason) = replace(&root, &file, &edit.original, &edit.edited, files[&file].1) {
@@ -159,6 +161,8 @@ fn commit_edits(
                 "{reason}. Review pending journal entries: {unresolved:?}"
             ));
         }
+        #[cfg(test)]
+        recovery_tests::interrupt(i + 1);
     }
     let tx = db.transaction().map_err(err)?;
     for (edit, id) in edits.into_iter().zip(ids) {
@@ -238,34 +242,7 @@ pub async fn changed(app: AppHandle) -> Result<Vec<PathBuf>, String> {
                 continue;
             }
             let relative = path.strip_prefix(&root).map_err(err)?;
-            let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
-            if matches!(
-                ext,
-                "pot" | "resx" | "properties" | "xcstrings" | "xlf" | "xliff" | "arb"
-            ) || (matches!(
-                ext,
-                "js" | "mjs"
-                    | "cjs"
-                    | "ts"
-                    | "csv"
-                    | "tsv"
-                    | "json"
-                    | "json5"
-                    | "jsonc"
-                    | "yaml"
-                    | "yml"
-                    | "strings"
-                    | "po"
-                    | "php"
-                    | "xml"
-                    | "arb"
-                    | "resx"
-                    | "properties"
-                    | "xlf"
-                    | "xliff"
-            ) && crate::workspace::locale_path(
-                &relative.to_string_lossy().replace('\\', "/"),
-            )) {
+            if crate::workspace::watch_candidate(&root, path)? {
                 changes.push(relative.to_path_buf())
             }
         }
@@ -426,5 +403,87 @@ mod recovery_tests {
         restore_entry(root.clone(), &db, &mut files, 1).unwrap();
         assert_eq!(fs::read(path).unwrap(), bytes);
         assert!(restore_entry(root, &db, &mut files, 1).is_err());
+    }
+
+    pub(super) fn interrupt(step: usize) {
+        if std::env::var("VISUAL10N_TEST_STOP").ok().as_deref() == Some(&step.to_string()) {
+            std::process::exit(73)
+        }
+    }
+    #[test]
+    fn interrupted_batch() {
+        let names = ["en.json", "tr.json"];
+        if std::env::var_os("VISUAL10N_TEST_STOP").is_some() {
+            let root = std::env::current_dir().unwrap();
+            assert!(root.join(".qa-interrupt").exists());
+            let mut db = rusqlite::Connection::open(root.join("journal.sqlite")).unwrap();
+            crate::migrations::migrate(&db).unwrap();
+            let mut files = Baselines::new();
+            let edits = names.map(|name| {
+                let file = root.join(name);
+                files.insert(file.clone(), snapshot(&root, &file).unwrap());
+                Edit {
+                    path: name.into(),
+                    original: "{}".into(),
+                    edited: r#"{"x":"y"}"#.into(),
+                }
+            });
+            commit_edits(root, &mut db, &mut files, edits.into()).unwrap();
+            panic!("interruption missing");
+        }
+        for step in 0..=2 {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().canonicalize().unwrap();
+            fs::write(root.join(".qa-interrupt"), "").unwrap();
+            for name in names {
+                fs::write(root.join(name), "{}").unwrap();
+            }
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .arg("recovery_tests::interrupted_batch")
+                .current_dir(&root)
+                .env("VISUAL10N_TEST_STOP", step.to_string())
+                .status()
+                .unwrap();
+            assert_eq!(status.code(), Some(73));
+            let db = rusqlite::Connection::open(root.join("journal.sqlite")).unwrap();
+            crate::migrations::migrate(&db).unwrap();
+            let mut files = Baselines::new();
+            for (i, name) in names.iter().enumerate() {
+                let file = root.join(name);
+                let data = snapshot(&root, &file).unwrap();
+                assert_eq!(data.0 != "{}", i < step);
+                files.insert(file.clone(), data);
+                restore_entry(root.clone(), &db, &mut files, i as i64 + 1).unwrap();
+                assert_eq!(fs::read_to_string(file).unwrap(), "{}");
+            }
+        }
+    }
+
+    #[test]
+    fn failed_journal_update_keeps_recoverable_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let mut db = rusqlite::Connection::open_in_memory().unwrap();
+        crate::migrations::migrate(&db).unwrap();
+        db.execute_batch("CREATE TRIGGER fail BEFORE UPDATE ON journal WHEN NEW.status='applied' BEGIN SELECT RAISE(ABORT,'test failure'); END;").unwrap();
+        let file = root.join("en.json");
+        fs::write(&file, "old").unwrap();
+        let mut files = Baselines::from([(file.clone(), snapshot(&root, &file).unwrap())]);
+        let edit = Edit {
+            path: "en.json".into(),
+            original: "old".into(),
+            edited: "new".into(),
+        };
+        assert!(commit_edits(root.clone(), &mut db, &mut files, vec![edit])
+            .unwrap_err()
+            .contains("test failure"));
+        assert_eq!(fs::read_to_string(&file).unwrap(), "new");
+        assert_eq!(
+            db.query_row("SELECT status FROM journal", [], |r| r.get::<_, String>(0))
+                .unwrap(),
+            "pending"
+        );
+        restore_entry(root, &db, &mut files, 1).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "old");
     }
 }

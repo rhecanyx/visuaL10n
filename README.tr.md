@@ -1,6 +1,6 @@
 # VisuaL10n
 
-Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. macOS arm64 üzerinde ön yüz ve masaüstü geliştirme sürümü derlendi. 29 Node ve 16 Rust testi geçti. Sunucusuz geliştirme sürümü için npm run desktop:standalone kullanılır. Bu komut imzalı yükleyici oluşturmaz.
+Yerel çeviri dosyalarını karşılaştırmak, sorunları incelemek ve düzenlemeleri önizlemek için geliştirilen masaüstü uygulaması. macOS arm64 üzerinde ön yüz ve masaüstü geliştirme sürümü derlendi. 30 Node ve 25 Rust testi geçti. macOS denemesinde yeni CSV dosyalarının algılanması, grup bazında geçmiş ve geri yükleme doğrulandı. Sunucusuz geliştirme sürümü için npm run desktop:standalone kullanılır. Bu komut imzalı yükleyici oluşturmaz.
 
 Çeviri tablosunda Ctrl veya Cmd ile F aramayı açar. Düzenleyicide Ctrl veya Cmd ile Enter taslağı kaydeder. Ctrl veya Cmd ile S geçmişi açar. Değişikliklerin kalıcı olması için ayrıca uygulayın veya dışa aktarın.
 

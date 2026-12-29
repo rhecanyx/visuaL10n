@@ -1,5 +1,36 @@
 # VisuaL10n toplu doğrulama planı
 
+## Altıncı tur — macOS arm64
+
+### Mac uygulamasında elle doğrulananlar
+
+- [x] QA4 ile klasör seçimini iptal edip tekrar açtım. İki dil ve iki grupta üç JSON dosyası, iki eksik anahtar ve `screen.js:1` referansı bulundu. Uygulamayı yeniden açınca son klasör listelendi ve tekrar seçilmeden taranmadı.
+- [x] Geçici depoda dal, izlenmeyen ve değiştirilmiş dosyalar, fark ve commit görüntülendi. İki dal arasında gerçek bir birleştirme çakışması oluşturdum. Git ekranı CONFLICTED, tarama bir uyarı gösterdi. Git indeksinin ve çakışan dosyanın sağlama toplamları değişmedi.
+- [x] Sözlüğe Open → Aç ekledim, kaydedip geri yükledim. Dosya adı ve içerik değiştiğinde oturum korundu. Onaylı yenilemeden sonra eksik sayı ikiden bire düştü. Temiz oturumda yeni hedef dosyası otomatik yüklendi ve eksik sayı sıfır oldu.
+- [x] Yeni derlemede dil kodu içermeyen sheet.csv otomatik bulundu. A ve B gruplarında aynı title anahtarını kullandım. A grubunda Aç → Açın taslağı, ⌘S, önizleme, onay ve diske yazma geçti. Anahtar geçmişinde yalnız A · title · tr görüldü. Yeniden tarayıp yedeği geri yükledim. Özgün iki satırı diskte kontrol ettim.
+
+### Chromium ve komut satırı
+
+- [x] Temiz kaynak kopyasında Node 24 ile npm ci, tip denetimi ve üretim derlemesi geçti. Giriş sayfası ve derlenmiş CSS/JS dosyaları okundu. Son çalışma ağacında npm test 30/30, typecheck, Vite, desktop:qa ve Info.plist kontrolü geçti. Cargo fmt, kilitli Clippy -D warnings, 19 birim ve 6 CLI testi geçti.
+- [x] Chromium’da 1100 × 720 boyutunda %125 yakınlaştırmayla Almanca, Rusça, Türkçe, Japonca, Fransızca ve İngilizce ayarlarını denedim. En uzun dil seçenekleri için ölçülen en yüksek metin genişliği 295 piksel, alan 305 pikseldi. Menü düğmelerinde yatay taşma görülmedi.
+- [x] Chromium’da 10.000 çok satırlı İngilizce/Arapça satırda key00000, key05000 ve key09999 görüntülendi. Arama orta satırı tek başına döndürdü. Dört kaynak satırında bir boş, bir hatalı ve aynı metinli iki geçerli hedefle tek onay sonucu doluluk %75, tamamlanma %50, inceleme %25 ve bellek eşleşmesi %50 çıktı. Düzeltilen filled değeri 3 oldu. JSON, CSV, HTML ve Markdown indirme içerikleri bellekte incelendi. HTML etiketi düz metin olarak kodlandı, Markdown kod bloğuna alındı.
+- [x] Altı XML dosyası ve iki ret örneği geçti. Sahte IPC ile 5 istek, 3 yanıt, 1 hata, 1 ret, 1 iptal ve 1 kabul doğrulandı. Test sayfasında favicon.ico 404 görüldü. İki test sayfasını mevcut icon.png dosyasına yönlendirdim. Tekrar açıldıklarında her iki test de geçti ve simge 200 döndürdü.
+- [x] JS, JSX, TS, TSX, PHP ve Vue dosyalarında konumlar doğrulandı. Yorumlar ve düz değişkenler atlandı. İki işlevde ad alanı, takma ad, açık ns seçimi, dinamik önek ve kapsam dışındaki çağrı ayrıldı.
+- [x] Rust ve Node eşiksiz report, info, warning, error çıkışları aynı çıktı. Aynı metinde 0/1/0/0, fazla anahtarda 0/1/1/0, eksikte 0/1/1/1. İçe aktarmada yinelenen, eksik, eski, bilinmeyen alanlar, kaynak farkı, silme, yanlış sürüm ve boyut sınırı reddedildi. Kısmi aktarımda değişmeyen eksik hedef bulgu olarak kaldı.
+- [x] Sentetik JSON, JSONC, JSON5, ARB, YAML, YML, XML, RESX, XLF, XLIFF, properties, strings ve PO için yapılandırmalı apply önizlemesi hedefi değiştirmedi. Gerçek yazma sonrası hedef ve yedek baytları karşılaştırıldı. Yinelenen JSON anahtarı önce 0 döndürdü, düzeltmeden sonra 2 döndürdü. Dört JSON profilinde iç içe, kaçışlı tekrarlar yazmayı engelledi.
+- [x] Yerel güncelleme manifesti sahte dosya ve imza metniyle oluşturuldu. Eksik .sig, HTTP, yinelenen platform veya dosya adı ve mevcut latest.json reddedildi. İmza doğruluğu sınanmadı.
+
+### Otomatik arıza ve kurtarma deneyleri
+
+- [x] Geçici alt süreçleri SQLite günlüğünün yazılmasından sonra, ilk dosyadan sonra ve iki dosya yazılıp durum kesinleşmeden önce sonlandırdım. Her durumda veritabanı yeniden açıldı ve iki özgün dosya kurtarıldı. Fiziksel güç kesintisi uygulanmadı.
+- [x] Geçici dosya oluşturma, diske aktarma ve yeniden adlandırma adımlarında yapay hatalar özgün dosyayı korudu. SQLite tetikleyicisiyle son güncelleme engellendiğinde pending kaydı geri yüklenebildi. Salt okunur dosya, sembolik ve sabit bağlantı denemeleri reddedildi.
+- [x] Kilitli, salt okunur ve bozuk veritabanı ile sürümsüz geçiş ve aynı saniyede son sekiz benzersiz proje denendi. İlk denemede salt okunur geçiş kilit bıraktı. İşlemi otomatik geri alacak şekilde düzelttikten sonra tekrar deneme geçti. CLI testinde eksik hedef için ilk beklenen kod 0 idi. Bulguyu doğru bildirdiği için test 1 ve Missing bekleyecek şekilde düzeltildi.
+
+### Sınırlar
+
+- [ ] Otomatik izin incelemesi kullanım sınırı nedeniyle npm run desktop:dev komutunu çalıştırmadı. Tarayıcı dev:poll ile, masaüstü ayrı QA paketiyle sınandı. Standart Tauri geliştirme ve paketleme akışı, desktop:poll ile tam açılış ve imzalı kurulum/güncelleme doğrulanmadı.
+- [ ] Aşağıdaki eski listelerde kısmen denenen maddeler açık bırakıldı. Özellikle tüm biçim varyantları, macOS sistem yazı boyutu değişiklikleri, klavyeyle tüm tablo geçişleri, eşzamanlı yazma yarışları ve gerçek disk doluluğu için tam manuel doğrulama yok. VoiceOver, gerçek AI servisleri ve diğer platformlar kapsam dışında.
+
 ## Beşinci tur — Dil klasörü ve temel dil karşılaştırması
 
 - [x] 29 Node, 12 Rust birim ve 4 Rust CLI testi geçti. Tip kontrolü, Vite, macOS QA derlemesi, cargo fmt ve sıkı Clippy geçti.
@@ -65,7 +96,7 @@ macOS arm64, Node 24.16.0, npm 11.13.0, Cargo 1.99.1. Yalnız sentetik dosyalar 
 - [x] macOS üzerinde klasör izleme EMFILE verirken Vite polling modunda localhost:1420 HTTP 200 döndü ve geçici TypeScript dosyası için change olayı alındı. npm run typecheck ve node --check scripts/desktop-poll.mjs geçti.
 - [ ] npm run desktop:poll ile çevrimiçi tam başlatma, pencere, IPC ve kapatınca portun serbest kalmasını doğrula. Çevrimdışı deneme Tauri izleyicisine takılmadan Cargo’ya ulaştı ve eksik git2 nedeniyle 101 ile durdu.
 
-- [ ] Temiz kopyada Node 24 ile npm ci, npm run typecheck ve npm run build çalıştır. Çıktıdaki CSS, JS ve giriş sayfasını aç.
+- [x] Temiz kopyada Node 24 ile npm ci, npm run typecheck ve npm run build çalıştır. Çıktıdaki CSS, JS ve giriş sayfasını aç.
 - [ ] src-tauri altında Cargo bağımlılıklarını çöz, Cargo.lock değişikliklerini incele. cargo fmt --check, cargo clippy --all-targets -- -D warnings ve cargo test çalıştır. Sıfır test sonucunu özellik kanıtı sayma.
 - [ ] npm run desktop:dev ile macOS'ta yerel pencereyi aç. CSP, IPC, klasör seçme ve iptal davranışını kaydet. Tarayıcıda npm run dev ile dosya seçimini ayrıca kontrol et.
 - [ ] Koyu ve açık tema, klavye odağı, dar pencere, menü, ekran okuyucu, hata mesajları ve uzun metinleri kontrol et.
@@ -103,7 +134,7 @@ Yukarıdaki dosya en.json, aşağıdaki dosya tr.json olsun.
 
 - [ ] YAML basit eşleme, yinelenen anahtar, etiket, anchor, alias ve özel karakterli metinleri dene. Destek dışı içeriği kayıpsız yazılabilir gösterme.
 - [ ] ARB metadata, tekil PO, properties, Android XML, RESX ve XLIFF için basit metin ile karmaşık varyantları karşılaştır. XML DTD ve harici entity erişimi olmamalı. Atlanan alanları kaydet.
-- [ ] Kaynak taramasını kapalı ve açık dene. JS, TS, JSX, Vue ve PHP çağrıları için yol ve satırı kontrol et. Yorumlar ve dinamik anahtarlar kesin bulgu sayılmamalı. Kullanılmayan adaylar silinmemeli.
+- [x] Kaynak taramasını kapalı ve açık dene. JS, TS, JSX, Vue ve PHP çağrıları için yol ve satırı kontrol et. Yorumlar ve dinamik anahtarlar kesin bulgu sayılmamalı. Kullanılmayan adaylar silinmemeli.
 - [ ] Geçici Git deposunda izlenmeyen, değişmiş ve çakışan dosyaları, yanlış kökü ve dalı kontrol et. Index ve çalışma ağacı değişmemeli.
 - [ ] Aynı kaynak metni iki farklı bağlamda dene. Eşleşmeler otomatik uygulanmamalı. Sözlükte terim ekle, sil, dışa aktar. Proje geçişinde terimler sızmamalı.
 - [ ] Node 24 ile npm run validate -- en.json tr.json çalıştır. B örneği çıkış 1, geçerli çeviriler 0, bozuk dosya veya yanlış argüman 2 vermeli. JSON çıktısını matris ile karşılaştır.
@@ -125,7 +156,7 @@ Tüm maddeler beklemede. Bu bölüm, yukarıdaki ilk tur beklentileriyle çeliş
 
 ### Faz 0 ve 1
 
-- [ ] Mevcut sürümsüz SQLite veritabanından v1 geçişinde son projeleri koru. Boş, kilitli, salt okunur ve ileri sürümlü veritabanını dene. Başarısız geçişi tekrar başlat.
+- [x] Mevcut sürümsüz SQLite veritabanından v1 geçişinde son projeleri koru. Boş, kilitli, salt okunur ve ileri sürümlü veritabanını dene. Başarısız geçişi tekrar başlat.
 - [ ] Altı dilde tüm menü başlıklarını ve yeniden açılışta dil tercihini kontrol et. İç ekranlarda kalan İngilizce metinleri kaydet.
 - [ ] Tarama ilerlemesi, hızlı iptal, tarama sırasında proje değiştirme ve yeniden açmayı dene. Önceki projeye ait veriler yeni köke yazılmamalı.
 - [ ] Dil eşlemesini yol | dil | grup biçiminde dene. Hatalı BCP 47, aynı grup ve dil, eksik dosya, alt dizin ve özel adlarda sonuçları kaydet.
@@ -197,7 +228,7 @@ Bu bölümdeki bütün maddeler bekliyor. Önceki turlarda salt okunur veya elle
 - [ ] Apple xcstrings aynı anahtarın farklı dilleri, cihaz ve plural varyasyonlarında birden fazla hedefi düzenle. stringsdict üstbilgisi, anahtar sırası, metadata ve seçilmeyen varyantlar aynı kalmalı. Eksik stringUnit durumunu dene.
 - [ ] XML ve XLIFF iç içe etiketler, boş kod, entity, yorum ve çoklu segmentlerle açılmalı. Sabit kod işaretçisi eksikse veya sırası değişmişse dışa aktarma durmalı. Değişmeyen etiketler öznitelikleriyle korunmalı. CDATA ve desteklenmeyen içerik güvenli biçimde reddedilmeli.
 - [ ] ICU spellout, ordinal, duration, number/date stilleri, tırnak kaçışı, sayısal tam eşleşme ve hatalı varyantı incele. Aynı mesajdaki etiket, bağlantı ve satır sonu hataları da görünmeli.
-- [ ] Aynı dosyada farklı fonksiyonlara ait useTranslation çağrıları, takma adlar, açık ns parametresi ve şablon değişkenlerini dene. Dinamik önek yalnız aday olmalı. Kullanımı belirsiz anahtarlar otomatik silinmemeli.
+- [x] Aynı dosyada farklı fonksiyonlara ait useTranslation çağrıları, takma adlar, açık ns parametresi ve şablon değişkenlerini dene. Dinamik önek yalnız aday olmalı. Kullanımı belirsiz anahtarlar otomatik silinmemeli.
 - [ ] Gerçek sağlayıcı çağırmadan, sahte yanıtlarla OpenAI isteklerinde model fiyatı, pozitif USD sınırı, tekli ve toplu ortak rezerv, tekrar deneme, iptal ve eşzamanlı istekleri dene. Limit aşımında ağ isteği çıkmamalı. Model değişince fiyatlar sıfırlanmalı. Yerel sağlayıcı fiyat gerektirmemeli. Tahmini rezervi gerçek fatura gibi göstermemeli.
 - [ ] Rust validate için JSON, JSONC, JSON5, YAML, ARB, XML, XLIFF ve RESX çiftleri kullan. Node ve arayüzle ortak kuralları karşılaştır. CLI apply genişletilmiş biçimlerde yazmayı reddetmeli. UI ve CLI için boş kaynak, metadata, markup ve satır sonu kapsamını belgeleyin.
 - [ ] Son aşamada izole kopyada bağımlılık çözümleme, tür denetimi, Rust kontrolleri, derleme, çalışma zamanı, CI, yarış/çökme kurtarma, platform paketleri ve imzalı güncelleme provasını A–G ile birleştir. Yayın ve ücretli istek başlatma.
@@ -241,7 +272,7 @@ Bu bölüm çalıştırılmadı. Geçici bir uygulama veri dizini, sentetik dosy
 - [ ] Boş veritabanı, sürüm 1 kopyası ve desteklenmeyen ileri şema ile açılışı dene. Sürüm 2 geçişi yalnız bir kez gerçekleşmeli. Eski işlem, taslak ve bellek kayıtları korunmalı. Yeni kayıtlarda encoding alanını doğrula.
 - [ ] UTF-16 LE dosyasını taramadan sonra metni değiştirmeden BE yap. İzleyici bunu algılamalı. Uygulama, geri alma ve yarıda kalan toplu yazma sırasında dış değişikliğin ezilmediğini kontrol et. Eski kayıtlarda kodlama bilinmediği için bu sınırı ayrıca belgele.
 - [ ] [CLI kılavuzundaki](docs/cli.md) diff, report, export ve import --dry-run komutlarını sentetik en.json ve tr.json kopyalarıyla dene. Eklenen, silinen ve değişen anahtarlar ayrılmalı. Dışa aktarılan JSON içinde yalnız value değiştir. İçe aktarma önizlemesi hiçbir dosya veya günlük kaydı yazmamalı.
-- [ ] İçe aktarmada yinelenen, eksik, eski veya bilinmeyen satır, bozuk sürüm, silme isteği, 2 MiB üstü belge ve kaynak çatışmasını dene. Kısmi satır listesinde değişmemiş hedeflerin de kalite kontrolüne girdiğini doğrula.
+- [x] İçe aktarmada yinelenen, eksik, eski veya bilinmeyen satır, bozuk sürüm, silme isteği, 2 MiB üstü belge ve kaynak çatışmasını dene. Kısmi satır listesinde değişmemiş hedeflerin de kalite kontrolüne girdiğini doğrula.
 - [ ] Rust ve Node için info, warning ve error eşiklerini kaynakla aynı metin, fazla anahtar ve eksik çeviriyle karşılaştır. Eşiksiz report 0, seçilen eşikte bulgu 1, geçersiz komut 2 dönmeli. Eşik apply kurallarını gevşetmemeli. Node tarafında BOM işaretli UTF-16, JSON5 ve POT örneklerini de dene.
 - [ ] Raporlarda dört kaynak anahtarı için bir boş, bir hatalı, iki geçerli çeviri hazırla. Aynı metin çiftini kullanan iki geçerli anahtardan birini onayla. Doluluk %75, tamamlanma %50, inceleme %25 ve bellek eşleşmesi %50 olmalı. Onaylanan metni değiştir, kaydet ve yeniden yükle. Eski bellekte kimliği olmayan kayıtlar inceleme oranını artırmamalı.
 - [ ] Hedef seçilmediğinde veya kaynak sayısı sıfırken oranlar null kalmalı. Yok sayılan bulgular kalite oranını artırmamalı. Grup özetleri, zaman damgası, taslaklar, dinamik adaylar ve kaynak taraması kapalı durumunu JSON, HTML ve Markdown çıktılarında incele. HTML ve Markdown içeren anahtarlar çalıştırılmamalı.

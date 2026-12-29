@@ -82,3 +82,11 @@ test('matrix quoting and formula guard',()=>{
   const file=load('matrix.csv')
   assert.throws(()=>preview(file,[edit(read(file).rows[0],' =1')]))
 })
+
+import {historyDiff} from '../src/history.ts'
+test('history keeps mapped languages and groups separate for repeated keys',()=>{
+  const text='Area,Name,English,Turkish\nA,x,Open,Aç\nB,x,Start,Başla'
+  const file={path:'sheet.csv',text,columns:['Group','Key','en','tr']}
+  assert.equal(historyDiff(file.path,text,text.replace('Aç','Açın'),file),'sheet.csv\nA · x · tr\n− Aç\n+ Açın')
+  assert.equal(historyDiff('messages.json','{"old":"A"}','{"new":"B"}'),'messages.json\nold\n− A\n+ ∅\nnew\n− ∅\n+ B')
+})

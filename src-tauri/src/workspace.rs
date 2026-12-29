@@ -56,9 +56,11 @@ pub(crate) fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
 
 #[tauri::command]
 pub fn recent(app: tauri::AppHandle) -> Result<Vec<String>, String> {
-    let db = database(&app)?;
+    recent_paths(&database(&app)?)
+}
+fn recent_paths(db: &Connection) -> Result<Vec<String>, String> {
     let mut query = db
-        .prepare("SELECT root FROM workspaces ORDER BY opened DESC LIMIT 8")
+        .prepare("SELECT root FROM workspaces ORDER BY opened DESC, rowid DESC LIMIT 8")
         .map_err(err)?;
     let rows = query.query_map([], |r| r.get(0)).map_err(err)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(err)
@@ -146,6 +148,65 @@ pub async fn scan(
     .map_err(err)?
 }
 
+fn qt_catalog(root: &Path, file: &Path, ext: &str) -> Result<bool, String> {
+    if ext != "ts" {
+        return Ok(false);
+    }
+    {
+        if file.canonicalize().map_err(err)? != file || !file.starts_with(root) {
+            return Err("Path changed during scan".into());
+        }
+        let mut prefix = [0u8; 1024];
+        let n = fs::File::open(file)
+            .map_err(err)?
+            .read(&mut prefix)
+            .map_err(err)?;
+        let header = String::from_utf8_lossy(&prefix[..n]);
+        let xml = header.trim_start_matches('\u{feff}').trim_start();
+        Ok(
+            (xml.starts_with("<?xml") || xml.starts_with("<TS") || xml.starts_with("<!DOCTYPE TS"))
+                && xml.contains("<TS"),
+        )
+    }
+}
+
+fn file_kinds(ext: &str) -> (bool, bool, bool) {
+    let script = matches!(ext, "js" | "mjs" | "cjs" | "ts");
+    let dictionary = matches!(
+        ext,
+        "json"
+            | "json5"
+            | "jsonc"
+            | "php"
+            | "yaml"
+            | "yml"
+            | "strings"
+            | "stringsdict"
+            | "po"
+            | "xml"
+    );
+    let standalone = matches!(
+        ext,
+        "csv" | "tsv" | "pot" | "resx" | "properties" | "xcstrings" | "xlf" | "xliff" | "arb"
+    );
+    (script, dictionary, standalone)
+}
+
+pub(crate) fn watch_candidate(root: &Path, file: &Path) -> Result<bool, String> {
+    let path = file
+        .strip_prefix(root)
+        .map_err(err)?
+        .to_string_lossy()
+        .replace('\\', "/");
+    let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("");
+    let (script, dictionary, standalone) = file_kinds(ext);
+    Ok(
+        standalone
+            || qt_catalog(root, file, ext)?
+            || ((script || dictionary) && locale_path(&path)),
+    )
+}
+
 fn collect(
     root: &Path,
     sources: bool,
@@ -180,47 +241,9 @@ fn collect(
             .replace('\\', "/");
         let explicit = include.contains(&path);
         let locale_hint = explicit || locale_path(&path);
-        let qt = ext == "ts" && {
-            if file.canonicalize().map_err(err)? != file || !file.starts_with(root) {
-                return Err("Path changed during scan".into());
-            }
-            let mut prefix = [0u8; 1024];
-            let n = fs::File::open(file)
-                .map_err(err)?
-                .read(&mut prefix)
-                .map_err(err)?;
-            let header = String::from_utf8_lossy(&prefix[..n]);
-            let xml = header.trim_start_matches('\u{feff}').trim_start();
-            (xml.starts_with("<?xml") || xml.starts_with("<TS") || xml.starts_with("<!DOCTYPE TS"))
-                && xml.contains("<TS")
-        };
-        let script = matches!(ext, "js" | "mjs" | "cjs" | "ts");
-        let dictionary = matches!(
-            ext,
-            "json"
-                | "json5"
-                | "jsonc"
-                | "php"
-                | "yaml"
-                | "yml"
-                | "strings"
-                | "stringsdict"
-                | "po"
-                | "xml"
-        );
-        let standalone = qt
-            || matches!(
-                ext,
-                "csv"
-                    | "tsv"
-                    | "pot"
-                    | "resx"
-                    | "properties"
-                    | "xcstrings"
-                    | "xlf"
-                    | "xliff"
-                    | "arb"
-            );
+        let qt = qt_catalog(root, file, ext)?;
+        let (script, dictionary, independent) = file_kinds(ext);
+        let standalone = qt || independent;
         // Expose unassigned paths without reading their contents as translations.
         if !standalone && !locale_hint && (script || dictionary) {
             out.candidates.push(path.clone());
@@ -338,6 +361,13 @@ pub(crate) fn locale_path(path: &str) -> bool {
         .trim_start_matches("src/")
         .trim_start_matches("lib/")
         .trim_start_matches("app/");
+    if matches!(
+        Path::new(path).file_stem().and_then(|s| s.to_str()),
+        Some("src" | "app" | "lib" | "res")
+    ) && !path.contains('/')
+    {
+        return false;
+    }
     static PREFIX: OnceLock<Regex> = OnceLock::new();
     if PREFIX
         .get_or_init(|| {
@@ -393,14 +423,24 @@ pub async fn git_detail(state: State<'_, Session>) -> Result<(String, Vec<String
         let mut opts = git2::DiffOptions::new();
         for ext in [
             "json",
+            "jsonc",
+            "json5",
             "yaml",
             "yml",
             "po",
+            "pot",
             "php",
             "xml",
             "strings",
+            "stringsdict",
             "arb",
             "properties",
+            "resx",
+            "xlf",
+            "xliff",
+            "xcstrings",
+            "csv",
+            "tsv",
         ] {
             opts.pathspec(format!("*.{ext}"));
         }
@@ -477,4 +517,45 @@ pub(crate) fn project_walk(root: &Path) -> ignore::Walk {
             )
         })
         .build()
+}
+
+#[cfg(test)]
+mod scan_tests {
+    use super::*;
+    #[test]
+    fn watch_matches_scan_and_respects_cancel() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        for (name, data, watch) in [
+            ("table.csv", "Key,en\nx,a", true),
+            ("table.tsv", "Key\ten\nx\ta", true),
+            ("app.js", "const a=t('one')", false),
+            ("qt_ui.ts", "<TS></TS>", true),
+            ("tr.stringsdict", "", true),
+        ] {
+            let file = root.join(name);
+            fs::write(&file, data).unwrap();
+            assert_eq!(watch_candidate(&root, &file).unwrap(), watch, "{name}");
+        }
+        let scan = collect(&root, true, &[], &AtomicBool::new(false), |_| {}).unwrap();
+        assert_eq!(scan.sources, 1);
+        assert_eq!(scan.references.len(), 1);
+        assert!(collect(&root, true, &[], &AtomicBool::new(true), |_| {}).is_err());
+    }
+
+    #[test]
+    fn legacy_recents_and_same_second_order() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE workspaces(root TEXT PRIMARY KEY,opened INTEGER NOT NULL);INSERT INTO workspaces VALUES('legacy',1)").unwrap();
+        crate::migrations::migrate(&db).unwrap();
+        assert_eq!(recent_paths(&db).unwrap(), ["legacy"]);
+        for root in ["a", "b", "c", "d", "e", "f", "g", "h", "i", "b"] {
+            db.execute("INSERT OR REPLACE INTO workspaces VALUES(?1,2)", [root])
+                .unwrap();
+        }
+        assert_eq!(
+            recent_paths(&db).unwrap(),
+            ["b", "i", "h", "g", "f", "e", "d", "c"]
+        );
+    }
 }

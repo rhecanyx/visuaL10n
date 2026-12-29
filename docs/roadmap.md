@@ -1,5 +1,7 @@
 # Roadmap
 
+The sixth macOS pass verified folder monitoring with and without session changes, Git conflicts, glossary persistence and CSV history with repeated keys across groups. 30 Node tests, 19 Rust unit tests and 6 native CLI tests passed. The QA bundle works independently of the development watcher. See [verification details and remaining checks](../test.md) for distribution and manual coverage.
+
 The fifth verification pass covers the multi-language Overview, source switching, missing keys by group and language, and folder discovery for static scripts. macOS scanned five disposable JSON, JS and PHP files together. Chromium exercised manual mapping and switching from English to Spanish. 29 Node tests and 16 Rust tests passed. See [usage](../using.md).
 
 The fourth verification run passed 24 Node tests, 12 Rust unit tests and 3 Rust CLI integration tests. The macOS QA app used Japanese and Turkish JSON files to test Escape, keyboard draft saving, disk writes, rescanning and restoration. The offline provider UI and Rust loopback tests passed. Recovery checks covered a second-file conflict and reopening a simulated pending UTF-16 journal. See [test results](../test.md).

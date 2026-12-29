@@ -11,28 +11,28 @@ pub fn migrate(db: &Connection) -> Result<(), String> {
     if version > 2 {
         return Err("Database requires a newer VisuaL10n".into());
     }
+    if version == 2 {
+        return Ok(());
+    }
+    let tx = db.unchecked_transaction().map_err(err)?;
     if version == 0 {
-        db.execute_batch(
-            "BEGIN IMMEDIATE;
-          CREATE TABLE IF NOT EXISTS workspaces(root TEXT PRIMARY KEY, opened INTEGER NOT NULL);
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS workspaces(root TEXT PRIMARY KEY, opened INTEGER NOT NULL);
           CREATE TABLE IF NOT EXISTS journal(id INTEGER PRIMARY KEY, root TEXT, path TEXT,
             original TEXT, edited TEXT, status TEXT, created INTEGER DEFAULT (unixepoch()));
           CREATE TABLE IF NOT EXISTS resources(root TEXT PRIMARY KEY, payload TEXT NOT NULL);
-          PRAGMA user_version=1;
-          COMMIT;",
+          PRAGMA user_version=1;",
         )
         .map_err(err)?;
     }
     if version < 2 {
-        db.execute_batch(
-            "BEGIN IMMEDIATE;
-          ALTER TABLE journal ADD COLUMN encoding TEXT;
-          PRAGMA user_version=2;
-          COMMIT;",
+        tx.execute_batch(
+            "ALTER TABLE journal ADD COLUMN encoding TEXT;
+          PRAGMA user_version=2;",
         )
         .map_err(err)?;
     }
-    Ok(())
+    tx.commit().map_err(err)
 }
 
 #[cfg(test)]
@@ -78,5 +78,25 @@ mod tests {
                 .unwrap(),
             3
         );
+    }
+
+    #[test]
+    fn locked_readonly_and_corrupt_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("db");
+        let db = Connection::open(&path).unwrap();
+        db.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        let next = Connection::open(&path).unwrap();
+        next.busy_timeout(std::time::Duration::ZERO).unwrap();
+        assert!(migrate(&next).is_err());
+        db.execute_batch("ROLLBACK").unwrap();
+        let readonly =
+            Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert!(migrate(&readonly).is_err());
+        migrate(&next).unwrap();
+        let bad = dir.path().join("broken");
+        std::fs::write(&bad, [42; 1024]).unwrap();
+        assert!(migrate(&Connection::open(&bad).unwrap()).is_err());
+        assert_eq!(std::fs::read(bad).unwrap(), [42; 1024]);
     }
 }

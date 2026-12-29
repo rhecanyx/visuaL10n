@@ -507,6 +507,10 @@ Temel dil seçimini uygulamanın arayüz diliyle karıştırmayın. Örneğin T�
 
 ### Dosya izleme ve saklama
 
+Klasöre yeni bir CSV veya TSV dosyası eklediğinizde izleyici dosyayı bir sonraki taramada bulabilir. Birden fazla grupta aynı anahtar bulunuyorsa **Geçmiş → Anahtar geçmişi** ekranında grup adını ve hedef dili kontrol edin. Örneğin `A · title · tr` satırı A grubunun Türkçe değerini gösterir. Özel sütun adları kullanıyorsanız klasörü yeniden açarken aynı eşlemeyi kullanın.
+
+macOS’ta aynı dosyaya birden fazla sabit bağlantı varsa uygulama dosyayı değiştirmeyi reddeder. Ayrı bir kopyayı inceleyerek ilerleyin.
+
 **Yüklü dosyaları izle** açıkken uygulama klasördeki değişiklikleri düzenli aralıklarla kontrol eder. Temiz bir çalışma alanı kendiliğinden yenilenebilir. Bekleyen düzenlemeler varsa dışarıdaki değişiklikleri incelemeden yazmayın.
 
 Yerel çalışma alanları, son klasör yolları ve disk yedekleri uygulama veri dizinindeki `studio.sqlite` içinde şifrelenmeden tutulur. Yedeklerin otomatik silineceğini varsaymayın. Uygulama veri dizinini kaldırmadan önce saklamak istediğiniz kayıtları ve çalışma dosyalarını koruyun.

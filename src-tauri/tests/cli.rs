@@ -132,3 +132,47 @@ fn language_folder_discovers_scripts_nested_php_and_unassigned_files() {
     }
     assert_eq!(scan["candidates"], json!(["messages.php"]));
 }
+
+#[test]
+fn exchange_requires_explicit_null_for_missing_translation() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join("en.json"), r#"{"a":"One","b":"Two"}"#).unwrap();
+    fs::write(root.join("tr.json"), r#"{"b":"İki"}"#).unwrap();
+    let exchange = run(root, &["export", "en.json", "tr.json"], 0);
+    let args = ["import", "--dry-run", "en.json", "tr.json", "exchange.json"];
+    for field in ["before", "value"] {
+        let mut invalid = exchange.clone();
+        invalid["rows"][0].as_object_mut().unwrap().remove(field);
+        fs::write(root.join("exchange.json"), invalid.to_string()).unwrap();
+        run(root, &args, 2);
+    }
+    fs::write(root.join("exchange.json"), exchange.to_string()).unwrap();
+    assert_eq!(run(root, &args, 1)["findings"], json!([["/a", "Missing"]]));
+    let partial = json!({"version":1,"rows":[exchange["rows"][1]]});
+    fs::write(root.join("exchange.json"), partial.to_string()).unwrap();
+    assert_eq!(run(root, &args, 1)["findings"], json!([["/a", "Missing"]]));
+}
+
+#[test]
+fn duplicate_members_block_validation_and_writes() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    for ext in ["json", "arb", "jsonc", "json5"] {
+        let names = ["en", "tr", "review"].map(|n| format!("{n}.{ext}"));
+        let [source, target, copy] = &names;
+        let original = r#"{"nested":[42,true,null,{"x":"valid"}]}"#;
+        for name in [source, target] {
+            fs::write(root.join(name), original).unwrap();
+        }
+        run(root, &["report", source, target], 0);
+        fs::write(
+            root.join(copy),
+            r#"{"nested":[42,true,null,{"x":"bad","\u0078":"valid"}]}"#,
+        )
+        .unwrap();
+        run(root, &["validate", source, copy], 2);
+        run(root, &["apply", source, target, copy, "--write"], 2);
+        assert_eq!(fs::read_to_string(root.join(target)).unwrap(), original);
+    }
+}

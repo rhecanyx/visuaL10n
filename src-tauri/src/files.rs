@@ -40,10 +40,17 @@ pub fn replace(
     if original != expected || encoding != expected_encoding {
         return Err("External change detected".into());
     }
-    let permissions = fs::metadata(path).map_err(err)?.permissions();
+    let metadata = fs::metadata(path).map_err(err)?;
+    #[cfg(unix)]
+    if std::os::unix::fs::MetadataExt::nlink(&metadata) > 1 {
+        return Err("Cannot replace a hard-linked file".into());
+    }
+    let permissions = metadata.permissions();
     if permissions.readonly() {
         return Err("File is read-only".into());
     }
+    #[cfg(test)]
+    tests::fail_at("create")?;
     let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(err)?;
     let output = crate::encoding::encode(next, encoding)?;
     if output.len() > 2097152 {
@@ -51,10 +58,18 @@ pub fn replace(
     }
     tmp.write_all(&output).map_err(err)?;
     tmp.as_file().set_permissions(permissions).map_err(err)?;
+    #[cfg(test)]
+    tests::fail_at("flush")?;
     tmp.as_file().sync_all().map_err(err)?;
     if snapshot(root, path)? != (original, encoding) {
         return Err("File changed during review".into());
     }
+    #[cfg(unix)]
+    if std::os::unix::fs::MetadataExt::nlink(&fs::metadata(path).map_err(err)?) > 1 {
+        return Err("Cannot replace a hard-linked file".into());
+    }
+    #[cfg(test)]
+    tests::fail_at("rename")?;
     tmp.persist(path).map_err(err)?;
     #[cfg(unix)]
     fs::File::open(parent)
@@ -107,5 +122,50 @@ mod tests {
             assert!(replace(&root, path, "original", "changed", "utf-8").is_err());
         }
         assert_eq!(fs::read_to_string(outside).unwrap(), "original");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn protected_paths_stay_intact() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let path = root.join("en.json");
+        fs::write(&path, "old").unwrap();
+        let (_, encoding) = snapshot(&root, &path).unwrap();
+        let check =
+            |target: &Path| assert!(replace(&root, target, "old", "new", encoding).is_err());
+        let alias = root.join("alias.json");
+        symlink(&path, &alias).unwrap();
+        check(&alias);
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o444)).unwrap();
+        check(&path);
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        fs::hard_link(&path, root.join("linked.json")).unwrap();
+        check(&path);
+        assert_eq!(fs::read_to_string(path).unwrap(), "old");
+    }
+
+    thread_local! {static FAIL:std::cell::Cell<&'static str>=const {std::cell::Cell::new("")};}
+    pub(super) fn fail_at(operation: &str) -> Result<(), String> {
+        if FAIL.get() == operation {
+            return Err(format!("test failure at {operation}"));
+        }
+        Ok(())
+    }
+    #[test]
+    fn failed_replacement_leaves_original_and_no_temp_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let file = root.join("en.json");
+        fs::write(&file, "old").unwrap();
+        for stage in ["create", "flush", "rename"] {
+            FAIL.set(stage);
+            let error = replace(&root, &file, "old", "new", "utf-8").unwrap_err();
+            FAIL.set("");
+            assert_eq!(error, format!("test failure at {stage}"));
+            assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+            assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
+        }
     }
 }
