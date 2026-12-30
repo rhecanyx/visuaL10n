@@ -1,5 +1,21 @@
 # VisuaL10n toplu doğrulama planı
 
+## 0.1.0 — macOS arm64
+
+- [x] Önceki ZIP’in SHA-256 sağlama toplamı ve imzası doğrulandı. 0.1.0 için TypeScript, Vite, Cargo release, fmt, Clippy ve 46 Node + 23 Rust birim + 9 CLI testi geçti.
+- [x] Apple noter işlem kimliği `14bbed9e-13db-43dd-a223-c958b2c0d22f`, durum Accepted. Bilet eklendi. Gatekeeper ve stapler hem pakette hem ZIP’ten çıkarılan kopyada geçti. ZIP SHA-256 `8b1fb33c77956eb7f717a96d0a481fc272e7ea6cbf22de3fb096224e28e0c0b2`.
+- [x] Çıkarılan uygulamanın CLI doğrulayıcısı eksik değişkeni yakaladı. Önizlemede hedef değişmedi. Onaylı yazım sonrası hedef kopyayla aynıydı ve doğrulama geçti. Mac penceresi açıldı. 0.0.0’da kullanılan son deneme klasörü ve Ayarlar → Hakkında → 0.1.0 görüldü. ⌘Q ile kapandı.
+- Aynı Mac üzerinde elle sürüm değiştirildi. Başka bir cihazda temiz kurulum sınanmadı. Otomatik güncelleme kanalı ve Intel paketi bu sürüme dahil değil.
+
+## Dokuzuncu tur — Developer ID ile yerel macOS arm64 testi
+
+- [x] `fa1c4ba` revizyonu, mevcut 0.0.0 sürümü, üretim kimliği ve mevcut ikonla derlendi. Standart Tauri CLI yine FSEventStreamStart aşamasında kaldı. Vite ve Cargo release ile oluşturulan pakette Developer ID Application ve hardened runtime kullanıldı. Zaman damgası olmadan imzalanan yerel kopyada codesign --verify --deep --strict ve kimlik kontrolü geçti.
+- [x] İmzalı CLI üç JSON dosyasını uyarısız buldu. Mac penceresinde klasör seçimi, en/es/tr tarama, eksik save anahtarını Türkçeye Kaydet olarak ekleme, ⌘Enter, ⌘S, farkı inceleme, diske uygulama ve yeniden tarama geçti. Eksik sayısı 1 → 0 oldu. Yedekten dönüşte restored görüldü ve diskte özgün metin doğrulandı. ⌘Q ile uygulama kapandı.
+- İlk denemede Codex komut oturumunda zaman damgası alınamadı, profil bulunamadı ve Gatekeeper alt sistem hatası verdi. Otomatik onay incelemesinin ilk gönderimi engellemesinden sonra kullanıcı Apple noter gönderimini açıkça onayladı.
+- [x] Mac Terminal oturumunda ayrı kopya zaman damgalı Developer ID ile imzalandı. Apple noter sonucu `Accepted`, gönderim kimliği `e4d0cc4e-276b-43a9-9cf1-1ebf86f13db6`. Bilet ekleme, stapler validate, codesign ve spctl denetimleri geçti.
+- [x] Biletli `VisuaL10n-notarized.zip` SHA-256 `52a4d12660bcd558363a5da7b53e812a0360b490ae3bea9ada82ae7b48415d44`. Ayrı dizine açılan kopyada imza ve bilet dosyası karşılaştırması geçti. CLI üç JSON dosyasını uyarısız taradı. Uygulama açıldı, son klasör korundu ve ⌘Q ile kapandı.
+- [ ] Ayrı bir Mac’te temiz kurulum ve güncelleme akışı sınanmadı. Bu sonuç yalnızca belirtilen arm64 uygulama paketini kapsar. Herkese açık yayın yapılmadı.
+
 ## Sekizinci tur — macOS arm64
 
 ### Yerel uygulama ve gerçek dosyalar

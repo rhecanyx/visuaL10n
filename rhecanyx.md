@@ -3,6 +3,8 @@
 
 **VisuaL10n**, Rhecanyx’in macOS için geliştirdiği bir yazılım yerelleştirme editörüdür. Projenizin dil klasörünü açın, karşılaştırmak istediğiniz temel dili seçin. Hangi cümlenin hangi dillerde eksik olduğunu görün, desteklenen dosyalarda çeviriyi düzenleyin ve kaydetmeden önce değişiklikleri inceleyin.
 
+[Mac için VisuaL10n 0.1.0 sürümünü indirin](https://github.com/rhecanyx/visuaL10n/releases/tag/v0.1.0). Apple Silicon için imzalı ve Apple noter onaylı `VisuaL10n-0.1.0-mac-arm64.zip` dosyasını açın. VisuaL10n.app’i Uygulamalar klasörüne taşıyın. Güncellemeler elle kurulur.
+
 [Örnek karşılaştırmayı görün](#ornek) · [İlk projenizi açın](using.md#ilk-uygulama) · [Desteklenen dosyaları inceleyin](#bicimler)
 
 **macOS · MIT lisansı · Yerel dosyalarla çalışma · Hesapsız karşılaştırma**
@@ -663,7 +665,7 @@ Mac üzerinde doğrulanan bir kullanım örneği olarak en, tr, pt-BR ve zh-Hant
 | Ürün türü | macOS için açık kaynaklı yazılım yerelleştirme editörü. Yazılım geliştirme araçları altında listeleyin. |
 | Platform | Yalnız macOS. Yerel test ortamı Apple Silicon. Asgari macOS sürümü veya Intel uyumluluğu iddiası eklemeyin. |
 | Lisans | [MIT](LICENSE). Lisans bilgisi mağaza fiyatı veya dağıtım takvimi vermez. |
-| Güncel durum | Yerel geliştirme sürümü. Proje içindeki `0.0.0` değerini yayımlanmış sürüm olarak sunmayın. |
+| Güncel durum | 0.1.0 · Apple Silicon · imzalı ve noter onaylı ZIP. GitHub sürüm bağlantısını yayın öncesinde kontrol edin. |
 | Stüdyo | [Rhecanyx](https://rhecanyx.com/). Üst menüdeki Products, Guides ve dil seçicisiyle aynı yapıyı kullanın. |
 | Depo | `https://github.com/rhecanyx/visuaL10n` Git uzak adresidir. Anonim erişimi kontrol etmeden kaynak kod düğmesi, `sameAs` veya indirme bağlantısı üretmeyin. |
 | Marka varlıkları | [Kare ikon](assets/branding/icon.png) ve [yatay logo](assets/branding/visual10n.png). Yatay logoyu koyu zeminde, oranını koruyarak gösterin. Yeni logo çizmeyin. |
@@ -794,6 +796,8 @@ Sosyal görsel yayımlanmadıysa görsel etiketlerini çıkarın. Dil seçicisi 
       "name": "VisuaL10n",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS",
+      "softwareVersion": "0.1.0",
+      "processorRequirements": "Apple Silicon",
       "author": {"@id": "{{STUDIO_ID}}"},
       "license": "https://opensource.org/license/mit",
       "description": "Bir dil klasöründeki eksik, boş ve fazla çeviri anahtarlarını seçilen temel dile göre karşılaştıran macOS editörü.",

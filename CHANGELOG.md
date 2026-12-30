@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 — macOS Apple Silicon
+
+- First GitHub release with a signed, notarized ZIP and SHA-256 checksum. Installation is manual.
 
 - Added an optimized local macOS test app and offline browser checks for six interface languages. Localized source scan messages.
 - Preserved JSON5 quote style and native CLI target encoding. Fixed escaped Apple keys and properties continuations. Aligned invalid policy handling across the two validators.

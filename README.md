@@ -1,5 +1,7 @@
 # VisuaL10n
 
+[Download VisuaL10n 0.1.0 for macOS Apple Silicon](https://github.com/rhecanyx/visuaL10n/releases/tag/v0.1.0). Extract the signed, Apple-notarized ZIP and drag VisuaL10n.app to Applications. Updates are manual.
+
 [ Türkçe ](README.tr.md) · [Format profiles](docs/formats.md) · [CLI and CI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
 
 Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 46 Node and 32 Rust tests passed. The macOS QA run also verified automatic CSV discovery, group-specific history and restoration. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.

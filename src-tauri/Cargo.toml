@@ -1,6 +1,6 @@
 [package]
 name = "visual10n"
-version = "0.0.0"
+version = "0.1.0"
 description = "VisuaL10n desktop application"
 authors = ["Rhecanyx"]
 edition = "2021"

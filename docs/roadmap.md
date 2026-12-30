@@ -1,5 +1,7 @@
 # Roadmap
 
+Version 0.1.0 is a signed and notarized Apple Silicon ZIP for manual installation. The extracted app passed Gatekeeper and opened with the previous recent folder. See [verification](../test.md).
+
 The eighth macOS arm64 pass verified the optimized local app (`npm run desktop:mac-test`), two modules across four locales, Vue references and preferences after restart. All 46 Node, 23 Rust unit and 9 CLI tests passed. Browser tests used simulated IPC. Forced child termination covered three write phases. Standard Tauri CLI startup and bundling still stop at the system file watcher on this host. See [test results and limitations](../test.md).
 
 The seventh macOS pass verified a live WebView on port 1420 using `npm run desktop:live`, native folder selection, stale draft rejection and keyboard navigation. 36 Node, 22 Rust unit and 7 CLI tests passed. Two writers succeeded in one race before the lock fix. After the fix, 100 runs each had one winner. Tauri CLI startup and packaging still fail while watching Cargo.toml on this host. The independent QA app builds. See [the verification log](../test.md).

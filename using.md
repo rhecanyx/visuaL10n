@@ -64,6 +64,8 @@ Bir menü yolu okuduğunuzda **→** işaretinden sonraki adı önceki ekranda a
 
 ### 1.1 Mac’te uygulamayı açın
 
+[Mac için VisuaL10n 0.1.0 sürümünü indirin](https://github.com/rhecanyx/visuaL10n/releases/tag/v0.1.0). Apple Silicon için imzalı ve Apple noter onaylı `VisuaL10n-0.1.0-mac-arm64.zip` dosyasını açın. VisuaL10n.app’i Uygulamalar klasörüne taşıyın. Güncellemeler elle kurulur.
+
 1. Finder’da VisuaL10n uygulamasını kaydettiğiniz klasörü açın. Uygulamayı Uygulamalar klasörüne taşıdıysanız orada bulabilirsiniz.
 2. Uygulama simgesine çift tıklayın. Kaynak koddan oluşturulan paketin adı **VisuaL10n Test** veya **VisuaL10n QA4** olabilir.
 3. **Projeler** ya da **Projects** ekranını bulun. Dar pencerede sol üstteki menü düğmesine basın.
