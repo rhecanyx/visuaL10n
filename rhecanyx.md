@@ -3,11 +3,13 @@
 
 **VisuaL10n**, Rhecanyx’in macOS için geliştirdiği bir yazılım yerelleştirme editörüdür. Projenizin dil klasörünü açın, karşılaştırmak istediğiniz temel dili seçin. Hangi cümlenin hangi dillerde eksik olduğunu görün, desteklenen dosyalarda çeviriyi düzenleyin ve kaydetmeden önce değişiklikleri inceleyin.
 
-[Mac için VisuaL10n 0.1.0 sürümünü indirin](https://github.com/rhecanyx/visuaL10n/releases/tag/v0.1.0). Apple Silicon için imzalı ve Apple noter onaylı `VisuaL10n-0.1.0-mac-arm64.zip` dosyasını açın. VisuaL10n.app’i Uygulamalar klasörüne taşıyın. Güncellemeler elle kurulur.
+[Apple Silicon Mac için VisuaL10n 0.1.0’ı indirin (ZIP)](https://github.com/rhecanyx/visuaL10n/releases/download/v0.1.0/VisuaL10n-0.1.0-mac-arm64.zip) · [Sürüm notları ve SHA-256 dosyası](https://github.com/rhecanyx/visuaL10n/releases/tag/v0.1.0)
 
 [Örnek karşılaştırmayı görün](#ornek) · [İlk projenizi açın](using.md#ilk-uygulama) · [Desteklenen dosyaları inceleyin](#bicimler)
 
-**macOS · MIT lisansı · Yerel dosyalarla çalışma · Hesapsız karşılaştırma**
+**macOS · Apple Silicon · MIT lisansı · Yerel dosyalarla çalışma · Hesapsız karşılaştırma**
+
+Uygulama Developer ID ile imzalanmış ve Apple noter onayı almıştır. Bu sürüm Apple Silicon işlemcili Mac’lerde çalışır. Güncellemeler elle kurulur.
 
 <a id="nedir"></a>
 
@@ -607,7 +609,7 @@ Bu ürün sayfası macOS kullanımını kapsar. Windows ve Linux için doğrulan
 
 #### VisuaL10n’ı nasıl kullanmaya başlayabilirim?
 
-Mac’inizde hazır uygulama varsa açıp Projeler’e gidin. Kaynak kodla çalışıyorsanız [Mac’te uygulamayı hazırlama adımlarını](using.md#kaynaktan) izleyin. Karşılaştırma için üyelik gerekmez.
+Apple Silicon Mac’inizde [kurulum adımlarını](using.md#ilk-acilis) izleyin. Uygulamayı açıp Projeler’e gidin. Kaynak kodla çalışıyorsanız [Mac’te uygulamayı hazırlama adımlarını](using.md#kaynaktan) izleyin. Karşılaştırma için üyelik gerekmez.
 
 <a id="soru-visual10ni-kim-gelistiriyor-ve-hangi-lisansi-kullaniyor"></a>
 
@@ -631,7 +633,7 @@ Yalnızca `PUBLIC:PRODUCT:START` ve `PUBLIC:PRODUCT:END` arasını Türkçe ür�
 | --- | --- |
 | Ürünler kartı | **VisuaL10n** · macOS için yerelleştirme editörü. Dil klasörünüzde eksik çevirileri bulun, kaynak cümleleri karşılaştırın ve değişiklikleri önizleyin. Bağlantı metni **VisuaL10n’ı inceleyin**. |
 | Kategori ve gezinme | Ana sayfa › Ürünler › Geliştirici araçları › VisuaL10n. Yalnızca mevcut üst sayfaları bağlayın. |
-| İlk ekran | Başlık, ilk paragraf ve üç metin bağlantısı. İndirme adresi doğrulanana kadar kılavuzu öne çıkarın. |
+| İlk ekran | Ana düğmeyi doğrudan Apple Silicon ZIP dosyasına bağlayın. Sürüm notlarını ve kılavuzu ayrı bağlantılarla sunun. |
 | Bölüm bağlantıları | `#nedir`, `#ornek`, `#kimler`, `#ozellikler`, `#bicimler`, `#gizlilik`, `#sss`. Markdown içindeki açık kimlikleri koruyun. |
 | SSS | Her H3 konu, her H4 tek bir soru, altındaki paragraf yanıttır. Konuya göre gezinti ve sayfa içinde arama sunun. Türkçe harfleri ve dosya uzantılarını aramada koruyun. Bağlantıyla gelindiğinde soruyu açın. Filtre boşsa **Eşleşme bulunamadı** ve **Aramayı temizle** gösterin. |
 | Kılavuz | Kılavuzda gezinmeyi H2 ve H3’lerden oluşturun. Kod örneklerine **Kopyala** düğmesi eklenebilir. `using.md#…` ve `rhecanyx.md#…` yollarını ilgili dildeki kalıcı adreslere dönüştürün. |
@@ -797,6 +799,8 @@ Sosyal görsel yayımlanmadıysa görsel etiketlerini çıkarın. Dil seçicisi 
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS",
       "softwareVersion": "0.1.0",
+      "downloadUrl": "https://github.com/rhecanyx/visuaL10n/releases/download/v0.1.0/VisuaL10n-0.1.0-mac-arm64.zip",
+      "releaseNotes": "https://github.com/rhecanyx/visuaL10n/releases/tag/v0.1.0",
       "processorRequirements": "Apple Silicon",
       "author": {"@id": "{{STUDIO_ID}}"},
       "license": "https://opensource.org/license/mit",
@@ -886,7 +890,7 @@ Grup eklenirse genel gruptaki özel yol yasaklarını da bu kullanıcı aracınd
 - [ ] Site haritasına yalnızca herkese açık, dizine eklenebilir, kalıcı adresler alındı. Yönlendirmeler, filtre kombinasyonları ve taslak sayfalar çıkarıldı.
 - [ ] Şablon değişkeni kalmadı. Yapılandırılmış veri [Schema.org Validator](https://validator.schema.org/) ile kontrol edildi. Uygun sonuç türleri için [Rich Results Test](https://search.google.com/test/rich-results) kullanıldı.
 - [ ] Mobil görünümde tablo başlıkları okunuyor. Klavyeyle bağlantılara ulaşılabiliyor. Sosyal önizlemede metin kesilmiyor. Ekran görüntülerinde gerçek kullanıcı verisi yok.
-- [ ] İndirme, mağaza, fiyat, gerçek sağlayıcı, güncelleme veya kapsam dışı platform iddiası eklenmedi. Yayınlanmayan bir özelliğin düğmesi yok.
+- [ ] İndirme bağlantısı doğru sürümün Apple Silicon ZIP dosyasına gidiyor. Doğrulanmamış mağaza, fiyat, sağlayıcı veya platform iddiası yok. Yayınlanmayan bir özelliğin düğmesi yok.
 - [ ] Üretim adresi için dizine ekleme durumu Search Console üzerinden kontrol edildi. Tarama engelleri, erişim günlükleri ve varsa sitenin mevcut bot politikası gözden geçirildi.
 
 ## Yayın sonrası ölçüm ve bakım

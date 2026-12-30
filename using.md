@@ -64,10 +64,12 @@ Bir menü yolu okuduğunuzda **→** işaretinden sonraki adı önceki ekranda a
 
 ### 1.1 Mac’te uygulamayı açın
 
-[Mac için VisuaL10n 0.1.0 sürümünü indirin](https://github.com/rhecanyx/visuaL10n/releases/tag/v0.1.0). Apple Silicon için imzalı ve Apple noter onaylı `VisuaL10n-0.1.0-mac-arm64.zip` dosyasını açın. VisuaL10n.app’i Uygulamalar klasörüne taşıyın. Güncellemeler elle kurulur.
+[Apple Silicon Mac için VisuaL10n 0.1.0’ı indirin (ZIP)](https://github.com/rhecanyx/visuaL10n/releases/download/v0.1.0/VisuaL10n-0.1.0-mac-arm64.zip) · [Sürüm notları ve SHA-256 dosyası](https://github.com/rhecanyx/visuaL10n/releases/tag/v0.1.0)
 
-1. Finder’da VisuaL10n uygulamasını kaydettiğiniz klasörü açın. Uygulamayı Uygulamalar klasörüne taşıdıysanız orada bulabilirsiniz.
-2. Uygulama simgesine çift tıklayın. Kaynak koddan oluşturulan paketin adı **VisuaL10n Test** veya **VisuaL10n QA4** olabilir.
+Apple menüsünden **Bu Mac Hakkında** bölümüne bakın. Bu paket Apple Silicon işlemcili Mac’ler içindir. Intel işlemcili Mac’ler için paket sunulmuyor.
+
+1. **İndirilenler** klasöründe `VisuaL10n-0.1.0-mac-arm64.zip` dosyasını açın. GitHub’daki **Source code** arşivleri uygulamayı derlemek isteyenler içindir.
+2. **VisuaL10n.app** dosyasını **Uygulamalar** klasörüne sürükleyin. Uygulamayı oradan çift tıklayarak açın.
 3. **Projeler** ya da **Projects** ekranını bulun. Dar pencerede sol üstteki menü düğmesine basın.
 4. İlk karşılaştırma için **Proje klasörü** alanını bulun. Henüz kendi projenizi seçmeden [örnek klasörle](#ilk-uygulama) çalışabilirsiniz.
 
@@ -554,7 +556,7 @@ Boş bir hedef hücreyi silme komutu olarak kullanmayın. Bilinmeyen veya yinele
 | Ayarlar → Genel → Varsayılan kaynak dili | Bir sonraki proje açılışında tercih edilen kaynak dili belirler. Açık projede Genel bakıştan değiştirin. |
 | Ayarlar → Görünüm | Açık veya koyu temayı seçer. |
 | Ayarlar → Kalite kuralları | Açık proje için metin kurallarını ve yoksayılan kayıtları yönetir. |
-| Ayarlar → Hakkında | Sürümü gösterir. **Güncellemeleri denetle** ile elle kontrol başlatılır. |
+| Ayarlar → Hakkında | Kurulu sürümü gösterir. 0.1.0 sürümünde otomatik güncelleme kanalı etkin değildir. |
 
 Temel dil seçimini uygulamanın arayüz diliyle karıştırmayın. Örneğin Türkçe menülerle Japoncadan İspanyolcaya çalışabilirsiniz. Dosya biçimi belirli bir kaynak dili zorunlu tutuyorsa ilk açılışta bu dil öncelik alabilir.
 
@@ -584,7 +586,7 @@ Temel dil seçimini uygulamanın arayüz diliyle karıştırmayın. Örneğin T�
 | Önizleme hata veriyor. | Boş metin, yanlış kaynak, yer tutucu, kural veya kilitli alan | **Sorunlar** ekranındaki bulguyu düzeltip yeniden önizleyin. |
 | Dış değişiklik uyarısı var. | Dosya başka bir editörde değişmiş olabilir. | Taslakları dışa aktarın. **Görüntüyü yenile** veya yeniden tarama ile güncel dosyayı okuyun. |
 | Yedeği geri yükle etkin değil. | Son işlemden sonra klasör yeniden tarandı mı? | Önce kalan taslakları koruyun. Aynı klasörü tekrar tarayıp Disk geçmişine dönün. |
-| Güncelleme bulunamıyor. | Hakkında ekranındaki bildirimi okuyun. | Geliştirme paketinde yayın kanalı tanımlı olmayabilir. Bu durumda çevrimiçi güncelleme kurulamaz. |
+| Güncelleme bulunamıyor. | Hakkında ekranındaki bildirimi okuyun. | [GitHub sürümlerini](https://github.com/rhecanyx/visuaL10n/releases) kontrol edin. Daha yeni uyumlu bir sürüm varsa çalışmanızı kaydedin, uygulamadan çıkın ve yeni paketi elle kurun. |
 | Geliştirme sırasında `EMFILE` veya `FSEventStreamStart` görülüyor. | Hata geliştirme sunucusunun dosya izleyicisinden mi geliyor? | Terminal’de `npm run desktop:poll` deneyin veya `npm run desktop:qa` ile yerel paket hazırlayın. |
 
 ### Dosya izleme ve saklama
