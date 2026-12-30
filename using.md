@@ -1,8 +1,19 @@
-# VisuaL10n | macOS kullanım kılavuzu
+<!-- PUBLIC:GUIDE:START -->
+# VisuaL10n nasıl kullanılır? Mac’te çeviri dosyalarıyla çalışma kılavuzu
 
-**Ürün** VisuaL10n · **Geliştirici** Rhecanyx · **Kapsam** macOS geliştirme sürümü
+**VisuaL10n ile ilk işiniz, hangi metnin hangi dilde eksik olduğunu bulmak.** Örneğin bir alışveriş uygulamasındaki “Kaydet” düğmesi İspanyolca dil dosyasında eksikse, önce ilgili anahtarı bulacak, ardından çevirisini ekleyip sonucu dosyada kontrol edeceksiniz.
 
-Bu kılavuz, bir yazılımın farklı dillerdeki metinlerini karşılaştırmak, düzeltmek ve kontrol edilmiş değişiklikleri dosyaya aktarmak isteyen kullanıcılar içindir. İlk uygulamayı yapmak için programlama bilmeniz gerekmez.
+Rhecanyx’in macOS için hazırladığı bu kılavuzda örnek dosyaları kendiniz oluşturabilirsiniz. Çevirileri karşılaştırmak için üyelik veya yapay zekâ bağlantısı gerekmez.
+
+[Ürünü tanıyın](rhecanyx.md#nedir) · [Desteklenen dosya biçimleri](rhecanyx.md#bicimler) · [Sık sorulan sorular](rhecanyx.md#sss)
+
+## Nereden başlamalıyım?
+
+- **Uygulamayı ilk kez açıyorum.** [Dili ve görünümü ayarlayın](#ilk-acilis), ardından [örnek dosyaları hazırlayın](#ilk-uygulama).
+- **Elimde dil dosyaları var.** [Doğru klasörü seçin](#dosyalar). Dosyalarınızın adı dil kodu içermiyorsa [elle eşleyin](#esleme).
+- **Bana bir çeviri tablosu gönderildi.** Önce tablonun bir dil dosyası mı, daha önce dışa aktarılmış bir matris mi olduğunu öğrenin. [Tabloyu açma ve geri alma](#tablo) bölümüne geçin.
+- **Sürüm hazırlıyorum.** [Teslim öncesi kontrolleri](#teslim) uygulayın ve [rapordaki oranları](#oranlar) yorumlayın.
+- **Yanlış metni kaydettim.** Yeni bir işlem yapmadan önce [taslak ile disk yedeği arasındaki farkı](#yedek) kontrol edin.
 
 > **İlk kullanımdan önce**
 >
@@ -51,16 +62,14 @@ Bir menü yolu okuduğunuzda **→** işaretinden sonraki adı önceki ekranda a
 
 ## 1. İlk çalıştırma
 
-### 1.1 Hazır macOS test uygulaması varsa
+### 1.1 Mac’te uygulamayı açın
 
-1. Finder’da proje klasörünü açın.
-2. `src-tauri → target → qa` klasörüne gidin.
-3. **VisuaL10n QA4.app** dosyasını çift tıklayın. Finder uzantıları gizliyorsa uygulama adı **VisuaL10n QA4** olarak görünebilir.
-4. Sol üstteki VisuaL10n simgesini ve **Projects** veya **Projeler** başlığını kontrol edin.
+1. Finder’da VisuaL10n uygulamasını kaydettiğiniz klasörü açın. Uygulamayı Uygulamalar klasörüne taşıdıysanız orada bulabilirsiniz.
+2. Uygulama simgesine çift tıklayın. Kaynak koddan oluşturulan paketin adı **VisuaL10n Test** veya **VisuaL10n QA4** olabilir.
+3. **Projeler** ya da **Projects** ekranını bulun. Dar pencerede sol üstteki menü düğmesine basın.
+4. İlk karşılaştırma için **Proje klasörü** alanını bulun. Henüz kendi projenizi seçmeden [örnek klasörle](#ilk-uygulama) çalışabilirsiniz.
 
-**Beklenen sonuç** — Proje seçimi ekranı açılır. Bir klasör seçene kadar kendi dosyalarınız üzerinde işlem başlamaz.
-
-Bu yerel test uygulaması ayrı bir uygulama kimliği kullanır. Başka bir geliştirme paketinde sakladığınız geçmiş ve ayarlar bu pakette görünmeyebilir. İmzalı dağıtım paketi henüz doğrulanmamıştır.
+Yalnızca kaynak kodunuz varsa [Mac uygulamasını hazırlama](#kaynaktan) adımlarına geçin. Uygulama paketleri ayrı ayarlar ve geçmiş kullanabilir. Eski çalışmanıza dönerken aynı paketi açın.
 
 ### 1.2 Uygulama ilk açıldığında İngilizce görünüyorsa
 
@@ -72,22 +81,16 @@ Bu yerel test uygulaması ayrı bir uygulama kimliği kullanır. Başka bir geli
 
 Bu işlem arayüzü değiştirir. Açtığınız dosyaların dili veya içeriği değişmez.
 
-### 1.3 Yalnızca kaynak kod varsa
+### 1.3 İlk oturum için yapmanız gereken seçimler
 
-Bu bölüm uygulamayı kendisi hazırlayacak kullanıcılar içindir. Hazır uygulamayı açabildiyseniz 2. bölüme geçin.
+| Ekrandaki seçenek | Ne seçmeliyim? | Ne değişir? |
+| --- | --- | --- |
+| Arayüz dili | Menüleri okuyacağınız dil | Uygulamanın düğme ve başlıkları |
+| Temel dil | İçeriğini en güncel kabul ettiğiniz dil | Diğer dillerin hangi anahtarlarla karşılaştırılacağı |
+| Hedef | Şu anda inceleyeceğiniz dil | Açılan satırın hedef metni |
+| Dosya grubu | Örneğin yalnızca ödeme ekranı metinlerini içeren grup | Tabloda gördüğünüz kayıtlar |
 
-Node.js 24, npm, Rust ve [macOS için Tauri ön koşulları](https://v2.tauri.app/start/prerequisites/) kurulu olmalıdır. Açık QA4 uygulamasını kapatın. Terminal’de `package.json` dosyasının bulunduğu proje klasörüne geçin ve şu komutları sırayla çalıştırın.
-
-```sh
-npm ci
-npm run desktop:qa
-```
-
-İşlem başarıyla bittiğinde Terminal’de oluşturulan uygulamanın yolu görünür. 1.1 bölümündeki adımları izleyin. Bu paketi açmak için geliştirme sunucusunu çalışır durumda bırakmanız gerekmez.
-
-Optimize edilmiş yerel sürüm için proje klasöründe `npm run desktop:mac-test` çalıştırın. Finder’da ⌘⇧G ile proje içindeki `src-tauri/target/qa` klasörüne gidip **VisuaL10n Test.app** dosyasını açın. Bu sürüm ayrı ayarlar ve son projeler listesi kullanır. Dağıtım imzası içermez.
-
-Geliştirme sırasında canlı önizleme için `npm run desktop:live` komutunu çalıştırın. Kendi Vite sunucunuzun 1420 portunda hazır olduğunu gördükten sonra Finder’da `src-tauri/target/qa/VisuaL10n Dev.app` paketini açın. Bu paket ayrı bir çalışma alanı kullanır. Önyüz değişikliklerini otomatik alır. Rust kodu değişirse uygulamayı kapatıp komutu yeniden çalıştırın. İşiniz bitince uygulamadan çıkın ve Terminal’de Ctrl+C ile sunucuyu durdurun.
+Örneğin menüler Türkçe, temel dil İspanyolca ve hedef Fransızca olabilir. Dosyalar açılmadan önce yalnızca arayüz dilini ayarlamanız yeterlidir.
 
 <a id="panel"></a>
 
@@ -110,6 +113,20 @@ Geliştirme sırasında canlı önizleme için `npm run desktop:live` komutunu �
 | Git | Proje bir Git deposuysa | Durumu, değişiklikleri ve kayıtları inceleyin. |
 | Raporlar | Bulguları paylaşmak için | Rapor, CSV matrisi veya ayar dosyası alın. |
 | Ayarlar | Tercihleri değiştirmek için | Genel, Görünüm, Kalite kuralları ve Hakkında bölümlerini kullanın. |
+
+### Bir görev için hangi ekranları kullanmalıyım?
+
+| Görev | İzlenecek yol | İşin tamamlandığını nasıl anlarım? |
+| --- | --- | --- |
+| Tüm projenin dil durumunu öğrenmek | Projeler → Genel bakış → Tüm diller | Beklediğiniz dil kodları ve dosya sayıları görünür. |
+| Belirli bir cümleyi bulmak | Genel bakış → Eksik anahtarlar → hedef dil düğmesi | Karşılaştır ekranında doğru grup ve anahtar görünür. |
+| Metin eklemek | Çeviriler → Düzenle → Taslağı kaydet | Taslak sayısı değişir. Disk henüz güncellenmez. |
+| Çeviriyi onaylamak | Bellek → ilgili satır → İncelendi işaretle | Kaynak ve hedef çifti incelenen kayıtlar arasına girer. |
+| Kullanılmayan metni araştırmak | Projeler → referanslarla tarama → Kaynak taraması | Dosya ve satır bilgisi veya incelemeniz gereken adaylar görünür. |
+| Dosyayı teslim etmek | Geçmiş → Önizle → İncelenen kopyayı indir | Hedef dosyanın düzenlenmiş bir kopyasını alırsınız. |
+| Projeyi yerinde güncellemek | Geçmiş → Önizle → Disk geçmişi → Uygula | İşlem durumu `applied` olur. Yeniden tarama güncel metni gösterir. |
+
+**Genel bakış, Karşılaştır ve Çeviriler arasında seçim yapma.** Kaç dilde iş kaldığını öğrenmek için Genel bakış’ı açın. Bir anahtarın iki dildeki karşılığını okumak için Karşılaştır’a geçin. Bir kelimeyi hedef metinler içinde arıyorsanız Çeviriler’de ⌘F kullanın. Aradığınız satır görünmüyorsa **Filtreleri temizle** düğmesine basıp kaynak ve hedefi yeniden kontrol edin.
 
 ### Sık kullanılan kontroller
 
@@ -222,6 +239,8 @@ magaza/
 - Kaynak koddaki kullanımları da aramak için **magaza** klasörünü seçin. **Bu klasördeki kaynak referanslarını dahil et** kutusunu işaretleyip tarayın.
 - `messages.php` ile `auth.php` ayrı gruplardır. İkisinde de `title` anahtarı bulunabilir. Dosya grubu hangi metnin karşılaştırılacağını belirler.
 
+<a id="esleme"></a>
+
 ### 4.3 Dosya dili otomatik bulunamazsa
 
 Örneğin `original.json` ile `messages.php` adlarında dil bilgisi bulunmayabilir.
@@ -242,6 +261,14 @@ messages.php | tr | common
 
 **Kontrol noktası** — Genel bakışta iki dil görünmeli, aynı anahtarlar Karşılaştır ekranında aynı satıra düşmelidir. Her anahtar eksik görünüyorsa grup adlarını kontrol edin. Aynı grupta bir dile iki farklı hedef dosya atamayın.
 
+#### Gerçek dosya adlarıyla üç örnek
+
+| Klasörde gördüğünüz dosyalar | Ne yapmalısınız? |
+| --- | --- |
+| `lang/en.json`, `lang/tr.js`, `lang/es.json` | `lang` klasörünü açın. Aynı işleve ait üç sözlüğün aynı grupta olduğunu doğrulayın. Statik JS içeriğini karşılaştırın, gerekiyorsa kendi kod editörünüzde değiştirin. |
+| `locales/fr/common.json`, `locales/de/common.json`, `locales/de/cart.json` | `locales` klasörünü seçin. Fransızca temelken yalnız Almancada bulunan sepet alanlarını inceleyin. Almancayı temel yaptığınızda aynı kayıtlar Fransızcada eksik görünebilir. |
+| `orijinal.json`, `ceviri.json` | İki dosyaya gerçek dil kodlarını atayıp aynı grubu verin. Tekrar taradıktan sonra bir anahtarı iki dilde yan yana okuyarak eşlemeyi doğrulayın. |
+
 ### 4.4 Dosya okunuyor ama düzenlenemiyorsa
 
 **Genel bakış → Biçim profilleri** altında dosyanın yolunu, kodlamasını ve düzenleme durumunu bulun.
@@ -253,7 +280,7 @@ messages.php | tr | common
 | Engellendi | Tarama uyarısını okuyun. Dil eşlemesini veya dosya yapısını düzeltin. |
 | Yeniden okuma testi alanında Bekliyor | Bu dosyada kayıpsız yazmanın doğrulandığını varsaymayın. Önce bir kopya üzerinde deneyin. |
 
-Statik `tr.js` ve `fr.ts` sözlükleri karşılaştırma amacıyla açılabilir. JavaScript veya TypeScript kodu çalıştırılmaz. PHP dosyalarında sabit diziler beklenir. Desteklenen JSON ve ARB dosyalarına eksik anahtar eklenebilir. Diğer biçimlerde yeni anahtar ekleme her zaman mümkün değildir. Ayrıntılı tablo için [biçim kılavuzuna](docs/formats.md) bakın.
+Statik `tr.js` ve `fr.ts` sözlükleri karşılaştırma amacıyla açılabilir. JavaScript veya TypeScript kodu çalıştırılmaz. PHP dosyalarında sabit diziler beklenir. Desteklenen JSON ve ARB dosyalarına eksik anahtar eklenebilir. Diğer biçimlerde yeni anahtar ekleme her zaman mümkün değildir. Ayrıntılı tablo için [biçim kılavuzuna](rhecanyx.md#bicimler) bakın.
 
 Tarama sırasında dosya başına 2 MiB, toplam 64 MiB ve 1.000 dosya sınırını dikkate alın. UTF-8 veya BOM işaretli UTF-16 kullanın. Gizli, yok sayılan veya sembolik bağlantıyla ulaşılan girdiler tarama dışında kalabilir.
 
@@ -300,6 +327,16 @@ Aynı yöntemi **Boş** ve **Fazla** sütunlarındaki etkin sayılar için de uy
 4. İlgili dil koduna tıklayın. **Karşılaştır** ekranı anahtar ve dosya grubu süzülmüş olarak açılır.
 
 Bir anahtar üç dilde eksikse bu listede tek satırda üç dil düğmesi bulunur. Dil tablosunda ise her hedefin sayacı ayrı artar. Tamamen boş bırakılmış çeviriler için **Boş** sütununu da inceleyin.
+
+### 5.4 Temel dili değiştirerek ters yönde kontrol edin
+
+1. İngilizceyi temel alın. Türkçe satırındaki **Fazla** sayısını not edin.
+2. Türkçe dil koduna tıklayın. Temel dil etiketinin artık Türkçe satırında olduğunu kontrol edin.
+3. İngilizce satırındaki **Eksik** sayısına bakın. Önceki adımda Türkçeye özgü görünen anahtarlar şimdi İngilizcede eksik olarak karşınıza çıkar.
+4. Sayı sıfırdan büyükse üzerine tıklayın. Anahtarın grubunu ve Türkçe kaynak cümlesini okuyun.
+5. Çalışacağınız yöne dönerken Genel bakış’tan temel dili, ardından hedef dili seçin.
+
+3. bölümdeki ilk örneği değiştirmeden uyguluyorsanız Türkçedeki `old` anahtarı İngilizce temelken fazladır. Türkçeyi temel seçtiğinizde İngilizcede eksik görünür. Bu iki kaydın aynı farkı anlattığını görebilirsiniz.
 
 <a id="duzenleme"></a>
 
@@ -455,7 +492,31 @@ Bu kılavuzdaki karşılaştırma, düzenleme, raporlama ve yedekleme işlemleri
 
 **Doluluk** bir hedef metnin girilmiş olmasını, **tamamlanma** metnin denetimlerden geçmesini, **inceleme oranı** ilgili kaydın insan tarafından işaretlenmesini gösterir. Bir dosyanın tamamen dolu olması her çevirinin incelendiği anlamına gelmez.
 
-### 10.2 CSV veya TSV ile çevirileri geri alın
+<a id="oranlar"></a>
+
+### 10.2 Rapor yüzdelerini okuyun
+
+Dört kaynak metni bulunan bir dosya grubunuz olduğunu düşünün. İlk iki satırın anahtarları farklı, metinleri aynı olsun. Bellekte yalnızca ilk satırı incelendi olarak işaretlediniz.
+
+| Anahtar | Kaynak | Hedef | Değerlendirme |
+| --- | --- | --- | --- |
+| `menu.save` | Save | Kaydet | Geçerli ve incelenmiş |
+| `form.save` | Save | Kaydet | Geçerli, bellekte aynı metin çifti var |
+| `hello` | Hello {name} | Merhaba | Dolu, değişken eksik |
+| `close` | Close | Boş bırakıldı | Çeviri bekliyor |
+
+| Rapordaki alan | Hesap | Sonuç |
+| --- | --- | --- |
+| `coverage` · Doluluk | 3 dolu hedef / 4 kaynak | %75 |
+| `completion` · Tamamlanma | 2 geçerli hedef / 4 kaynak | %50 |
+| `reviewRate` · İnceleme | 1 güncel ve onaylı satır / 4 kaynak | %25 |
+| `reviewedMemoryMatch` · Bellek eşleşmesi | 2 geçerli eşleşme / 4 kaynak | %50 |
+
+JSON raporunda yüzde 75, `0.75` olarak görünür. Hedef seçilmemişse veya hiç kaynak anahtarı yoksa oran `null` olabilir. Bu durumda önce dil çiftini ve dosya eşlemelerini kontrol edin. Fazla hedef anahtarları paydaya girmez. **Kaynakla aynı** durumu tamamlanma hesabına girebilir. Marka adı gibi bilinçli kullanımları ayrıca gözden geçirin.
+
+<a id="tablo"></a>
+
+### 10.3 CSV veya TSV ile çevirileri geri alın
 
 1. **Raporlar → CSV matrisi** ile çalışacağınız dil çiftinin tablosunu alın.
 2. Hesap tablosunda `Group`, `Key` ve kaynak sütunlarını koruyun. Yalnızca hedef dil sütunundaki değerleri düzenleyin. Dil kodlarını değiştirmeyin.
@@ -468,6 +529,18 @@ Bu kılavuzdaki karşılaştırma, düzenleme, raporlama ve yedekleme işlemleri
 Boş bir hedef hücreyi silme komutu olarak kullanmayın. Bilinmeyen veya yinelenen satır, değişmiş kaynak metin ve salt okunur hedef işlemi engelleyebilir. Gerekirse güncel projeden yeni matris alın.
 
 **İlk kez bir dil tablosu açıyorsanız** Projeler ekranındaki **Dosyaları açmadan önce dil eşlemesini değiştir** bölümünü kullanın. Örneğin `Key | ja | tr | -` sırasıyla anahtar, Japonca, Türkçe ve atlanacak bir sütunu belirtir. Bu eşleme, mevcut projeye değişiklik listesi aktarmaktan farklıdır.
+
+<a id="teslim"></a>
+
+### 10.4 Bir dili teslim etmeden önce
+
+1. **Genel bakış** ekranında temel dili doğrulayın. Hedef satırındaki dosya sayısını açıp beklediğiniz grupların bulunduğunu kontrol edin.
+2. **Eksik** ve **Boş** listelerini ayrı ayrı gözden geçirin. **Fazla** anahtarların neden bulunduğunu araştırın.
+3. **Sorunlar** ekranında değişkenleri ve terimleri kontrol edin. **Bellek** bölümünde bağlamını okuduğunuz geçerli çevirileri işaretleyin.
+4. **Geçmiş** ekranında dosya adlarını ve her farkı okuyun. Çalışmanın teslim şekline göre kopya indirin veya klasördeki dosyalara uygulayın.
+5. Uyguladıysanız bekleyen çalışmalarınızı saklayın ve klasörü yeniden tarayın. Kopya teslim ediyorsanız indirdiğiniz dosyayı ayrı bir deneme klasöründe kaynakla birlikte açın.
+6. **Raporlar** ekranında doğru dil çiftini kontrol edin. Raporun taslak sayısına bakın. Henüz uygulanmamış düzenlemeleri teslim edilmiş gibi raporlamayın.
+7. Paylaşacağınız dosyaları açıp adlarını, proje bilgilerini ve içeriklerini kontrol edin. Bir sonraki dil için hedefi değiştirerek tekrarlayın.
 
 <a id="ayarlar"></a>
 
@@ -535,4 +608,29 @@ Uygulamadan **⌘Q** ile çıkabilirsiniz.
 
 **Ayarlar → Hakkında** ekranındaki sürümü, macOS sürümünüzü, dosya uzantısını, izlediğiniz menü yolunu ve hata iletisini kaydedin. Gerçek proje içeriği yerine sorunu gösteren küçük bir örnek hazırlayın. Parola, API anahtarı, müşteri verisi veya tüm çalışma alanı veritabanını göndermeyin.
 
-Ek başvuru belgeleri · [Dosya biçimleri](docs/formats.md) · [Veri ve izinler](docs/security.md) · [Terminal komutları](docs/cli.md) · [Test kapsamı](test.md)
+[Ürün sayfasına dönün](rhecanyx.md#nedir) · [Dosya ve çeviri sorularını inceleyin](rhecanyx.md#sss)
+
+<a id="kaynaktan"></a>
+
+## Ek · Kaynak koddan Mac uygulamasını hazırlama
+
+Bu adımlar elinde proje kaynak kodu bulunan kullanıcılar içindir. Uygulamayı açabiliyorsanız [ilk çalıştırma bölümüne](#ilk-acilis) geçin.
+
+1. Node.js 24, npm, Rust ve [macOS için Tauri ön koşullarını](https://v2.tauri.app/start/prerequisites/) hazırlayın.
+2. Aynı test uygulaması açıksa kapatın. Terminal’de projenin `package.json` dosyasını içeren klasörüne geçin.
+3. Aşağıdaki iki komutu sırayla çalıştırın. İkinci komuta geçmeden önce ilkinin başarıyla tamamlandığını kontrol edin.
+
+```sh
+npm ci
+npm run desktop:mac-test
+```
+
+4. Finder’da proje klasörü içinden **src-tauri → target → qa** yolunu açın. **VisuaL10n Test.app** dosyasına çift tıklayın.
+5. **Projeler** ekranını gördüğünüzde [örnek uygulamaya](#ilk-uygulama) geçin. Bu yerel paket için geliştirme sunucusunu açık bırakmanız gerekmez. Paket dağıtım imzası içermez.
+
+### Geliştirme seçenekleri
+
+- `npm run desktop:qa` aynı klasörde **VisuaL10n QA4.app** adlı hata ayıklama paketini hazırlar.
+- `npm run desktop:live` ile canlı önizleme için kendi Vite sunucunuzun 1420 portunda hazır olduğunu doğrulayın. **VisuaL10n Dev.app** paketini açın. Rust kodu değişirse uygulamayı kapatıp komutu yeniden çalıştırın. İşiniz bitince uygulamadan çıkıp Terminal’de Ctrl+C ile sunucuyu durdurun.
+
+<!-- PUBLIC:GUIDE:END -->

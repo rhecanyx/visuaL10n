@@ -1,42 +1,33 @@
-# VisuaL10n | Rhecanyx ürün sayfası ve keşfedilebilirlik rehberi
+<!-- PUBLIC:PRODUCT:START -->
+# Mac’te çeviri dosyalarını karşılaştırın, eksik anahtarları bulun
 
-Bu dosyayı Rhecanyx web sitesi projesi kullanır. **1–6. bölümler ziyaretçiye sunulabilecek içeriktir. 7–12. bölümler site ekibi içindir.** İç notları, adres taslaklarını ve kontrol listelerini ürün sayfasına basmayın. Menü adımları için [kullanım kılavuzu](using.md), kanıt için [test kayıtları](test.md), kapsam için [biçim profilleri](docs/formats.md) esas alınır.
+**VisuaL10n**, Rhecanyx’in macOS için geliştirdiği bir yazılım yerelleştirme editörüdür. Projenizin dil klasörünü açın, karşılaştırmak istediğiniz temel dili seçin. Hangi cümlenin hangi dillerde eksik olduğunu görün, desteklenen dosyalarda çeviriyi düzenleyin ve kaydetmeden önce değişiklikleri inceleyin.
 
-## 1. Ürün kartı ve ilk ekran
+[Örnek karşılaştırmayı görün](#ornek) · [İlk projenizi açın](using.md#ilk-uygulama) · [Desteklenen dosyaları inceleyin](#bicimler)
 
-**Katalog adı**
+**macOS · MIT lisansı · Yerel dosyalarla çalışma · Hesapsız karşılaştırma**
 
-VisuaL10n
+<a id="nedir"></a>
 
-**Kategori**
+## VisuaL10n ne işe yarar?
 
-Mac uygulamaları › Geliştirici araçları › Yazılım yerelleştirme
+Bir uygulamaya “Değişiklikleri kaydet” düğmesi eklediniz. Türkçe metin hazır. Diğer dört dilde bu düğmenin karşılığı var mı? Çevirilerden birinde kullanıcı adını gösteren `{name}` silinmiş mi? VisuaL10n bu soruları tek bir proje üzerinden yanıtlamanıza yardımcı olur.
 
-**Katalog kartı**
+Yazılımın bir cümleyi bulmak için kullandığı ada **anahtar** denir. Örneğin `save` anahtarının Türkçe değeri “Kaydet”, İngilizce değeri “Save” olabilir. VisuaL10n aynı anahtarı farklı dillerde yan yana getirir. Satır sırası değişse de hangi metinlerin birbiriyle eşleştiğini görebilirsiniz.
 
-Bir dil klasörünü açın. Hangi metnin hangi çeviride eksik olduğunu görün. Kaynak dili değiştirip aynı projeyi başka bir dilin gözünden inceleyin.
+### Bir klasörden incelenmiş çeviriye
 
-**Sayfa başlığı (H1)**
+1. **Klasörü açın.** Projeler ekranından `lang`, `locales` veya dillerin ortak üst klasörünü seçip tarayın. Dosya adı dili göstermiyorsa dili ve grubu kendiniz atayın.
+2. **Temel dili seçin.** Genel bakış ekranında ürününüzün en güncel dilini seçin. Diğer dillerin eksik, boş ve fazla anahtarlarını aynı tabloda görün.
+3. **Eksik metne gidin.** Bir dilin eksik sayısını seçerek o dildeki işleri listeleyin. Belirli bir cümleyi arıyorsanız Eksik anahtarlar listesinden hedef dile geçin.
+4. **Çeviriyi hazırlayın.** Hedef yazılabiliyorsa metni düzenleyip taslağa ekleyin. Sorunlar ekranında değişkenleri, terimleri ve karakter sınırını kontrol edin.
+5. **Sonucu inceleyin.** Geçmiş ekranında önceki ve yeni metni okuyun. İncelenmiş bir kopya alın veya klasörde seçtiğiniz dosyalara uygulamayı onaylayın.
 
-Mac’te çeviri dosyalarını karşılaştırın, eksik anahtarları bulun
+[Adım adım kullanım kılavuzu](using.md) · [Sık sorulan sorular](#sss)
 
-**Giriş metni**
+<a id="ornek"></a>
 
-VisuaL10n, Rhecanyx’in macOS için geliştirdiği açık kaynaklı bir yerelleştirme editörüdür. Projenizin `lang` veya `locales` klasörünü tarar. Seçtiğiniz temel dildeki anahtarları diğer dillerle karşılaştırır. Eksik bir satırı açtığınızda hem anahtarı hem de çevrilecek cümleyi görürsünüz.
-
-**Ana eylem** — Örnek karşılaştırmayı gör
-
-**İkinci eylem** — Kullanım kılavuzunu aç
-
-**Durum satırı** — macOS · Açık kaynak · MIT lisansı · Geliştirme sürümü
-
-**Rhecanyx hakkında**
-
-Rhecanyx, uygulamalar ve geliştirici araçları üreten bir yazılım stüdyosudur. VisuaL10n, stüdyonun birden çok dilde yazılım geliştiren ekipler için hazırladığı masaüstü aracıdır. Ürünün adı “Visual Localization” ifadesinden gelir. Yazılım yerelleştirmesi için kullanılan L10n kısaltmasını taşır.
-
-## 2. Örnek karşılaştırma
-
-### Beş dilde hangi çeviriler eksik?
+## Bir dil klasörünü beş dilde karşılaştırma örneği
 
 Bir uygulamanın ayarlar ekranına yeni bir düğme eklediğinizi düşünün. İngilizce metin hazır. Türkçe ve İspanyolca dosyalarına aynı anahtarın eklenip eklenmediğini nasıl kontrol edersiniz?
 
@@ -51,7 +42,7 @@ lang/
 └── de.json
 ```
 
-**Örnek veri.** Tablodaki diğer diller İngilizcedeki anahtarların bir alt kümesini içeriyor. Mevcut değerler dolu.
+**Örnek veri.** Tüm dosyalar aynı gruptadır. Diğer dillerdeki anahtarlar İngilizcede de vardır. Türkçedeki 95 anahtarın hepsi İspanyolcada bulunur. Mevcut değerler dolu.
 
 | Dil | Anahtar sayısı | Eksik | Boş | Fazla |
 | --- | ---: | ---: | ---: | ---: |
@@ -67,7 +58,7 @@ lang/
 | --- | --- | --- |
 | `settings.save` | Save changes | Türkçe, İspanyolca, Fransızca |
 
-İspanyolcayı seçtiğinizde yalnızca bu satırın karşılaştırması açılır. Temel dili İspanyolcaya değiştirirseniz, bu örnekte Türkçedeki 95 anahtarın tamamı İspanyolcada da bulunduğu için Türkçede 4 eksik kalır. İngilizcede ise İspanyolca dosyada bulunmayan 1 fazla anahtar görünür. Temel dili değiştirmek dosyalara yazmaz.
+Satırdaki **es** düğmesine tıkladığınızda yalnızca bu satırın karşılaştırması açılır. Temel dili İspanyolcaya değiştirirseniz, bu örnekte Türkçedeki 95 anahtarın tamamı İspanyolcada da bulunduğu için Türkçede 4 eksik kalır. İngilizcede ise İspanyolca dosyada bulunmayan 1 fazla anahtar görünür. Temel dili değiştirmek dosyalara yazmaz.
 
 ### İki dosyada da 100 anahtar varsa çeviri tamam mı?
 
@@ -82,7 +73,9 @@ lang/
 
 Anahtar sayısı, çeviri birimlerinin sayısıdır. Bir cümledeki sözcük sayısını veya çevirinin dilsel doğruluğunu göstermez. Aynı anahtar iki farklı dosya grubunda kullanılıyorsa iki ayrı kayıt olarak değerlendirilir.
 
-## 3. Kimler hangi iş için kullanır?
+<a id="kimler"></a>
+
+## VisuaL10n’ı kimler kullanabilir?
 
 ### Uygulama geliştiricileri
 
@@ -96,7 +89,17 @@ Kaynak cümleyi hedef metnin yanında okuyun. Tekrarlanan ifadeler için çeviri
 
 Bir dilin neden eksik göründüğünü dosya grubu ve anahtar düzeyinde inceleyin. Değişiklikleri kaynaktaki dosyaya uygulamadan önce farkları okuyun. İnceleme için bir CSV matrisi veya rapor paylaşın. Raporu göndermeden önce proje adlarını ve metinleri gözden geçirin.
 
-## 4. Özellikler ve dosya desteği
+### Ürün yöneticileri ve kalite ekipleri
+
+Yeni bir özelliğin hangi dillerde yayıma hazır olduğunu değerlendirirken önce boş ve eksik satırları ayırın. Ardından inceleme oranına bakın. Böylece çevirisi beklenen metinleri çevirmene, değişken hatalarını geliştiriciye, onay bekleyenleri dil sorumlusuna yönlendirebilirsiniz.
+
+### Müşterilerine çok dilli projeler teslim eden ajanslar
+
+Her proje için terimleri ve dil eşlemelerini çalışma alanında saklayın. Çevirmene kaynak ve hedef metinleri içeren bir CSV gönderin. Geri gelen tabloda değişen hücreleri taslak olarak inceleyin. Teslimde müşterinin tarayıcıda okuyabileceği bir HTML raporu hazırlayın.
+
+<a id="ozellikler"></a>
+
+## Çeviri dosyalarıyla çalışırken neler yapabilirsiniz?
 
 **Uzun çeviri listelerinde klavyeyle gezinme.** Bir satırdaki düzenleme düğmesine odaklanın. Ok tuşlarıyla satır değiştirin, Home veya End ile listenin başına ya da sonuna gidin. Page Up ve Page Down ile daha hızlı ilerleyin. Düzenleyiciyi Escape ile kapattığınızda aynı satırdan devam edebilirsiniz.
 
@@ -107,6 +110,8 @@ Bir dilin neden eksik göründüğünü dosya grubu ve anahtar düzeyinde incele
 `en.json` ve `tr.json` gibi dosya adlarını, `en/messages.php` ve `tr/messages.php` gibi klasörleri veya `pt_BR.json` ve `zh_Hant_TW.json` gibi bölge ve yazı sistemi kodlarını kullanabilirsiniz. İngilizce dosyası gerekmez. Japonca kaynak ile Türkçe hedef de seçilebilir.
 
 Dosya yalnızca `messages.php` adını taşıyorsa ve bulunduğu yol dili belirtmiyorsa **Dosyaya dil ata** bölümünden dil kodunu ve dosya grubunu girin. Eşlemenin uygulanması için tekrar tarayın. Aynı gruba ait iki dosyayı ilişkilendirirken içeriklerinin aynı işlevi temsil ettiğini kontrol edin.
+
+<a id="bicimler"></a>
 
 ### Hangi dosyalar açılır, hangileri düzenlenir?
 
@@ -134,47 +139,503 @@ Kaynak taraması belirli anahtarların geçtiği dosyaları ve satırları bulma
 
 ### Taslaktan kayda
 
-**Taslağı kaydet** ile yaptığınız değişiklik oturuma eklenir. **Geçmiş** ekranında hedef dosyayı önizleyin. Klasörden açılan yazılabilir dosyalar için uygulama listesini kontrol edip onaylayın. Ayrı bir kopya gerekiyorsa incelenen dosyayı indirin. Yerel disk geçmişinden önceki sürüme dönebilirsiniz. Bir CSV tablosunda farklı gruplar aynı anahtarı kullanıyorsa geçmiş ekranında hangi grubun hangi dilde değiştiğini görebilirsiniz. macOS denemesinde A ve B gruplarındaki `title` anahtarlarından yalnızca A grubunun Türkçe karşılığı değiştirildi ve ardından yedekten geri yüklendi.
+**Taslağı kaydet** ile yaptığınız değişiklik oturuma eklenir. **Geçmiş** ekranında hedef dosyayı önizleyin. Klasörden açılan yazılabilir dosyalar için uygulama listesini kontrol edip onaylayın. Ayrı bir kopya gerekiyorsa incelenen dosyayı indirin. Yerel disk geçmişinden önceki sürüme dönebilirsiniz. Bir CSV tablosunda farklı gruplar aynı anahtarı kullanıyorsa geçmiş ekranında hangi grubun hangi dilde değiştiğini görebilirsiniz.
+
+### Aynı terimi proje boyunca tutarlı kullanın
+
+Örneğin “Account” için “Hesap” karşılığını sözlüğe ekleyin. Daha önce gözden geçirdiğiniz “Create account” çevirisini bellekte saklayın. Benzer bir cümleyle karşılaştığınızda öneriyi bağlamıyla birlikte değerlendirin. [Sözlük ve belleği kullanın](using.md#araclar).
+
+### Sürüm öncesinde ne kadar iş kaldığını görün
+
+Raporlar ekranında doluluk, tamamlanma ve insan incelemesini ayrı izleyin. Dört kaynaktan üçünün çevirisi dolu olabilir. Bunlardan biri değişken hatası taşıyorsa yalnızca ikisi geçerli sayılır. Böylece yüzde 75 doluluğa karşılık yüzde 50 tamamlanma görürsünüz. [Raporu adım adım okuyun](using.md#oranlar).
+
+<a id="gizlilik"></a>
 
 ### Gizlilik ve yerel çalışma
 
 Klasör tarama, karşılaştırma ve düzenleme için hesap veya çevrimiçi çeviri hizmeti gerekmez. Kaydedilen çalışma alanları, son klasör yolları ve dosya yedekleri Mac’te şifrelenmemiş bir SQLite veritabanında tutulur. Dışa aktardığınız raporlar proje bilgisi içerebilir. Ağ kullanan isteğe bağlı işlemleri başlatmadan önce kapsamlarını kontrol edin.
 
-## 5. Sık sorulan sorular
+### VisuaL10n hangi dillerde kullanılabilir?
 
-### Mac’te iki JSON dosyasındaki eksik çevirileri nasıl bulurum?
+Arayüz için 14 dil seçeneği bulunur. Türkçe, İngilizce, Almanca, Fransızca, İspanyolca ve İtalyanca ana dil paketleridir. Portekizce, Hollandaca, Lehçe, Rusça, Ukraynaca, Japonca, Çince ve Korece kısmi çeviri içerir. Bazı teknik iletiler İngilizce görünebilir. Projenizdeki diller bu seçeneklerle sınırlı değildir.
 
-İki dosyayı birlikte açın. **Genel bakış** ekranında doğru temel dili seçin ve hedef dilin **Eksik** sayısına tıklayın. Anahtarların yanındaki kaynak cümleleri okuyun. Dosyalardaki toplam anahtar sayıları eşit olsa bile bu kontrolü yapın.
+<a id="sss"></a>
 
-### Laravel dil dosyalarını karşılaştırabilir miyim?
+## Çeviri dosyaları hakkında sık sorulan sorular
 
-`lang/en/messages.php` ve `lang/tr/messages.php` gibi sabit PHP dizileri için ortak `lang` klasörünü seçin. Dosyanın içeriği çalıştırma gerektiriyorsa otomatik çözümleme beklemeyin.
+- [Uygulamamın çevirilerini nasıl kontrol ederim?](#sss-baslangic)
+- [Dosyaları bulma ve dilleri eşleme](#sss-klasor)
+- [Eksik, boş ve fazla çevirileri yorumlama](#sss-farklar)
+- [JSON, PHP, JavaScript ve mobil uygulama dosyaları](#sss-dosya-turleri)
+- [Çeviri düzenleme ve kalite kontrolü](#sss-kalite)
+- [Kayıt, gizlilik ve geri yükleme](#sss-kaydetme)
+- [Ekip çalışması, raporlama ve erişim](#sss-ekip)
 
-### Bir JavaScript çeviri dosyasını JSON ile karşılaştırabilir miyim?
+<a id="sss-baslangic"></a>
 
-Evet. Örneğin `en.json` ile nesne dışa aktaran statik bir `tr.js` aynı grupta karşılaştırılabilir. JavaScript dosyası üzerinde düzenleme yapmanız gerekirse kod editörünüzü kullanıp klasörü yeniden tarayın.
+### Uygulamamın çevirilerini nasıl kontrol ederim?
 
-### Ana dilim İngilizce değil. Kaynağı değiştirebilir miyim?
+<a id="soru-macte-tum-dil-dosyalarimi-tek-seferde-karsilastiran-bir-arac-var-mi"></a>
 
-Evet. **Temel dil** listesinden projedeki bir dili seçin. Sık kullandığınız dili **Ayarlar → Genel → Varsayılan kaynak dili** alanından sonraki açılışlar için belirleyin.
+#### Mac’te tüm dil dosyalarımı tek seferde karşılaştıran bir araç var mı?
 
-### Eksik çevirileri tek bir listede görebilir miyim?
+VisuaL10n’da **Projeler → Klasör seç** ile dillerin ortak üst klasörünü açıp tarayın. **Genel bakış → Tüm diller** her dilin anahtar, eksik, boş ve fazla sayılarını bir arada gösterir.
 
-**Genel bakış → Eksik anahtarlar** bölümünde her eksik anahtar bir kez görünür. Kaynak metnin altındaki dil düğmeleri o anahtarın nerelerde eksik olduğunu gösterir. Aynı anahtar üç dilde eksikse listede bir satır, ilgili üç dilin sayacında birer eksik vardır.
+<a id="soru-bir-yazilimin-cevirisini-kontrol-etmek-icin-kod-bilmem-gerekiyor-mu"></a>
 
-### Arayüz dili, açabileceğim dosyaları sınırlar mı?
+#### Bir yazılımın çevirisini kontrol etmek için kod bilmem gerekiyor mu?
 
-Hayır. Arayüz için 14 seçenek vardır. Türkçe, İngilizce, Almanca, Fransızca, İspanyolca ve İtalyanca ortak sözlüğü kapsar. Portekizce, Hollandaca, Lehçe, Rusça, Ukraynaca, Japonca, Çince ve Korece kısmen çevrilmiştir. Bazı teknik iletiler İngilizce görünebilir. Projedeki dil kodları bu listeye bağlı değildir.
+Hazır dosyaları karşılaştırmak ve metin düzenlemek için kod yazmanız gerekmez. Çevirirken anahtar adını ve `{count}` gibi değişkenleri koruyun. İlk denemeyi [iki küçük JSON dosyasıyla](using.md#ilk-uygulama) yapabilirsiniz.
 
-### Değişiklikler otomatik olarak dosyalarıma yazılır mı?
+<a id="soru-i18n-ve-l10n-ne-demek-bu-arac-hangi-asamada-kullanilir"></a>
 
-Hayır. Taslak, çalışma alanı kaydı ve hedef dosyaya uygulama ayrı işlemlerdir. Klasörle çalışırken Geçmiş ekranında dosyaları önizleyip yazmayı ayrıca onaylarsınız.
+#### i18n ve L10n ne demek, bu araç hangi aşamada kullanılır?
 
-### VisuaL10n nasıl edinilir?
+i18n, yazılımı farklı dillere ve bölgelere uyarlanabilir biçimde hazırlama işidir. L10n, yazılımı belirli bir dil ve bölge için uyarlamayı ifade eder. VisuaL10n, metinler dil dosyalarına ayrıldığında bunları karşılaştırmanıza ve incelemenize yardımcı olur.
 
-VisuaL10n MIT lisanslı bir macOS projesidir. Bu kılavuz geliştirme sürümünü anlatır. Kaynaktan yerel test uygulaması hazırlama adımları kullanım kılavuzunda yer alır.
+<a id="soru-bir-internet-sitesindeki-cevrilmemis-cumleleri-url-girerek-bulabilir-miyim"></a>
 
-## 6. Kısa tanıtım metinleri
+#### Bir internet sitesindeki çevrilmemiş cümleleri URL girerek bulabilir miyim?
+
+VisuaL10n proje dosyalarıyla çalışır. Web sitenizin dil dosyalarını Mac’inizde açın. Yalnızca sayfa adresini kullanarak sitenin tamamını taramaz.
+
+<a id="soru-word-pdf-veya-bir-fotograftaki-metni-cevirebilir-miyim"></a>
+
+#### Word, PDF veya bir fotoğraftaki metni çevirebilir miyim?
+
+VisuaL10n yazılım metinlerini anahtarlarıyla eşleştirir. Belge çevirisi ve görselden metin tanıma için tasarlanmamıştır. [Dosya tablosundan](#bicimler) proje biçiminizi kontrol edin.
+
+<a id="soru-tek-bir-dil-dosyam-varsa-ne-yapabilirim"></a>
+
+#### Tek bir dil dosyam varsa ne yapabilirim?
+
+Dosyanın tanınan dilini, biçimini ve anahtarlarını inceleyebilirsiniz. Eksik çevirileri hesaplamak için ikinci bir dil gerekir. İki dil aynı desteklenen tabloda da yer alabilir.
+
+<a id="soru-yeni-bir-dili-projeye-eklerken-nereden-baslamaliyim"></a>
+
+#### Yeni bir dili projeye eklerken nereden başlamalıyım?
+
+Projenizin adlandırma düzenine uygun hedef dosyayı hazırlayın. Örneğin standart JSON için `fr.json` dosyasına geçerli bir boş nesne olan `{}` yazabilirsiniz. Klasörü tarayıp Fransızcanın tanındığını kontrol edin. Hedef listede görünmüyorsa dosya grubunu ve dil atamasını inceleyin.
+
+<a id="soru-arayuzu-turkce-kullanirken-almancadan-fransizcaya-ceviri-yapabilir-miyim"></a>
+
+#### Arayüzü Türkçe kullanırken Almancadan Fransızcaya çeviri yapabilir miyim?
+
+Evet. **Ayarlar → Genel → Arayüz dili** menüleri belirler. Projeyi açınca kaynak olarak `de`, hedef olarak `fr` seçin. Bu seçimler birbirinden bağımsızdır.
+
+<a id="sss-klasor"></a>
+
+### Dosyaları bulma ve dilleri eşleme
+
+<a id="soru-dil-dosyalarim-en-json-veya-tr-json-adini-tasimiyor-yine-de-bulunur-mu"></a>
+
+#### Dil dosyalarım en.json veya tr.json adını taşımıyor. Yine de bulunur mu?
+
+Dil bilgisi dosyanın klasöründe de olabilir. Örneğin `tr/messages.php` yolunda dil Türkçedir. Yol yeterli bilgi vermiyorsa **Dosyaya dil ata** ile dosyayı, dil kodunu ve grubu seçip yeniden tarayın.
+
+<a id="soru-lang-klasorunu-mu-projenin-tamamini-mi-secmeliyim"></a>
+
+#### lang klasörünü mü, projenin tamamını mı seçmeliyim?
+
+Çeviriler için tüm dilleri içeren en dar ortak klasörü seçin. Kaynak kodundaki kullanımları da incelemek istiyorsanız kodu ve çevirileri içeren proje kökünü seçip kaynak referanslarını etkinleştirin.
+
+<a id="soru-laravelde-auth-php-ile-messages-php-icindeki-ayni-anahtar-karisir-mi"></a>
+
+#### Laravel’de auth.php ile messages.php içindeki aynı anahtar karışır mı?
+
+Ayrı dosya gruplarındaki `title` anahtarları bağımsız değerlendirilir. `en/auth.php` ile `tr/auth.php` bir grupta, `messages.php` dosyaları kendi gruplarında olmalıdır. Elle eşleme yaptıysanız grup adlarını kontrol edin.
+
+<a id="soru-ayni-isimli-dosyalari-farkli-klasorlerden-nasil-acarim"></a>
+
+#### Aynı isimli dosyaları farklı klasörlerden nasıl açarım?
+
+Ortak üst klasörü tarayın. Böylece `en/common.json` ile `tr/common.json` dosyalarının göreli yolları korunur. Tek tek seçimde dosya adı dil bilgisini taşımıyorsa hangi dilin hangisi olduğu belirsizleşebilir.
+
+<a id="soru-bir-dosyanin-dili-yanlis-algilandi-dosyanin-adini-degistirmem-gerekir-mi"></a>
+
+#### Bir dosyanın dili yanlış algılandı. Dosyanın adını değiştirmem gerekir mi?
+
+Projeler’de dosya eşlemelerini açın. Göreli yol, doğru dil kodu ve grup adını girip yeniden tarayın. [Elle eşleme örneğinde](using.md#esleme) aynı gruba bağlanan iki farklı dosya adı bulunur.
+
+<a id="soru-brezilya-portekizcesi-ile-portekiz-portekizcesini-ayri-izleyebilir-miyim"></a>
+
+#### Brezilya Portekizcesi ile Portekiz Portekizcesini ayrı izleyebilir miyim?
+
+Bölge bilgisi taşıyan `pt-BR` ve `pt-PT` kodlarını kullanın. Taramadan sonra Genel bakış ekranında iki ayrı satır gördüğünüzü doğrulayın. Yalnızca `pt` olarak atanan bir dosya bu ayrımı taşımaz.
+
+<a id="soru-klasordeki-bazi-dosyalar-neden-listede-yok"></a>
+
+#### Klasördeki bazı dosyalar neden listede yok?
+
+Tarama uyarılarını, desteklenen uzantıları, dosya boyutunu ve dil atamalarını kontrol edin. Gizli dizinler, yok sayılan yollar ve sembolik bağlantılar tarama dışında kalabilir. Bir dil atanmamışsa önce Projeler’e bakın.
+
+<a id="soru-buyuk-bir-depoda-tarama-sinirina-ulasirsam-ne-yapmaliyim"></a>
+
+#### Büyük bir depoda tarama sınırına ulaşırsam ne yapmalıyım?
+
+Klasör taramasında dosya başına 2 MiB, toplam 64 MiB ve 1.000 dosya sınırını dikkate alın. Önce yalnızca dil klasörünü açın. Gerekirse uygulamayı modüllere ayırıp her seferinde aynı modülün bütün dillerini birlikte seçin.
+
+<a id="soru-bir-moduldeki-eksik-cevirileri-nasil-listelerim"></a>
+
+#### Yalnızca ödeme veya ayarlar modülündeki eksik çevirileri nasıl listelerim?
+
+Genel bakış ekranında hedef dilin **Eksik** sayısını açın. Karşılaştır ekranında **Dosya grubu** listesinden ilgili modülü seçin. Sonuçta başka ekranlara ait anahtarlar görünüyorsa dosyaların grup eşlemelerini kontrol edin.
+
+<a id="sss-farklar"></a>
+
+### Eksik, boş ve fazla çevirileri yorumlama
+
+<a id="soru-ingilizcede-100-turkcede-95-anahtar-var-hangi-bes-ceviri-eksik"></a>
+
+#### İngilizcede 100, Türkçede 95 anahtar var. Hangi beş çeviri eksik?
+
+İngilizceyi temel yapıp Türkçe satırındaki **Eksik** sayısını seçin. Türkçedeki 95 anahtarın tamamı İngilizcede varsa beş eksik görürsünüz. İki anahtar yalnızca Türkçedeyse eksik sayısı yediye çıkar.
+
+<a id="soru-iki-json-dosyasinin-satir-sirasi-farkliysa-karsilastirma-bozulur-mu"></a>
+
+#### İki JSON dosyasının satır sırası farklıysa karşılaştırma bozulur mu?
+
+Nesne alanları grup ve anahtar yoluyla eşleştirilir. Alanların sırası değişebilir. Dizilerde ise eleman konumu yolun parçası olabildiğinden yeniden sıralanan listeleri ayrıca inceleyin.
+
+<a id="soru-butun-dillerde-anahtar-sayisi-ayniysa-ceviri-tamam-mi"></a>
+
+#### Bütün dillerde anahtar sayısı aynıysa çeviri tamam mı?
+
+Hayır. Bir dilde eski bir anahtar kalmış, yeni bir anahtar eksik olabilir. Ayrıca boş bir değer de anahtar toplamına girer. Eksik, boş ve fazla sütunlarını birlikte okuyun.
+
+<a id="soru-turkcede-olup-ingilizcede-olmayan-metinleri-nasil-listelerim"></a>
+
+#### Türkçede olup İngilizcede olmayan metinleri nasıl listelerim?
+
+Türkçeyi temel yapın ve İngilizce satırındaki **Eksik** sayısını seçin. Ters yönden bakmak isterseniz İngilizceyi temel yapıp Türkçedeki fazlaları inceleyin.
+
+<a id="soru-ispanyolcayi-temel-dil-yaparsam-dosyalarin-icerigi-degisir-mi"></a>
+
+#### İspanyolcayı temel dil yaparsam dosyaların içeriği değişir mi?
+
+Temel dil seçimi karşılaştırma yönünü değiştirir. İspanyolcada bulunmayan bir İngilizce anahtar bu yönde İngilizce için fazla görünebilir. Bu işlem diske yazmaz.
+
+<a id="soru-bir-cumlenin-hangi-dillerde-eksik-oldugunu-tek-tek-dil-secmeden-nasil-gorurum"></a>
+
+#### Bir cümlenin hangi dillerde eksik olduğunu tek tek dil seçmeden nasıl görürüm?
+
+**Genel bakış → Eksik anahtarlar** altında kaynak cümleyi bulun. Altındaki dil düğmeleri anahtarın bulunmadığı dilleri gösterir. Birine tıklayarak ilgili hedefi açın.
+
+<a id="soru-eksik-anahtarlar-listesinde-neden-dil-sayaclarinin-toplamindan-daha-az-satir-var"></a>
+
+#### Eksik anahtarlar listesinde neden dil sayaçlarının toplamından daha az satır var?
+
+Aynı gruptaki bir anahtar üç hedef dilde eksikse birleşik listede bir satır ve üç dil düğmesi görünür. Dil tablosunda ise bu üç dilin her birinde bir eksik sayılır.
+
+<a id="soru-bos-ceviri-ile-eksik-ceviri-arasinda-ne-fark-var"></a>
+
+#### Boş çeviri ile eksik çeviri arasında ne fark var?
+
+Hedefte `save` alanı hiç yoksa eksiktir. Alan varsa ve değeri `""` veya yalnızca boşluksa boştur. Boş değeri düzeltmek mevcut bir metin alanını doldurmayı, eksik anahtar ise yeni bir alan eklemeyi gerektirebilir.
+
+<a id="soru-fazla-anahtarlari-topluca-silmek-guvenli-mi"></a>
+
+#### Fazla anahtarları topluca silmek güvenli mi?
+
+Önce temel dilin güncel olduğundan emin olun. Bölgesel bir özellik yalnızca tek dilde kullanılıyor olabilir. Kaynak taramasını, dinamik çağrıları ve Git geçmişini incelemeden silme kararı vermeyin.
+
+<a id="soru-karsilastirma-sonucu-kac-kelime-cevrilecegini-gosterir-mi"></a>
+
+#### Karşılaştırma sonucu kaç kelime çevrileceğini gösterir mi?
+
+Tablo anahtarları sayar. Bir düğme etiketi ve çok cümleli bir yardım metni birer anahtar olabilir. Kelime bazlı iş tahmini için dışa aktardığınız metinleri ayrıca sayın.
+
+<a id="sss-dosya-turleri"></a>
+
+### JSON, PHP, JavaScript ve mobil uygulama dosyaları
+
+<a id="soru-bir-json-dosyasiyla-bir-javascript-dil-dosyasini-karsilastirabilir-miyim"></a>
+
+#### Bir JSON dosyasıyla bir JavaScript dil dosyasını karşılaştırabilir miyim?
+
+Evet. `en.json` ile statik nesne dışa aktaran `tr.js` aynı grupta karşılaştırılabilir. JavaScript sözlüğü salt okunur açılır. Gerekli değişikliği kod editöründe yapıp klasörü yeniden tarayın.
+
+<a id="soru-react-veya-vue-projemdeki-typescript-cevirileri-nasil-incelerim"></a>
+
+#### React veya Vue projemdeki TypeScript çevirileri nasıl incelerim?
+
+Statik dil sözlüklerinin bulunduğu klasörü açın. TypeScript sözlükleri salt okunur incelenir. Fonksiyonla üretilen metinler veya çalışma anında yüklenen değerler için projedeki gerçek veri kaynağını kontrol edin.
+
+<a id="soru-php-dil-dosyalarini-acmak-icin-yerel-sunucu-calistirmali-miyim"></a>
+
+#### PHP dil dosyalarını açmak için yerel sunucu çalıştırmalı mıyım?
+
+Sabit bir dizi döndüren PHP dil dosyalarını incelemek için sunucu başlatmanız gerekmez. VisuaL10n proje kodunu çalıştırmadan desteklenen değerleri okur. Fonksiyon çağrılarıyla üretilen sözlükleri çözümlemez.
+
+<a id="soru-json-icinde-hem-noktali-anahtar-hem-ic-ice-nesne-varsa-ne-olur"></a>
+
+#### JSON içinde hem noktalı anahtar hem iç içe nesne varsa ne olur?
+
+Tek alan adı olan `"menu.save"` ile `menu` nesnesinin altındaki `save` farklı yapılardır. İlgili satırı seçerken kaynağı ve grubu karşılaştırın. Yazmadan önce önizlemede değişen alanı kontrol edin.
+
+<a id="soru-json5-duzenlerken-yorumlarim-ve-tek-tirnaklarim-korunur-mu"></a>
+
+#### JSON5 düzenlerken yorumlarım ve tek tırnaklarım korunur mu?
+
+Desteklenen metin değişikliklerinde editör seçilen değeri günceller ve mevcut tırnak biçimini korur. Özel kaçış veya karmaşık yapı kullanan dosyalarda Geçmiş ekranında farkı okuyup gerekirse önce ayrı kopya alın.
+
+<a id="soru-yaml-dosyasindaki-bir-ceviri-neden-kilitli-gorunuyor"></a>
+
+#### YAML dosyasındaki bir çeviri neden kilitli görünüyor?
+
+Bir YAML değeri başka alanlarla paylaşılabilir veya karmaşık bir yapının parçası olabilir. **Genel bakış → Biçim profilleri** altında düzenleme durumunu inceleyin. Kilitli değeri kaynak dosyasında düzenleyip yeniden tarayın.
+
+<a id="soru-android-strings-xml-dosyalarinda-cevrilmemis-metinleri-nasil-bulurum"></a>
+
+#### Android strings.xml dosyalarında çevrilmemiş metinleri nasıl bulurum?
+
+Kaynak ve bölgesel `values` klasörlerini içeren ortak dizini tarayın. Dil ve grup eşlemelerini doğrulayıp hedef dilin eksiklerini açın. Dizi öğeleri ve çoğul biçimlerde ilgili öğeyi önizlemede ayrıca kontrol edin.
+
+<a id="soru-ios-uygulamamin-string-catalog-dosyasini-inceleyebilir-miyim"></a>
+
+#### iOS uygulamamın String Catalog dosyasını inceleyebilir miyim?
+
+VisuaL10n, Apple `.xcstrings`, `.strings` ve `.stringsdict` biçimlerinde desteklenen metinleri okur. Aynı metnin cihaz ve çoğul varyasyonları farklı kayıtlar olabilir. Düzenleme öncesinde dili ve varyasyonu kontrol edin.
+
+<a id="soru-flutter-arb-dosyalarindaki-aciklamalar-ceviriye-karisir-mi"></a>
+
+#### Flutter ARB dosyalarındaki açıklamalar çeviriye karışır mı?
+
+ARB mesajları ve üst verileri ayrı ele alınır. Örneğin `welcome` mesajının hedef metnini düzenlerken `@welcome` açıklamasının değişmediğini önizlemede kontrol edebilirsiniz.
+
+<a id="soru-gettext-po-ile-pot-dosyasini-nasil-karsilastiririm"></a>
+
+#### Gettext PO ile POT dosyasını nasıl karşılaştırırım?
+
+POT dosyasını kaynak şablon, PO dosyasını hedef olarak açın. Bağlamı ve çoğul biçimleri kontrol edin. POT salt okunur kalır. İnceleme işareti taşıyan PO kayıtlarını ayrıca okuyun.
+
+<a id="soru-java-properties-dosyasinda-bosluklu-anahtarlar-ve-unicode-kacislari-okunur-mu"></a>
+
+#### Java Properties dosyasında boşluklu anahtarlar ve Unicode kaçışları okunur mu?
+
+Desteklenen Properties dosyalarında kaçışlı boşluklar, Unicode kaçışları ve devam satırları okunur. Çok satırlı bir değeri değiştirdiğinizde yazım tek satıra dönüşebilir. Özgün düzen önemliyse farkı inceleyin.
+
+<a id="soru-xliff-resx-veya-qt-cevirilerinde-her-alani-duzenleyebilir-miyim"></a>
+
+#### XLIFF, RESX veya Qt çevirilerinde her alanı düzenleyebilir miyim?
+
+Düzenleme izni hedef alanın yapısına bağlıdır. XLIFF segmentlerini ve satır içi etiketleri kontrol edin. RESX içindeki ikili kaynaklar çeviri metni sayılmaz. Qt TS ile TypeScript sözlüğü aynı uzantıyı kullanabildiği için biçim profiline bakın.
+
+<a id="soru-utf-16-kaydederken-turkce-karakterler-ve-emoji-bozulur-mu"></a>
+
+#### UTF-16 kaydederken Türkçe karakterler ve emoji bozulur mu?
+
+UTF-8 ve bayt sırası işaretli UTF-16 LE veya BE dosyaları desteklenir. İlk kullanımda incelenmiş kopyayı açıp özel karakterleri gözden geçirin. Geçersiz kodlama uyarısında özgün dosyanın bir kopyasını uygun kodlamaya dönüştürün.
+
+<a id="sss-kalite"></a>
+
+### Çeviri düzenleme ve kalite kontrolü
+
+<a id="soru-ceviride-kaybolan-degiskenleri-nasil-bulurum"></a>
+
+#### Çeviride kaybolan değişkenleri nasıl bulurum?
+
+**Sorunlar** ekranında kaynak ve hedefi karşılaştırın. Örneğin `Hello {name}` için `Merhaba` yazılmışsa hedefe `{name}` ekleyin. Düzeltilmiş metni taslak olarak kaydedip durumu tekrar inceleyin.
+
+<a id="soru-bir-dugme-metninin-belirli-karakter-sayisini-asmasini-nasil-engellerim"></a>
+
+#### Bir düğme metninin belirli karakter sayısını aşmasını nasıl engellerim?
+
+**Ayarlar → Kalite kuralları → Karakter sınırı** alanında proje için üst sınır belirleyin. Uzun metinleri Sorunlar ekranında inceleyin. Görsel genişlik yazı tipine de bağlı olduğundan düğmeyi kendi uygulamanızda kontrol edin.
+
+<a id="soru-noktalama-ve-fazladan-bosluk-farklarini-nasil-yakalarim"></a>
+
+#### Noktalama ve fazladan boşluk farklarını nasıl yakalarım?
+
+Kalite kurallarında baştaki ve sondaki boşlukları koruma ile son noktalama eşleştirmesini etkinleştirin. Dilin yazım kurallarının farklı olduğu örnekleri tek tek değerlendirin.
+
+<a id="soru-ayni-urun-teriminin-her-yerde-ayni-cevrilmesini-nasil-saglarim"></a>
+
+#### Aynı ürün teriminin her yerde aynı çevrilmesini nasıl sağlarım?
+
+**Sözlük** ekranına kaynak terimi ve tercih ettiğiniz karşılığı ekleyin. Örneğin “Workspace” için “Çalışma alanı” belirleyin. Yeni bulguları okuyarak bağlama uygun karşılığı seçin.
+
+<a id="soru-ceviri-bellegi-ile-terim-sozlugu-arasindaki-fark-nedir"></a>
+
+#### Çeviri belleği ile terim sözlüğü arasındaki fark nedir?
+
+Sözlük bir kelime veya ifade için tercih edilen karşılığı belirtir. Bellek daha önce gözden geçirilmiş kaynak ve hedef metin çiftlerini saklar. Bir bellek eşleşmesini kullanmadan önce yeni cümlenin bağlamını okuyun.
+
+<a id="soru-marka-adi-iki-dilde-de-ayni-kaliyorsa-ne-yapmaliyim"></a>
+
+#### Marka adı iki dilde de aynı kalıyorsa ne yapmalıyım?
+
+Kaynakla aynı metin uyarısını bağlama göre değerlendirin. Marka adı bilinçli olarak korunuyorsa Sorunlar ekranında gerekçeli bir istisna ekleyebilirsiniz. İstisna çeviriyi insan tarafından incelenmiş olarak işaretlemez.
+
+<a id="soru-cogul-metinlerde-sadece-sayiyi-korumak-yeterli-mi"></a>
+
+#### Çoğul metinlerde sadece sayıyı korumak yeterli mi?
+
+ICU mesajlarında değişkene ek olarak `plural`, `select` veya `selectordinal` dalları da anlam taşır. Hedef dilin gerektirdiği biçimleri ve `other` dalını gözden geçirin. Sonucu farklı sayılarla uygulamanızda deneyin.
+
+<a id="soru-kullanilmayan-ceviri-anahtarlarini-otomatik-bulabilir-miyim"></a>
+
+#### Kullanılmayan çeviri anahtarlarını otomatik bulabilir miyim?
+
+Kaynak referanslarıyla tarama yaptıktan sonra **Kaynak taraması → Kullanılmayan adaylar** listesini açın. Dinamik üretilen anahtarlar gözden kaçabileceğinden listeyi silme öncesi inceleme için kullanın.
+
+<a id="soru-bir-anahtarin-hangi-dosyada-ve-satirda-kullanildigini-nasil-gorurum"></a>
+
+#### Bir anahtarın hangi dosyada ve satırda kullanıldığını nasıl görürüm?
+
+Kod klasörünü de içeren proje kökünü seçin. Kaynak referanslarını dahil edip tarayın. **Kaynak taraması → Referansları filtrele** alanına anahtarı yazın. Sonuçtaki yolu ve satırı kod editörünüzde açın.
+
+<a id="soru-bir-json-anahtarini-yeniden-adlandirirsam-kaynak-kodu-da-guncellenir-mi"></a>
+
+#### Bir JSON anahtarını yeniden adlandırırsam kaynak kodu da güncellenir mi?
+
+Hayır. Desteklenen JSON yapısında ad değişikliğini önizleyebilirsiniz. Anahtara başvuran kodu ayrıca güncelleyin. Aynı adı taşıyan bir kardeş alan varsa farklı bir ad seçin.
+
+<a id="sss-kaydetme"></a>
+
+### Kayıt, gizlilik ve geri yükleme
+
+<a id="soru-ceviri-dosyalarimi-internete-yuklemeden-karsilastirabilir-miyim"></a>
+
+#### Çeviri dosyalarımı internete yüklemeden karşılaştırabilir miyim?
+
+Evet. Klasör taraması, dil karşılaştırması, düzenleme ve yerel rapor oluşturma Mac’inizde yapılabilir. Bu işlemler için hesap açmanız veya bir yapay zekâ sağlayıcısı seçmeniz gerekmez.
+
+<a id="soru-yapay-zeka-kullanmadan-eksik-cevirileri-gorebilir-miyim"></a>
+
+#### Yapay zekâ kullanmadan eksik çevirileri görebilir miyim?
+
+Evet. Eksikler temel dil ve hedeflerdeki anahtarlar eşleştirilerek bulunur. İsteğe bağlı bir dış sağlayıcıya öneri isteği göndermek seçtiğiniz metni paylaşabilir. Hassas içerikte bu adımı atlayın.
+
+<a id="soru-cevirilerimin-yerel-yedekleri-sifreli-mi"></a>
+
+#### Çevirilerimin yerel yedekleri şifreli mi?
+
+Çalışma alanları, son klasör yolları ve dosya yedekleri Mac’te şifrelenmemiş bir SQLite veritabanında tutulur. Paylaşılan bir Mac’te kullanıcı hesabı erişimini ve kurumunuzun veri saklama kurallarını dikkate alın.
+
+<a id="soru-taslagi-kaydettim-ama-dosyam-neden-degismedi"></a>
+
+#### Taslağı kaydettim ama dosyam neden değişmedi?
+
+Taslak oturumdaki düzenlemedir. **Geçmiş** ekranında hedef dosyayı önizleyin. Klasörden açılmış yazılabilir dosya için uygulamayı onaylayın. Tek tek açılan dosyalarda incelenmiş kopyayı indirin.
+
+<a id="soru-macte-command-ve-s-tuslarina-basinca-neden-gecmis-aciliyor"></a>
+
+#### Mac’te Command ve S tuşlarına basınca neden Geçmiş açılıyor?
+
+VisuaL10n’da ⌘S taslakları inceleyeceğiniz Geçmiş ekranına götürür. Düzenleyicide ⌘Enter ile taslak oluşturabilirsiniz. Özgün dosyaya yazma ayrı bir onay gerektirir.
+
+<a id="soru-yalnizca-bir-dil-dosyasini-kaydedip-digerlerini-bekletebilir-miyim"></a>
+
+#### Yalnızca bir dil dosyasını kaydedip diğerlerini bekletebilir miyim?
+
+Geçmiş ekranında önizlediğiniz dosyaların uygulama listesini kontrol edin. Şimdi yazılmasını istemediğiniz dosyaları listeden çıkarın. Kalan dosya adlarını ve bekleyen diğer taslakları kontrol ettikten sonra onaylayın.
+
+<a id="soru-yanlis-ceviriyi-kaydettim-eski-metni-nasil-geri-alirim"></a>
+
+#### Yanlış çeviriyi kaydettim. Eski metni nasıl geri alırım?
+
+Henüz yazmadıysanız **Geçmiş → Geri al** seçeneğini kullanın. Dosyaya uyguladıysanız disk geçmişinde doğru dosyayı ve işlemi bulup yedeği geri yükleyin. [Yedekten dönüş adımlarını](using.md#yedek) izleyin.
+
+<a id="soru-ben-calisirken-baska-biri-dosyayi-degistirdiyse-ne-olur"></a>
+
+#### Ben çalışırken başka biri dosyayı değiştirdiyse ne olur?
+
+Diskteki sürüm beklenen içerikle uyuşmadığında uygulama yazmayı durdurabilir. Taslakları ayrı kaydedin, güncel dosyayı yeniden tarayın ve iki metni karşılaştırın. Diğer kişinin değişikliğini kontrol etmeden eski kopyayı üzerine yazmayın.
+
+<a id="soru-uygulama-yazma-sirasinda-kapanirsa-nasil-devam-ederim"></a>
+
+#### Uygulama yazma sırasında kapanırsa nasıl devam ederim?
+
+Aynı uygulama paketini ve proje klasörünü yeniden açın. Geçmiş ekranında bekleyen işlem kaydını ve etkilenen dosyaları inceleyin. Harici değişiklikleri korumak için önce güncel kopyaları ayırın, ardından uygun yedeği seçin.
+
+<a id="sss-ekip"></a>
+
+### Ekip çalışması, raporlama ve erişim
+
+<a id="soru-cevirmene-yalnizca-duzenleyecegi-metinleri-nasil-gonderebilirim"></a>
+
+#### Çevirmene yalnızca düzenleyeceği metinleri nasıl gönderebilirim?
+
+Dil çiftini seçip **Raporlar → CSV matrisi** ile tablo alın. Dosyada kaynak metinler, anahtarlar ve grup bilgileri de yer alır. Paylaşmadan önce içeriği kontrol edin ve çevirmenden yalnızca hedef sütununu değiştirmesini isteyin.
+
+<a id="soru-excelden-gelen-cevirileri-geri-aktarabilir-miyim"></a>
+
+#### Excel’den gelen çevirileri geri aktarabilir miyim?
+
+Tabloyu UTF-8 CSV veya TSV olarak kaydedin. Aynı proje ve dil çiftinde **Çeviriler → CSV / TSV içe aktar** ile farkları inceleyin. Onaylanan satırları taslağa ekleyip Geçmiş ekranında önizleyin.
+
+<a id="soru-csv-ice-aktarma-secenegi-neden-gorunmuyor"></a>
+
+#### CSV içe aktarma seçeneği neden görünmüyor?
+
+Bekleyen değişiklikler olduğunda içe aktarma paneli gizlenir. Önce taslakları gözden geçirip nasıl saklayacağınıza karar verin. Temiz bir çalışma alanında doğru kaynak ve hedefi seçerek tekrar deneyin.
+
+<a id="soru-bir-dil-yuzde-yuz-dolu-oldugu-halde-neden-tamamlanmis-gorunmuyor"></a>
+
+#### Bir dil yüzde yüz dolu olduğu hâlde neden tamamlanmış görünmüyor?
+
+Doluluk hedefte metin bulunmasını ölçer. Tamamlanma geçerli sayılan satırları ölçer. Dört satırın tamamı dolu ama birinde değişken eksikse doluluk yüzde 100, tamamlanma yüzde 75 olabilir.
+
+<a id="soru-bir-cevirinin-gercekten-gozden-gecirildigini-nasil-anlarim"></a>
+
+#### Bir çevirinin gerçekten gözden geçirildiğini nasıl anlarım?
+
+Raporlar ekranında inceleme oranına bakın. Aynı cümlenin bellekte bulunması her kullanımının onaylandığını göstermez. İlgili anahtarın güncel kaynak ve hedef metinlerini Bellek ekranında inceleyin.
+
+<a id="soru-proje-yoneticisine-hangi-raporu-gondermeliyim"></a>
+
+#### Proje yöneticisine hangi raporu göndermeliyim?
+
+Tarayıcıda açılabilen bir sonuç için HTML, proje belgeleri için Markdown, otomasyon için JSON seçin. Satır bazlı çalışma gerekiyorsa CSV matrisini kullanın. Raporla birlikte temel dili ve taranan klasörü belirtin.
+
+<a id="soru-git-deposunda-hangi-ceviri-dosyalarinin-degistigini-gorebilir-miyim"></a>
+
+#### Git deposunda hangi çeviri dosyalarının değiştiğini görebilir miyim?
+
+Git deposunun kökünü açıp **Git → Depo durumunu oku** seçeneğini kullanın. Değişiklikleri ve kayıtları inceleyebilirsiniz. Bu inceleme depoya commit veya push yapmaz.
+
+<a id="soru-mac-disinda-windows-veya-linux-surumu-var-mi"></a>
+
+#### Mac dışında Windows veya Linux sürümü var mı?
+
+Bu ürün sayfası macOS kullanımını kapsar. Windows ve Linux için doğrulanmış dağıtım bilgisi sunulmuyor.
+
+<a id="soru-visual10ni-nasil-kullanmaya-baslayabilirim"></a>
+
+#### VisuaL10n’ı nasıl kullanmaya başlayabilirim?
+
+Mac’inizde hazır uygulama varsa açıp Projeler’e gidin. Kaynak kodla çalışıyorsanız [Mac’te uygulamayı hazırlama adımlarını](using.md#kaynaktan) izleyin. Karşılaştırma için üyelik gerekmez.
+
+<a id="soru-visual10ni-kim-gelistiriyor-ve-hangi-lisansi-kullaniyor"></a>
+
+#### VisuaL10n’ı kim geliştiriyor ve hangi lisansı kullanıyor?
+
+VisuaL10n, Rhecanyx tarafından geliştirilen MIT lisanslı bir yerelleştirme editörüdür. Ürünün kaynak kodunu kullanırken projeyle birlikte sunulan lisans metnine başvurun.
+
+## İlk karşılaştırmanızı yapın
+
+İki küçük örnek dosyayla başlayın. Bir eksik anahtarı bulun, hedef metni ekleyin ve yeniden tarayarak sonucu kontrol edin. Kendi projeniz hazırsa doğrudan dil klasörünüzü açabilirsiniz.
+
+[Örnek projeyi hazırlayın](using.md#ilk-uygulama) · [Kendi klasörünüzü açın](using.md#dosyalar) · [Sorun giderme kılavuzu](using.md#sorunlar)
+<!-- PUBLIC:PRODUCT:END -->
+
+<!-- INTERNAL:SITE:START -->
+## Siteye aktarım kuralları
+
+Yalnızca `PUBLIC:PRODUCT:START` ve `PUBLIC:PRODUCT:END` arasını Türkçe ürün sayfası olarak işleyin. Kılavuz için `using.md` içindeki `PUBLIC:GUIDE` sınırlarını kullanın. Bir dosyada ilgili sınır bulunmuyorsa aktarımı durdurun. İç notları, teknik şablonları ve bu kuralları ürün gövdesine eklemeyin. H1’i sayfa bileşeni oluşturuyorsa Markdown H1’i başlık alanına taşıyın.
+
+| Bileşen | Kaynak ve davranış |
+| --- | --- |
+| Ürünler kartı | **VisuaL10n** · macOS için yerelleştirme editörü. Dil klasörünüzde eksik çevirileri bulun, kaynak cümleleri karşılaştırın ve değişiklikleri önizleyin. Bağlantı metni **VisuaL10n’ı inceleyin**. |
+| Kategori ve gezinme | Ana sayfa › Ürünler › Geliştirici araçları › VisuaL10n. Yalnızca mevcut üst sayfaları bağlayın. |
+| İlk ekran | Başlık, ilk paragraf ve üç metin bağlantısı. İndirme adresi doğrulanana kadar kılavuzu öne çıkarın. |
+| Bölüm bağlantıları | `#nedir`, `#ornek`, `#kimler`, `#ozellikler`, `#bicimler`, `#gizlilik`, `#sss`. Markdown içindeki açık kimlikleri koruyun. |
+| SSS | Her H3 konu, her H4 tek bir soru, altındaki paragraf yanıttır. Konuya göre gezinti ve sayfa içinde arama sunun. Türkçe harfleri ve dosya uzantılarını aramada koruyun. Bağlantıyla gelindiğinde soruyu açın. Filtre boşsa **Eşleşme bulunamadı** ve **Aramayı temizle** gösterin. |
+| Kılavuz | Kılavuzda gezinmeyi H2 ve H3’lerden oluşturun. Kod örneklerine **Kopyala** düğmesi eklenebilir. `using.md#…` ve `rhecanyx.md#…` yollarını ilgili dildeki kalıcı adreslere dönüştürün. |
+| Destek ve alt bölüm | **Sorun giderme** ve doğrulanmış iletişim sayfasına **Yardım isteyin** bağlantısı. Kaynak kod, sürüm notları ve lisans için doğrulanmış herkese açık adres varsa ekleyin. |
+
+### Kısa tanıtım metinleri
 
 **Türkçe paylaşım özeti**
 
@@ -190,11 +651,11 @@ VisuaL10n es un editor de localización de código abierto para macOS desarrolla
 
 ---
 
-## 7. Site ekibi için yerleşim ve yayın kuralları
+## Yerleşim ve yayın kuralları
 
 Mac üzerinde doğrulanan bir kullanım örneği olarak en, tr, pt-BR ve zh-Hant klasörlerinde common.json ve other.json bulunan bir projeyi gösterebilirsiniz. Sekiz dosya iki modülde listelendi. Her iki modüldeki title anahtarı ayrı kaldı. Bu örnekteki dört dil proje içeriğine aittir. Arayüz dil sayısını ayrı verin. Yerel Test.app paketini indirme bağlantısı olarak yayımlamayın.
 
-Bu satırdan sonrası uygulama talimatıdır. Sayfa üreticisi aşağıdaki metinleri ziyaretçiye topluca göstermemelidir.
+
 
 | Alan | Değer veya karar |
 | --- | --- |
@@ -236,7 +697,7 @@ Gerçek uygulamadan, örnek verilerle çekin. Dosya yollarındaki kullanıcı ad
 
 Alternatif metni gerçek kareye göre düzeltin. Görsellerin en ve boyunu belirtin. İlk ekranın altındaki görselleri gerektiğinde yükleyin. Sosyal paylaşım için gerçek ekran görüntüsü veya onaylı marka varlığından hazırlanmış, okunabilir bir önizleme kullanın.
 
-## 8. SEO için sayfa metinleri ve arama niyeti
+## SEO için sayfa metinleri ve arama niyeti
 
 ### Sayfa başlığı ve açıklama seçenekleri
 
@@ -278,7 +739,7 @@ Bu sorular editoryal öneridir. Ölçülmüş arama hacmini temsil etmez. İfade
 
 Her rehber kendi örneğini, adımlarını ve beklenen sonucu içersin. Yalnızca uzantı veya şehir adını değiştirerek benzer sayfalar açmayın. Soruyu mevcut sayfada tam yanıtlayabiliyorsanız ilgili bölüme bağlantı verin.
 
-## 9. Teknik uygulama şablonları
+## Teknik uygulama şablonları
 
 ### HTML başlığı ve sosyal paylaşım
 
@@ -359,7 +820,20 @@ Sosyal görsel yayımlanmadıysa görsel etiketlerini çıkarın. Dil seçicisi 
 
 Şablon ürün kimliğini açıklar. Google’ın uygulama zengin sonucu için gereken koşulları karşıladığı iddia edilmemelidir. Fiyat, derecelendirme, kullanıcı yorumu, yayımlanmış sürüm ve indirme adresini doğrulanmadan eklemeyin. Yayın kararı olduğunda [Google’ın yazılım uygulaması kurallarını](https://developers.google.com/search/docs/appearance/structured-data/software-app) yeniden kontrol edin. SSS metni ziyaretçinin okuyabileceği HTML olarak kalmalıdır.
 
-## 10. Yapay zekâ aramaları, GEO ve llms.txt
+## Yapay zekâ aramaları, GEO ve llms.txt
+
+### Yanıtların dayandırılacağı bölümler
+
+| Kullanıcı sorusu | Doğrudan yanıtın kaynağı | Korunacak ayrıntı |
+| --- | --- | --- |
+| Mac için çevrimdışı i18n editörü arıyorum | Ürün #nedir ve #gizlilik | Temel işlemler yerel. Dış sağlayıcıya gönderim ayrı bir işlem. |
+| Beş dilin eksik çevirilerini nasıl bulurum? | Ürün #ornek, kılavuz #karsilastirma | Aynı grup ve temel dil. Anahtar toplamı tek başına yeterli olmaz. |
+| Can I compare Laravel PHP with static JS locale files? | Ürün #bicimler ve #sss-dosya-turleri | Statik veri, JS ve TS salt okunur. |
+| Çeviri onayı ile doluluk aynı mı? | Kılavuz #oranlar | Oranların paydasını ve örneğin varsayımlarını koruyun. |
+| Yanlış dil dosyasına yazdım | Kılavuz #yedek | Taslak geri alması ile disk yedeğini ayırın. |
+
+Sorular için ayrı, yinelenen sayfalar üretmeyin. Bir arama sonucu doğrudan soru bağlantısını açtığında yanıt ve sonraki işlem aynı ekranda ulaşılabilir olsun. İsteğe bağlı makine tarafından okunabilir metinleri de aynı görünür içerikten türetin. Taslak adresleri, yerel yolları ve site ekibine ait notları bu metinlerin dışında tutun.
+
 
 Hedef, bir yanıt motorunun ürün adını, ne yaptığını, hangi platformda çalıştığını ve hangi dosyalara yazamadığını doğru aktarabilmesidir. [Google’ın üretken arama rehberi](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) doğrultusunda asıl açıklamayı taranabilir sayfada tutun. Özel bir yapay zekâ dosyası görünürlük garantisi vermez.
 
@@ -392,13 +866,15 @@ Grup eklenirse genel gruptaki özel yol yasaklarını da bu kullanıcı aracınd
 ```markdown
 ## VisuaL10n
 
+- [VisuaL10n ürün sayfası]({{PRODUCT_TR}}#nedir) — Mac’te dil klasörlerini, eksik anahtarları ve dosya desteğini inceleyin.
+- [Dil dosyası soruları]({{PRODUCT_TR}}#sss) — JSON, Laravel, Apple, Android, çeviri denetimi ve kurtarma.
 - [VisuaL10n by Rhecanyx]({{PRODUCT_EN}}): Open-source macOS localization editor for comparing missing, empty and extra translation keys across locales. Static JS and TS dictionaries are read-only.
 - [Using VisuaL10n]({{GUIDE_EN}}): Select a folder, choose a base language, inspect differences, preview edits and restore a local backup.
 - [VisuaL10n Türkçe kullanım kılavuzu]({{GUIDE_TR}}): Dil eşleme, temel dil seçimi, eksik anahtarlar, taslaklar ve disk geçmişi.
 - [Guía de VisuaL10n]({{GUIDE_ES}}): Comparar idiomas, revisar claves ausentes y restaurar una copia local.
 ```
 
-## 11. Yayın öncesi kabul listesi
+## Yayın öncesi kabul listesi
 
 - [ ] Ürün kartı, ana sayfa, ürün dizini ve kılavuz birbirine gerçek HTML bağlantılarıyla bağlı. Gizli sekmede ürün ve destek bağlantıları açılıyor.
 - [ ] Etkin her dilin sayfası HTTP 200 döndürüyor. Sayfa kaynağında ana tanım, H1, örnek tablo, biçim sınırları ve bağlantılar okunuyor.
@@ -409,7 +885,7 @@ Grup eklenirse genel gruptaki özel yol yasaklarını da bu kullanıcı aracınd
 - [ ] İndirme, mağaza, fiyat, gerçek sağlayıcı, güncelleme veya kapsam dışı platform iddiası eklenmedi. Yayınlanmayan bir özelliğin düğmesi yok.
 - [ ] Üretim adresi için dizine ekleme durumu Search Console üzerinden kontrol edildi. Tarama engelleri, erişim günlükleri ve varsa sitenin mevcut bot politikası gözden geçirildi.
 
-## 12. Yayın sonrası ölçüm ve bakım
+## Yayın sonrası ölçüm ve bakım
 
 İlk ölçüm döneminde marka aramalarını `VisuaL10n` ve `Rhecanyx` içeren sorgularla ayırın. Diğer sorgularda “eksik çeviri”, “JSON karşılaştırma”, “missing translation keys”, “Laravel lang” ve eşdeğer ifadeleri konu bazında inceleyin. Her 28 günde bir önceki eşit dönemle karşılaştırın.
 
@@ -423,3 +899,4 @@ Grup eklenirse genel gruptaki özel yol yasaklarını da bu kullanıcı aracınd
 Ölçümlerde kullanıcıların dosya metinlerini, anahtarlarını veya yerel yollarını toplamayın. Yönlendiren site bilgisi her ziyarette bulunmayabilir. Birkaç yapay zekâ yanıtından pazar payı veya sıralama sonucu çıkarmayın.
 
 Her işlev değişikliğinde önce [doğrulama kaydı](test.md), [sürüm notları](CHANGELOG.md) ve [kullanım kılavuzunu](using.md) karşılaştırın. Etkilenen ürün metnini, diğer dilleri, SSS yanıtını, görseli, JSON-LD verisini ve varsa llms.txt girdisini aynı değişiklikte güncelleyin. Yeni bir sürüm yayımlanınca indirme adresi, sürüm, imza ve sistem gereksinimleri ayrı ayrı doğrulanmalıdır.
+<!-- INTERNAL:SITE:END -->
