@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added an optimized local macOS test app and offline browser checks for six interface languages. Localized source scan messages.
+- Preserved JSON5 quote style and native CLI target encoding. Fixed escaped Apple keys and properties continuations. Aligned invalid policy handling across the two validators.
+- Fixed detection of newly ignored files, stale issue exceptions and unsaved structural changes. Added recovery tests for interrupted writes and storage limits.
+
 - Added a macOS development bundle for live frontend testing without Tauri file watching. Preserved keyboard focus across virtual table pages.
 - Fixed RESX comment display, native XML resource identities, UTF-16 matrix imports, duplicate matrix headers and invalid JSON5 line breaks.
 - Added Unix file locking for concurrent replacements and validation of saved workspace data before restoring a session. Updated the website preview and its light theme.

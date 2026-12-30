@@ -4,6 +4,21 @@ import { readFile, lstat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { catalog, csv } from '../src/catalog.ts'
 
+function readPolicy(text) {
+  const policy=JSON.parse(text.replace(/^\uFEFF/,''))
+  const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
+  if(!object(policy))throw Error('Invalid workspace settings')
+  const {maxLength=0,source='',target='',rules={},terms=[],pluralCategories=[],ordinalCategories=[]}=policy
+  if(!Number.isSafeInteger(maxLength)||maxLength<0||
+    typeof source!=='string'||typeof target!=='string'||
+    !object(rules)||['checkPunctuation','preserveWhitespace'].some(k=>k in rules&&typeof rules[k]!=='boolean')||
+    ('forbidden' in rules&&typeof rules.forbidden!=='string')||
+    !Array.isArray(terms)||terms.some(t=>!object(t)||['source','target','term','value'].some(k=>typeof t[k]!=='string'))||
+    [pluralCategories,ordinalCategories].some(items=>!Array.isArray(items)||items.some(item=>typeof item!=='string')))
+      throw Error('Invalid workspace settings')
+  return policy
+}
+
 async function validate(paths) {
   const flag=paths.indexOf('--fail-on')
   const severity={info:1,warning:2,error:3}
@@ -15,7 +30,7 @@ async function validate(paths) {
     const [,file]=paths.splice(config,2)
     const stat=await lstat(file)
     if(!stat.isFile()||stat.size>2097152)throw Error('Invalid workspace settings')
-    policy=JSON.parse(await readFile(file,'utf8'))
+    policy=readPolicy(decodeInput(await readFile(file)).text)
   }
   if (paths.length < 2 || paths.length > 100) throw Error('Expected source and targets, e.g. en.json tr.json de.json')
   const files = []

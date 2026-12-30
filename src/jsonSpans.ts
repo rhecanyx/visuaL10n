@@ -89,7 +89,9 @@ export function jsonSpans(file:InputFile,edits:Draft[]){
     const t=locations.get(key)
     if(!t||edit.before===undefined||decodeToken(t[0])!==edit.before)throw Error('Only existing text values can be replaced')
     const old=t[0],start=t.index!
-    return {start,end:start+old.length,old,next:JSON.stringify(edit.value)}
+    const encoded=JSON.stringify(edit.value)
+    const next=old.startsWith("'")?"'"+encoded.slice(1,-1).replaceAll("'","\\'")+"'":encoded
+    return {start,end:start+old.length,old,next}
   }).sort((a,b)=>b.start-a.start)
   let output=text
   for(const p of patches)output=output.slice(0,p.start)+p.next+output.slice(p.end)

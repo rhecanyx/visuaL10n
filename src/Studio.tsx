@@ -283,7 +283,7 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
     return {...row, original,before,value,status,po,note:row.cells.get(target)?.note||row.cells.get(source)?.note}
   }).filter(r=>r.status!=='Absent'),[data,source,target,drafts,terms,maxLength,rules])
   const sourceRows = rows.filter(r=>r.original!==undefined)
-  const ruleKey=(r:ReviewRow)=>JSON.stringify([r.id,source,target,r.status,r.value])
+  const ruleKey=(r:ReviewRow)=>JSON.stringify([r.id,source,target,r.status,r.value,r.original])
   const issues = rows.filter(r=>r.status!=='Translated' && !ignored[ruleKey(r)])
   const filled = sourceRows.filter(r=>['Translated','Same as source'].includes(r.status)).length
   const memory = rows.filter(r=>r.status==='Translated'||r.status==='Same as source')
@@ -401,7 +401,7 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
     const parsed=catalog({files:[{...file,text}],references:[],sources:0,warnings:[]})
     if(parsed.warnings.length)throw Error(parsed.warnings.join(' · '))
     const change={file:file.path,original:file.text,text,diff:row.key+' · '+action+'\n− '+p.old+'\n+ '+p.next}
-    setEditing('');setBatch([change]);setCopy(change);go('History')
+    setEditing('');setBatch([change]);setCopy(change);mark();go('History')
   }
   function prepare(file:string) {
     setCopy(undefined)
@@ -598,12 +598,12 @@ function Workspace({unassigned,autoRefresh,clean,project,refresh,gitAllowed,page
       <button onClick={()=>download('matrix.csv',csv([['Group','Key',source,target,'Status'],...rows.map(r=>[r.group,r.key,r.original??'',r.value??'',r.status])]))}>{tr('Matrix CSV')}</button>
     </>}
     {page==='Source Scan' && (data.sources ? <>
-      <p>{data.sources} files · Heuristic matches may include comments and dynamic usage may be missed.</p>
+      <p>{message('Files scanned: {0}. Matches may include comments and miss dynamic references.',data.sources)}</p>
       <input className="ui-search" name="references" aria-label={tr('Filter references')} placeholder={tr('Filter references')} value={refFilter} onChange={e=>setRefFilter(e.target.value)}/>
       <details><summary>{tr('Unused candidates')}</summary>{sourceRows.filter(r=>!identities(r).some(k=>used.has(k)||patterns.some(p=>k.startsWith(p)))).map(r=><p key={r.id}>{r.group} · {r.key}</p>)}</details>
-      {refs.slice(0,refLimit).map((r,i)=><p key={i}>{r.path}:{r.line} · {r.key} · {r.key.endsWith('*')?'Dynamic candidate':known.has(r.key)?'Found':'Missing candidate'}</p>)}
+      {refs.slice(0,refLimit).map((r,i)=><p key={i}>{r.path}:{r.line} · {r.key} · {tr(r.key.endsWith('*')?'Dynamic candidate':known.has(r.key)?'Found':'Missing candidate')}</p>)}
       {refs.length>refLimit && <button onClick={()=>setRefLimit(refLimit+100)}>{tr('Show more')}</button>}
-    </>:<p>No source files scanned. Enable source references when opening a desktop folder.</p>)}
+    </>:<p>{tr('No source files scanned. Enable source references when opening a desktop folder.')}</p>)}
     {page==='Glossary' && <>
       <form className="term-form" onSubmit={e=>{
         e.preventDefault()

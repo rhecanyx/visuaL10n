@@ -2,11 +2,13 @@
 
 [ Türkçe ](README.tr.md) · [Format profiles](docs/formats.md) · [CLI and CI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
 
-Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 36 Node and 29 Rust tests passed. The macOS QA run also verified automatic CSV discovery, group-specific history and restoration. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
+Local desktop localization studio by Rhecanyx. On macOS arm64, the frontend and native debug executable built successfully. 46 Node and 32 Rust tests passed. The macOS QA run also verified automatic CSV discovery, group-specific history and restoration. An isolated macOS app exercised JSON editing, backup restoration and workspace persistence. See the [roadmap](docs/roadmap.md) and [verification plan](test.md). Use disposable projects during verification.
 
 Use Ctrl or Cmd with F to search the translation grid, Enter to save a draft in the editor, or S to review drafts in History. Review and apply or export separately to keep your changes. Narrow windows show each entry on two lines.
 
 [Turkish user guide](using.md) · Settings contains the interface language, preferred source, theme, project quality rules and About. Eight of the 14 language packs have partial coverage. Projects can omit English. Use `npm run desktop:qa` to build a local macOS test app without the Tauri CLI watcher.
+
+For an optimized offline test app with separate settings, run `npm run desktop:mac-test`. Open `src-tauri/target/qa/VisuaL10n Test.app` locally. This command skips distribution signing.
 
 ## Compare an entire language folder
 

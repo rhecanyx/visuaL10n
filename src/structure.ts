@@ -60,6 +60,10 @@ export function structural(text:string,path:string,action:'add'|'rename'|'delete
   let first=slot.start,last=slot.end-1
   if(action==='rename'){
     if(!/^[\w-]+$/.test(value))throw Error('Enter a simple key name')
+    if(JSON.parse(tokens[first][0])===value)throw Error('Choose a different key name')
+    for(const sibling of slots.values()){
+      if(sibling.open===slot.open&&JSON.parse(tokens[sibling.start][0])===value)throw Error('Key already exists')
+    }
     last=first
   }else if(slot.size>1){
     if(slot.end<slot.close)last++

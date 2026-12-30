@@ -235,30 +235,38 @@ pub async fn changed(app: AppHandle) -> Result<Vec<PathBuf>, String> {
         let state = app.state::<Session>();
         let root = state.path()?;
         let files = state.baseline.lock().map_err(err)?;
-        let mut changes = Vec::new();
-        for entry in crate::workspace::project_walk(&root).take(50000) {
-            let entry = entry.map_err(err)?;
-            let path = entry.path();
-            if files.contains_key(path) || !entry.file_type().is_some_and(|t| t.is_file()) {
-                continue;
-            }
-            let relative = path.strip_prefix(&root).map_err(err)?;
-            if crate::workspace::watch_candidate(&root, path)? {
-                changes.push(relative.to_path_buf())
-            }
-        }
-        changes.extend(files.iter().filter_map(|(path, text)| {
-            let relative = path.strip_prefix(&root).ok()?;
-            if snapshot(&root, path).as_ref().ok() == Some(text) {
-                None
-            } else {
-                Some(relative.to_path_buf())
-            }
-        }));
-        Ok::<Vec<PathBuf>, String>(changes)
+        changed_paths(&root, &files)
     })
     .await
     .map_err(err)?
+}
+
+fn changed_paths(root: &std::path::Path, files: &Baselines) -> Result<Vec<PathBuf>, String> {
+    let mut unseen: std::collections::HashSet<_> = files.keys().map(|p| p.as_path()).collect();
+    let mut changes = Vec::new();
+    for (index, entry) in crate::workspace::project_walk(root).enumerate() {
+        if index > 50000 {
+            return Err("Select a smaller folder (50,000 paths maximum)".into());
+        }
+        let entry = entry.map_err(err)?;
+        if !entry.file_type().is_some_and(|t| t.is_file()) {
+            continue;
+        }
+        let path = entry.path();
+        let changed = if unseen.remove(path) {
+            snapshot(root, path).as_ref().ok() != files.get(path)
+        } else {
+            crate::workspace::watch_candidate(root, path)?
+        };
+        if changed {
+            changes.push(path.strip_prefix(root).map_err(err)?.to_owned())
+        }
+    }
+    // Paths no longer visible in the walk include deleted and newly ignored files.
+    for path in unseen {
+        changes.push(path.strip_prefix(root).map_err(err)?.to_owned())
+    }
+    Ok(changes)
 }
 
 #[tauri::command]
@@ -314,14 +322,19 @@ pub fn operation_text(
         .map_err(err)
 }
 
-pub fn cli_replace(path: &Path, original: &str, edited: &str) -> Result<(), String> {
+pub fn cli_replace(
+    path: &Path,
+    original: &str,
+    edited: &str,
+    expected_encoding: &str,
+) -> Result<(), String> {
     let root = path.parent().ok_or("No parent directory")?;
     let mut backup = tempfile::Builder::new()
         .prefix(".visual10n-backup-")
         .tempfile_in(root)
         .map_err(err)?;
     let (before, encoding) = snapshot(root, path)?;
-    if before != original {
+    if before != original || encoding != expected_encoding {
         return Err("External change detected".into());
     }
     backup
@@ -418,7 +431,9 @@ mod recovery_tests {
 
     pub(super) fn interrupt(step: usize) {
         if std::env::var("VISUAL10N_TEST_STOP").ok().as_deref() == Some(&step.to_string()) {
-            std::process::exit(73)
+            fs::write(".qa-ready", step.to_string()).unwrap();
+            std::thread::sleep(std::time::Duration::from_secs(15));
+            panic!("test process did not receive termination");
         }
     }
     #[test]
@@ -449,13 +464,27 @@ mod recovery_tests {
             for name in names {
                 fs::write(root.join(name), "{}").unwrap();
             }
-            let status = std::process::Command::new(std::env::current_exe().unwrap())
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap())
                 .arg("recovery_tests::interrupted_batch")
                 .current_dir(&root)
                 .env("VISUAL10N_TEST_STOP", step.to_string())
-                .status()
+                .spawn()
                 .unwrap();
-            assert_eq!(status.code(), Some(73));
+            let ready = root.join(".qa-ready");
+            for _ in 0..500 {
+                if ready.exists() || child.try_wait().unwrap().is_some() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            child.kill().unwrap();
+            let status = child.wait().unwrap();
+            assert!(!status.success() && ready.exists());
+            #[cfg(unix)]
+            assert_eq!(
+                std::os::unix::process::ExitStatusExt::signal(&status),
+                Some(9)
+            );
             let db = rusqlite::Connection::open(root.join("journal.sqlite")).unwrap();
             crate::migrations::migrate(&db).unwrap();
             let mut files = Baselines::new();
@@ -534,5 +563,39 @@ mod recovery_tests {
         assert!(resource_payload(&db, "root-a".into(), Some("a".repeat(4194305))).is_err());
         assert_eq!(resource_payload(&db, "root-b".into(), None).unwrap(), "[]");
         assert_eq!(resource_payload(&db, "root-a".into(), None).unwrap(), saved);
+    }
+
+    #[test]
+    fn watcher_checks_visibility_renames_and_encoding() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let path = root.join("en.json");
+        let original = "\u{feff}{}";
+        let write = |encoding| {
+            fs::write(&path, crate::encoding::encode(original, encoding).unwrap()).unwrap()
+        };
+        write("utf-16le");
+        let files = Baselines::from([(path.clone(), snapshot(&root, &path).unwrap())]);
+        let changed = || {
+            let mut paths = changed_paths(&root, &files).unwrap();
+            paths.sort();
+            paths
+        };
+        assert!(changed().is_empty());
+        write("utf-16be");
+        assert_eq!(changed(), [PathBuf::from("en.json")]);
+        write("utf-16le");
+        let ignore = root.join(".gitignore");
+        fs::write(&ignore, "en.json\n").unwrap();
+        assert_eq!(changed(), [PathBuf::from("en.json")]);
+        fs::write(ignore, "").unwrap();
+        assert!(changed().is_empty());
+        fs::rename(&path, root.join("tr.json")).unwrap();
+        assert_eq!(
+            changed(),
+            [PathBuf::from("en.json"), PathBuf::from("tr.json")]
+        );
+        fs::remove_file(root.join("tr.json")).unwrap();
+        assert_eq!(changed(), [PathBuf::from("en.json")]);
     }
 }

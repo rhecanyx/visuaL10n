@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
+    "desktop:mac-test": "node scripts/macos-qa.mjs --optimized",
     "desktop:live": "node scripts/macos-qa.mjs --live && npm run dev:poll",
     "desktop:qa": "node scripts/macos-qa.mjs"
   },

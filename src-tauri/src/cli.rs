@@ -1,4 +1,5 @@
 pub(crate) mod dictionary;
+mod properties;
 use crate::rules::{schema, Policy};
 use dictionary::Dictionary;
 use regex::Regex;
@@ -6,6 +7,9 @@ use serde_json::Value;
 use std::{collections::BTreeMap, fs, io::Read, path::Path};
 
 fn read(file: &str) -> Result<String, String> {
+    read_encoded(file).map(|pair| pair.0)
+}
+fn read_encoded(file: &str) -> Result<(String, &'static str), String> {
     let p = Path::new(file);
     if p.is_symlink() || !p.is_file() {
         return Err("Expected regular file".into());
@@ -19,7 +23,7 @@ fn read(file: &str) -> Result<String, String> {
     if text.len() > 2097152 {
         return Err("File exceeds 2 MiB".into());
     }
-    crate::encoding::decode(&text).map(|pair| pair.0)
+    crate::encoding::decode(&text)
 }
 fn collect(value: &Value, path: String, out: &mut BTreeMap<String, String>) {
     match value {
@@ -187,26 +191,30 @@ fn parse(file: &str, text: &str) -> Result<BTreeMap<String, String>, String> {
             }
         }
         "php" => map = crate::scanner::php_strings(text)?,
-        "properties" | "strings" => {
-            let pattern = match ext {
-                "strings" => r#"(?m)^\s*"([^"\\]+)"\s*=\s*("(?:[^"\\]|\\.)*")\s*;\s*$"#,
-                _ => r"(?m)^[ \t]*([^#!\s=:][^\s=:]*)\s*[:=][ \t]*(.*)$",
-            };
-            let re = Regex::new(pattern).map_err(|e| e.to_string())?;
-            for m in re.captures_iter(text) {
-                let raw = &m[2];
-                let value = if ext == "properties" {
-                    raw.trim_end_matches('\r').to_owned()
-                } else if raw.starts_with('\'') {
-                    raw[1..raw.len() - 1]
-                        .replace("\\'", "'")
-                        .replace("\\\\", "\\")
-                } else {
-                    serde_json::from_str::<String>(raw).map_err(|e| e.to_string())?
-                };
-                if map.insert(m[1].to_owned(), value).is_some() {
+        "properties" => map = properties::parse(text)?,
+        "strings" => {
+            let tokens = Regex::new(
+                r#"(?s)/\*.*?\*/|//[^\r\n]*|("(?:[^"\\]|\\.)*")\s*=\s*("(?:[^"\\]|\\.)*")\s*;"#,
+            )
+            .map_err(|e| e.to_string())?;
+            let mut last = 0;
+            for m in tokens.captures_iter(text) {
+                let span = m.get(0).unwrap();
+                if !text[last..span.start()].trim().is_empty() {
+                    return Err("Invalid Apple strings entry".into());
+                }
+                last = span.end();
+                if m.get(1).is_none() {
+                    continue;
+                }
+                let key = serde_json::from_str::<String>(&m[1]).map_err(|e| e.to_string())?;
+                let value = serde_json::from_str::<String>(&m[2]).map_err(|e| e.to_string())?;
+                if map.insert(key, value).is_some() {
                     return Err("Duplicate key".into());
                 }
+            }
+            if !text[last..].trim().is_empty() {
+                return Err("Invalid Apple strings entry".into());
             }
         }
         "po" | "pot" => {
@@ -418,7 +426,8 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     while let [rest @ .., flag, value] = args {
         match flag.as_str() {
             "--config" if !configured => {
-                policy = serde_json::from_str(&read(value)?).map_err(|e| e.to_string())?;
+                policy = serde_json::from_str(read(value)?.trim_start_matches('\u{feff}'))
+                    .map_err(|e| e.to_string())?;
                 configured = true;
             }
             "--fail-on" if threshold.is_none() => {
@@ -473,8 +482,17 @@ pub fn run(args: &[String]) -> Result<i32, String> {
                 return Err("Source, destination and reviewed copy must use the same format".into())
             }
             let source=read(src)?;
-            let original=read(dst)?;
-            let edited=read(candidate)?;
+            let (original,encoding)=read_encoded(dst)?;
+            let mut edited=read(candidate)?;
+            let bom='\u{feff}';
+            match (original.starts_with(bom),edited.starts_with(bom)){
+                (true,false)=>edited.insert(0,bom),
+                (false,true)=>{edited.remove(0);},
+                _=>{}
+            }
+            if crate::encoding::encode(&edited,encoding)?.len()>2097152 {
+                return Err("Encoded file too large".into())
+            }
             if extension=="pot"{return Err("POT is a source template".into())}
             if extension=="php"{return Err("Use desktop review for PHP".into())}
             let baseline=parse(dst,&original)?;
@@ -489,7 +507,7 @@ pub fn run(args: &[String]) -> Result<i32, String> {
             let path=Path::new(dst).canonicalize().map_err(|e|e.to_string())?;
             if path==Path::new(src).canonicalize().map_err(|e|e.to_string())?{return Err("Source and destination must differ".into())}
             if flag=="--write" && original!=edited{
-                crate::storage::cli_replace(&path,&original,&edited)?;
+                crate::storage::cli_replace(&path,&original,&edited,encoding)?;
             }
             println!("{}",serde_json::json!({"changed":original!=edited,"write":flag=="--write"}));
             Ok(0)

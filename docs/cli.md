@@ -1,5 +1,7 @@
 # CLI and CI
 
+Native `apply` preserves the destination encoding and BOM even when the reviewed copy has a different encoding. Both preview and write check the encoded size against 2 MiB. Other text, including line endings, comes from the reviewed copy. Use `--dry-run` first. A malformed policy can cause exit code 2 in either validator.
+
 The native executable dispatches these commands before starting the desktop application. File commands accept regular files up to 2 MiB each. Use copies and restrict access to stdout. Export and diff contain translation text.
 
 ~~~sh

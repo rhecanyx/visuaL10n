@@ -66,6 +66,8 @@ pub fn replace(
     if output.len() > 2097152 {
         return Err("Encoded file too large".into());
     }
+    #[cfg(test)]
+    tests::partial_write(&mut tmp, &output)?;
     tmp.write_all(&output).map_err(err)?;
     tmp.as_file().set_permissions(permissions).map_err(err)?;
     #[cfg(test)]
@@ -157,6 +159,16 @@ mod tests {
     }
 
     thread_local! {static FAIL:std::cell::Cell<&'static str>=const {std::cell::Cell::new("")};}
+    pub(super) fn partial_write(
+        tmp: &mut tempfile::NamedTempFile,
+        bytes: &[u8],
+    ) -> Result<(), String> {
+        if FAIL.get() == "space" {
+            tmp.write_all(&bytes[..bytes.len() / 2]).map_err(err)?;
+            return Err(err(std::io::Error::from(std::io::ErrorKind::StorageFull)));
+        }
+        Ok(())
+    }
     pub(super) fn fail_at(operation: &str) -> Result<(), String> {
         if FAIL.get() == operation {
             return Err(format!("test failure at {operation}"));
@@ -169,11 +181,18 @@ mod tests {
         let root = dir.path().canonicalize().unwrap();
         let file = root.join("en.json");
         fs::write(&file, "old").unwrap();
-        for stage in ["create", "flush", "rename"] {
+        for stage in ["create", "space", "flush", "rename"] {
             FAIL.set(stage);
             let error = replace(&root, &file, "old", "new", "utf-8").unwrap_err();
             FAIL.set("");
-            assert_eq!(error, format!("test failure at {stage}"));
+            if stage == "space" {
+                assert_eq!(
+                    error,
+                    err(std::io::Error::from(std::io::ErrorKind::StorageFull))
+                )
+            } else {
+                assert_eq!(error, format!("test failure at {stage}"));
+            }
             assert_eq!(fs::read_to_string(&file).unwrap(), "old");
             assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
         }

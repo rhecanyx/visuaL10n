@@ -20,6 +20,14 @@ export function savedWorkspace(text:string,data:Catalog):Saved{
     !Number.isInteger(maxLength)||maxLength<0||maxLength>1000000||
     rules!==undefined&&(!rules||typeof rules.forbidden!=='string'||typeof rules.preserveWhitespace!=='boolean'||typeof rules.checkPunctuation!=='boolean')||
     !Array.isArray(changes))throw Error('Invalid saved workspace')
+  // Settings decodes these keys to display the finding and its reason.
+  for(const key of Object.keys(ignored)){
+    const entry=JSON.parse(key)
+    const row=Array.isArray(entry)&&typeof entry[0]==='string'&&JSON.parse(entry[0])
+    if(!Array.isArray(row)||row.length!==2||row.some(x=>typeof x!=='string')||
+      ![5,6].includes(entry.length)||entry.slice(1,4).some((x:unknown)=>typeof x!=='string'))
+      throw Error('Invalid saved exception')
+  }
   const byId=new Map(data.rows.map(row=>[row.id,row]))
   const seen=new Set<string>()
   for(const c of changes){

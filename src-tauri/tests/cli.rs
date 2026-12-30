@@ -208,3 +208,92 @@ fn xml_profiles_keep_distinct_items_and_omit_binary_resources() {
         );
     }
 }
+
+#[test]
+fn reviewed_copy_retains_target_bom_and_byte_order() {
+    let original = r#"{"x":"Aç"}"#;
+    let next = r#"{"x":"Açın"}"#;
+    for format in ["utf8", "utf8bom", "le", "be"] {
+        let encode = |text: &str| -> Vec<u8> {
+            if format == "utf8" {
+                return text.as_bytes().to_vec();
+            }
+            let marked = format!("\u{feff}{text}");
+            if format == "utf8bom" {
+                return marked.into_bytes();
+            }
+            marked
+                .encode_utf16()
+                .flat_map(|unit| {
+                    if format == "le" {
+                        unit.to_le_bytes()
+                    } else {
+                        unit.to_be_bytes()
+                    }
+                })
+                .collect()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::write(root.join("en.json"), r#"{"x":"Open"}"#).unwrap();
+        fs::write(root.join("tr.json"), encode(original)).unwrap();
+        fs::write(
+            root.join("copy.json"),
+            if format == "utf8" {
+                format!("\u{feff}{next}")
+            } else {
+                next.into()
+            },
+        )
+        .unwrap();
+        for flag in ["--dry-run", "--write"] {
+            run(root, &["apply", "en.json", "tr.json", "copy.json", flag], 0);
+            assert_eq!(
+                fs::read(root.join("tr.json")).unwrap(),
+                encode(if flag == "--write" { next } else { original })
+            );
+        }
+        let backup = fs::read_dir(root)
+            .unwrap()
+            .flatten()
+            .find(|p| {
+                p.file_name()
+                    .to_string_lossy()
+                    .starts_with(".visual10n-backup-")
+            })
+            .unwrap();
+        assert_eq!(fs::read(backup.path()).unwrap(), encode(original));
+    }
+}
+
+#[test]
+fn native_literal_keys_and_continuations() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let props =
+        "open\\ action = Aç\r\nx\\:y: Some\\\r\n thing\r\nunicode=\\u00e7\\uD83D\\uDE00\r\nbare\n";
+    let apple = r#"/* "skip" = "x"; */ "menu\"open" = "Aç"; // note
+    "other" = "A\\B";"#;
+    for (path, text, count) in [("tr.properties", props, 4), ("tr.strings", apple, 2)] {
+        fs::write(root.join(path), text).unwrap();
+        let export = run(root, &["export", path, path], 0);
+        let rows = export["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), count);
+        let has =
+            |key: &str, value: &str| rows.iter().any(|r| r["key"] == key && r["value"] == value);
+        if count == 4 {
+            assert!(
+                has("open action", "Aç")
+                    && has("x:y", "Something")
+                    && has("unicode", "ç😀")
+                    && has("bare", "")
+            );
+        } else {
+            assert!(has("menu\"open", "Aç") && has("other", "A\\B"))
+        }
+    }
+    for text in ["x=\\uZZ00", "x=a\n\\u0078=b", "x=end\\"] {
+        fs::write(root.join("tr.properties"), text).unwrap();
+        run(root, &["validate", "tr.properties", "tr.properties"], 2);
+    }
+}

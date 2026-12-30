@@ -18,3 +18,7 @@ Initial fixture checks used [disposable copies](../tests/fixtures/formats) and [
 | CSV, TSV | Key or ID, optional Group, mapped language columns | Ignore columns with a dash. Repeated identities and formula-like replacements are refused |
 
 Import UTF-8 or BOM-marked UTF-16 LE/BE files up to 2 MiB each. Desktop folder scans have a 64 MiB total budget. Use explicit mappings for ambiguous paths. In Overview inspect warnings and the per-file mode. Preview in History before applying. Confirm the whole diff, including escapes, newlines and unchanged metadata. The initial fixture checks cover representative inputs only. They do not certify arbitrary user files or desktop writes. JSON insertion can append array values without gaps and distinguish literal dots from nested keys.
+
+### Native CLI literal keys
+
+The native reader decodes escaped quotes in Apple strings keys. For properties it joins continued lines, decodes escaped spaces and Unicode escapes, and accepts a bare key with an empty value. It rejects duplicate decoded keys, malformed Unicode and unfinished continuations.

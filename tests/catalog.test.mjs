@@ -141,3 +141,111 @@ test('restore checks the entire saved workspace before replacing the session',()
   for(const entry of [{rules:{}},{ignored:[]},{terms:{}},{reviewed:[null]},{changes:[draft,draft]},{changes:[{...draft,before:'stale'}]},{changes:[{...draft,value:2}]}])
     assert.throws(()=>restore(entry))
 })
+
+test('protected metadata, comments, scalar fields and escaped member identities',()=>{
+  for(const [path,text] of [
+    ['tr.json','\ufeff{\r\n  "0":"Aç", "a.b":"Aç", "a":{"b":"Aç"}, "arr":["Aç",9,true]\r\n}'],
+    ['tr.jsonc','{/*keep*/"title":"Aç","x":"Aç",}'],
+    ['tr.json5',"{/*keep*/title:'Aç',x:'Aç',}"],
+    ['tr.arb','{"@@locale":"tr","title":"Aç","@title":{"description":"note","placeholders":{"name":{}}}}'],
+    ['tr.php',String.raw`<?php /*keep*/ return array('ui'=>['title'=>'Aç','path'=>'a\\b'], 2=>'Aç');`],
+    ['tr.strings','/*keep*/ "k" = "Aç";'],
+    ['tr.yaml','"open.action": Aç # keep\nitems:\n  - Merhaba!\n']
+  ]){
+    const file={path,text}
+    const data=read(file)
+    assert.deepEqual(data.warnings,[],path)
+    const row=data.rows.find(r=>r.cells.get('tr')?.value==='Aç')
+    assert.ok(row,path)
+    const changed=preview(file,[edit(row,'Yeni')])
+    assert.equal(changed.text,text.replace('Aç',path==='tr.yaml'?'"Yeni"':'Yeni'),path)
+  }
+})
+
+test('PO plural forms, comments and obsolete records',()=>{
+  const text='#: menu:1\n#, fuzzy\nmsgctxt "menu"\nmsgid "One"\nmsgid_plural "Many"\nmsgstr[0] "Bir"\nmsgstr[1] ""\n"Çok"\n" tane"\n\n#~ msgid "old"\n#~ msgstr "Eski"\n'
+  const file={path:'tr.po',text}
+  const data=read(file)
+  assert.equal(data.rows.length,2)
+  const cell=data.rows[1].cells.get('tr')
+  assert.equal(cell.value,'Çok tane')
+  assert.deepEqual(cell.po.references,['menu:1'])
+  assert.ok(cell.po.flags.includes('fuzzy'))
+  assert.equal(cell.po.context,'menu')
+  assert.equal(cell.po.plural,'Many')
+  const out=preview(file,[edit(data.rows[1],'Birçok')])
+  assert.ok(out.text.includes('#~ msgstr "Eski"'))
+  assert.equal(read({...file,text:out.text}).rows[1].cells.get('tr').value,'Birçok')
+})
+
+test('reject malformed and executable inputs without partial results',()=>{
+  for(const [path,text] of [
+    ['tr.json','['.repeat(90)+'"bad"'+']'.repeat(90)],
+    ['tr.json','{"bad":]'],['tr.jsonc','{"a":"1","a":"2"}'],
+    ['tr.php',"<?php return ['a'=>include 'other.php'];"],
+    ['tr.php',"<?php return ['a'=>'x'.'y'];"],
+    ['tr.yaml','a: x\na: y'],['tr.yaml','x: &x *x'],['tr.yaml','x: !unsafe string'],
+    ['tr.csv','Key,tr,en\na,A,B\nb,incomplete'],
+    ['tr.tsv','Key\ttr\ttr\na\tA\tB']
+  ]){
+    const data=read({path,text})
+    assert.ok(data.warnings.length,path+' '+text)
+    assert.equal(data.rows.length,0)
+  }
+})
+
+test('policy gates and empty report totals',()=>{
+  for(const [a,b,policy,expected] of [
+    ['Open','Aç',{terms:[{source:'en',target:'tr',term:'Open',value:'Açın'}]},'Terminology'],
+    ['Open',' Aç',{rules:{preserveWhitespace:true}},'Whitespace'],
+    ['Open.','Aç',{rules:{checkPunctuation:true}},'Punctuation'],
+    ['Open','Aç',{rules:{forbidden:'Aç'}},'Forbidden term'],
+    ['Open','😀ş',{maxLength:1},'Length limit']
+  ])assert.equal(evaluate(a,b,'en','tr',policy),expected)
+  for(const target of ['','tr']){
+    const result=summarize([],'en',target,[],()=>false)
+    for(const key of ['completion','coverage','reviewRate','reviewedMemoryMatch'])assert.equal(result[key],null)
+  }
+})
+
+test('malformed saved exceptions cannot reach the settings view',()=>{
+  const data=read(load('tr.json'))
+  for(const key of ['invalid','[]','[123]','["[]"]'])
+    assert.throws(()=>savedWorkspace(JSON.stringify({terms:[],ignored:{[key]:'reason'}}),data))
+})
+test('JSON5 keeps apostrophes, backslashes and the existing quote style',()=>{
+  const file={path:'tr.json5',text:"{title:'Aç'}"}
+  const value="Aç'ın \\ yolu"
+  const out=preview(file,[edit(read(file).rows[0],value)])
+  assert.ok(out.text.startsWith("{title:'"))
+  assert.equal(read({...file,text:out.text}).rows[0].cells.get('tr').value,value)
+})
+
+test('structural JSON updates handle shared parents, punctuation, numeric keys and array gaps',()=>{
+  const file={path:'tr.json',text:'\ufeff{"0":"Bir","arr":[],"x":"Koru"}'}
+  const source={path:'en.json',text:'{"0":"One","arr":["First"],"menu":{"a":"A","b":"B"},"new":"New"}'}
+  const rows=read(source,file).rows
+  const edits=rows.filter(r=>r.cells.has('en')).map(r=>edit(r,'new '+r.key))
+  const result=preview(file,edits)
+  assert.equal(result.patches.length,5)
+  assert.deepEqual(JSON.parse(result.text.slice(1)),{'0':'new 0',arr:['new arr[0]'],menu:{a:'new menu.a',b:'new menu.b'},new:'new new',x:'Koru'})
+  for(const key of ['arr[2]','x.nested','new..child','0'])assert.throws(()=>structural(file.text,key,'add','bad'))
+  for(const key of ['first','middle','last']){
+    const text='{"first":"a","middle":"b","last":"c"}'
+    for(const action of ['delete','rename']){
+      const p=structural(text,key,action,'renamed')
+      const changed=JSON.parse(text.slice(0,p.start)+p.next+text.slice(p.end))
+      assert.ok(!Object.hasOwn(changed,key))
+      assert.equal(Object.keys(changed).length,action==='delete'?2:3)
+    }
+  }
+})
+
+test('rename refuses identical and sibling names but allows another group',()=>{
+  const text='{"a":"1","b":"2","c":{"a":"3"}}'
+  for(const name of ['a','b','c'])assert.throws(()=>structural(text,'a','rename',name))
+  assert.equal(structural(text,'c.a','rename','b').next,'"b"')
+  const only='{"x":"X"}'
+  const p=structural(only,'x','delete','')
+  assert.equal(only.slice(0,p.start)+only.slice(p.end),'{}')
+})

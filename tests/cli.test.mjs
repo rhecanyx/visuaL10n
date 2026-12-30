@@ -75,3 +75,30 @@ test('offline manifest requires unique names, HTTPS and signatures',t=>{
   run('channel',1,...args)
   assert.equal(get('latest.json'),original)
 })
+
+test('CLI rejects invalid policy types and accepts BOM settings',t=>{
+  const {put,run}=sandbox(t)
+  put('en.json','{"a":"Open."}')
+  put('tr.json','{"a":" Aç😀"}')
+  const args=['en.json','tr.json','--config','workspace.json']
+  for(const bad of [[],{maxLength:-1},{rules:{preserveWhitespace:'no'}},{terms:{}},{terms:[{}]},{ordinalCategories:[1]}]){
+    put('workspace.json',JSON.stringify(bad))
+    run('validate',2,...args)
+  }
+  put('workspace.json','\ufeff{"maxLength":3}')
+  assert.equal(JSON.parse(run('validate',1,...args)).findings[0].status,'Length limit')
+})
+
+test('CLI modes share one source pair and preserve UTF-16 input',t=>{
+  const {put,run,get}=sandbox(t)
+  put('en.json',Buffer.from('\ufeff{"a":"Open","b":"Close"}','utf16le'))
+  put('tr.json','{"a":"Aç"}')
+  const pair=['en.json','tr.json']
+  const before=get('en.json')
+  assert.equal(JSON.parse(run('validate',0,'scan',...pair)).keys,2)
+  assert.equal(JSON.parse(run('validate',0,'diff',...pair)).length,2)
+  assert.match(run('validate',0,'export',...pair),/Group/)
+  assert.equal(JSON.parse(run('validate',0,'report',...pair)).findings[0].status,'Missing')
+  run('validate',1,'validate',...pair)
+  assert.equal(get('en.json'),before)
+})

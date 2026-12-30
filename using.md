@@ -85,6 +85,8 @@ npm run desktop:qa
 
 İşlem başarıyla bittiğinde Terminal’de oluşturulan uygulamanın yolu görünür. 1.1 bölümündeki adımları izleyin. Bu paketi açmak için geliştirme sunucusunu çalışır durumda bırakmanız gerekmez.
 
+Optimize edilmiş yerel sürüm için proje klasöründe `npm run desktop:mac-test` çalıştırın. Finder’da ⌘⇧G ile proje içindeki `src-tauri/target/qa` klasörüne gidip **VisuaL10n Test.app** dosyasını açın. Bu sürüm ayrı ayarlar ve son projeler listesi kullanır. Dağıtım imzası içermez.
+
 Geliştirme sırasında canlı önizleme için `npm run desktop:live` komutunu çalıştırın. Kendi Vite sunucunuzun 1420 portunda hazır olduğunu gördükten sonra Finder’da `src-tauri/target/qa/VisuaL10n Dev.app` paketini açın. Bu paket ayrı bir çalışma alanı kullanır. Önyüz değişikliklerini otomatik alır. Rust kodu değişirse uygulamayı kapatıp komutu yeniden çalıştırın. İşiniz bitince uygulamadan çıkın ve Terminal’de Ctrl+C ile sunucuyu durdurun.
 
 <a id="panel"></a>

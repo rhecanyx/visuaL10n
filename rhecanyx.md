@@ -192,6 +192,8 @@ VisuaL10n es un editor de localización de código abierto para macOS desarrolla
 
 ## 7. Site ekibi için yerleşim ve yayın kuralları
 
+Mac üzerinde doğrulanan bir kullanım örneği olarak en, tr, pt-BR ve zh-Hant klasörlerinde common.json ve other.json bulunan bir projeyi gösterebilirsiniz. Sekiz dosya iki modülde listelendi. Her iki modüldeki title anahtarı ayrı kaldı. Bu örnekteki dört dil proje içeriğine aittir. Arayüz dil sayısını ayrı verin. Yerel Test.app paketini indirme bağlantısı olarak yayımlamayın.
+
 Bu satırdan sonrası uygulama talimatıdır. Sayfa üreticisi aşağıdaki metinleri ziyaretçiye topluca göstermemelidir.
 
 | Alan | Değer veya karar |
