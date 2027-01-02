@@ -19,6 +19,14 @@ Bir uygulamaya “Değişiklikleri kaydet” düğmesi eklediniz. Türkçe metin
 
 Yazılımın bir cümleyi bulmak için kullandığı ada **anahtar** denir. Örneğin `save` anahtarının Türkçe değeri “Kaydet”, İngilizce değeri “Save” olabilir. VisuaL10n aynı anahtarı farklı dillerde yan yana getirir. Satır sırası değişse de hangi metinlerin birbiriyle eşleştiğini görebilirsiniz.
 
+### Projemdeki tüm dilleri nasıl kontrol ederim?
+
+[Proje türünüze göre dil klasörünü bulun](using.md#proje-dilleri). İster Laravel’de PHP dosyaları, ister React Native ve Expo’da JSON sözlükleri kullanın, önce aynı ekrana ait metinleri eşleştirin. Örneğin ödeme ekranındaki “İptal” düğmesi Türkçede eksikse, temel dildeki cümleyi ve eksik olduğu dilleri bir arada görebilirsiniz.
+
+**Çeviri kontrolü** sırasında dolu görünen satırlara da bakın. “Merhaba” doğru yazılmış olabilir ama “Merhaba {name}” içindeki değişken silindiyse kullanıcı adı ekranda görünmez. VisuaL10n bu tür yapısal farkları bulmanıza yardım eder. Anlamı ve üslubu değerlendirirken cümleyi kullanıldığı ekranda okuyun.
+
+**React Native’de otomatik çeviri arıyorsanız** önce [örnek i18next projesinde eksik anahtarı bulun](using.md#react-native). Dil dosyalarını otomatik denetlemek, metin önerisi almak ve telefonun diline göre ekranı değiştirmek farklı işlemlerdir. [Hangi adımı otomatikleştirebileceğinizi inceleyin](using.md#otomatik-kontrol).
+
 ### Bir klasörden incelenmiş çeviriye
 
 1. **Klasörü açın.** Projeler ekranından `lang`, `locales` veya dillerin ortak üst klasörünü seçip tarayın. Dosya adı dili göstermiyorsa dili ve grubu kendiniz atayın.
@@ -167,6 +175,7 @@ Arayüz için 14 dil seçeneği bulunur. Türkçe, İngilizce, Almanca, Fransız
 
 ## Çeviri dosyaları hakkında sık sorulan sorular
 
+- [Proje dilleri, mobil uygulamalar ve otomatik çeviri](#sss-projeler)
 - [Uygulamamın çevirilerini nasıl kontrol ederim?](#sss-baslangic)
 - [Dosyaları bulma ve dilleri eşleme](#sss-klasor)
 - [Eksik, boş ve fazla çevirileri yorumlama](#sss-farklar)
@@ -174,6 +183,94 @@ Arayüz için 14 dil seçeneği bulunur. Türkçe, İngilizce, Almanca, Fransız
 - [Çeviri düzenleme ve kalite kontrolü](#sss-kalite)
 - [Kayıt, gizlilik ve geri yükleme](#sss-kaydetme)
 - [Ekip çalışması, raporlama ve erişim](#sss-ekip)
+
+<a id="sss-projeler"></a>
+
+### Proje dilleri, mobil uygulamalar ve otomatik çeviri
+
+<a id="soru-proje-dilleri"></a>
+
+#### Proje dillerini tek tek dosya açmadan nasıl kontrol ederim?
+
+Dillerin ortak klasörünü tarayın. Genel bakış’ta en güncel dili temel seçip her dilin eksik, boş ve fazla sayılarını karşılaştırın. Sıfırdan büyük bir sayıyı açarak o dilin iş listesini görebilirsiniz. [Projenize uygun klasörü bulun](using.md#proje-dilleri).
+
+<a id="soru-ceviri-kontrolu"></a>
+
+#### Bir çevirinin doğru olup olmadığını nasıl kontrol ederim?
+
+Yazılım çevirisinde önce eksik metinleri, değişkenleri, terimleri ve uzunluk sınırını denetleyin. Sonra cümleyi ekrandaki bağlamıyla okuyun. “Save” sözcüğünün bir düğmede “Kaydet”, bir kampanyada “Tasarruf et” olması gerekebilir. Dosya denetimi bu anlam kararını tek başına vermez.
+
+<a id="soru-otomatik-react-native"></a>
+
+#### React Native projemde otomatik dil çevirisi nasıl yapabilirim?
+
+Eksik metinleri bulmak için dil dosyalarını tarayın. Metin üretmek istiyorsanız isteğe bağlı sağlayıcı önerilerini inceleyip uygun olanları taslağa alın. VisuaL10n tüm uygulamayı kendiliğinden başka bir dile dönüştürmez. [React Native örneğiyle başlayın](using.md#react-native).
+
+<a id="soru-expo-dil"></a>
+
+#### Expo uygulamam telefonu Türkçe olduğu hâlde neden İngilizce açılıyor?
+
+Önce Türkçe sözlükte aynı anahtarın dolu olup olmadığını kontrol edin. Eksik yoksa uygulamanın seçtiği dili, yüklenen dosyayı ve yedek dili inceleyin. Mac’te temel dili değiştirmek cihazın dil seçimini etkilemez.
+
+<a id="soru-i18next-key"></a>
+
+#### React i18next ekranda neden çeviri yerine anahtar adını gösteriyor?
+
+Sözlükteki anahtarın yazımını ve ad alanını karşılaştırın. Örneğin kodda common:cancel kullanılıyorsa common.json içindeki cancel alanına bakın. Kayıt mevcutsa ilgili sözlüğün ekranda yüklendiğini ayrıca doğrulayın.
+
+<a id="soru-i18next-fallback"></a>
+
+#### Uygulama İngilizceye geri dönüyorsa eksik Türkçe metinleri nasıl bulurum?
+
+Kaynak olarak İngilizceyi seçin. Türkçe satırındaki Eksik ve Boş listelerini ayrı ayrı açın. Yedek dilin ekranda doldurduğu bir alanın Türkçe sözlükte gerçekten bulunup bulunmadığını böylece görebilirsiniz.
+
+<a id="soru-next-intl"></a>
+
+#### Next.js projesinde next-intl için eksik mesajları nasıl bulurum?
+
+Dil başına JSON dosyası kullanıyorsanız messages klasörünü açın. Temel dili seçip hedefin eksik listesini inceleyin. İç içe bir kayıtta üst alanı da kontrol edin. Çalışma anında sunucudan gelen mesajları önce bir dosyaya aktarmanız gerekir.
+
+<a id="soru-vue-nuxt"></a>
+
+#### Vue I18n veya Nuxt projesinde kullanılmayan çevirileri nasıl kontrol ederim?
+
+Proje kökünü kaynak referanslarıyla tarayın. Kaynak taraması ekranında anahtarı arayıp çağrının dosyasını ve satırını inceleyin. Değişkenle oluşturulan anahtarlar için yalnızca sabit bir önek görülebilir. Silmeden önce çalışma anındaki değerleri kontrol edin.
+
+<a id="soru-sabit-metin"></a>
+
+#### Kod içine yazılmış bütün cümleleri otomatik olarak dil dosyasına çıkarabilir miyim?
+
+Kaynak taraması desteklenen çeviri çağrılarındaki anahtarları bulur. Bileşene doğrudan yazılmış her metni çıkarıp çağrılara dönüştürmez. Ekibiniz önce bu metinlere anahtar verip sözlüğe ekleyebilir, ardından dillerin eksiklerini karşılaştırabilirsiniz.
+
+<a id="soru-mobil-ceviri"></a>
+
+#### Android ve iOS uygulamamın çevirilerini aynı şekilde denetleyebilir miyim?
+
+Android kaynak klasörlerini ve Apple kataloğunu kendi biçimlerinde açıp her projede temel dili seçebilirsiniz. Platformlarda farklı anahtarlar kullanıyorsanız önce hangi kayıtların aynı ekranı temsil ettiğini belirleyin. Dosyalar birbirine otomatik dönüştürülmez.
+
+<a id="soru-dil-ekleme"></a>
+
+#### Bir mobil uygulamaya yeni dil ekledim. Yayından önce neyi kontrol etmeliyim?
+
+Yeni dilin tüm dosya gruplarında göründüğünü kontrol edin. Eksik, boş, değişken hatası ve uzun metin listelerini inceleyin. Ardından gerçek cihazda metnin düğmelere sığdığını ve sayıların doğru çoğul biçimini kullandığını deneyin. [Teslim listesini açın](using.md#teslim).
+
+<a id="soru-json-fark"></a>
+
+#### JSON karşılaştırma aracı iki dosyanın tamamını farklı gösteriyor. Sadece eksik alanları nasıl görürüm?
+
+Dillerdeki metinlerin farklı olması beklenir. Alan adlarına göre karşılaştırmak için iki dosyaya aynı grubu verin ve hedef dilde Eksik sayısını açın. Yalnızca hedefte bulunan eski alanlar Fazla altında görünür.
+
+<a id="soru-ci-dil"></a>
+
+#### Çeviri dosyalarındaki hataları GitHub Actions veya CI sırasında yakalayabilir miyim?
+
+Apple Silicon macOS çalıştırıcısında kurulu uygulamanın validate komutunu kullanabilirsiniz. Eksik anahtar denetimini iki örnek dosyayla doğrulayın. Kendi iş akışınıza eklerken uygulama yolunu ve hata eşiğini belirleyin. [Terminal örneğini inceleyin](using.md#otomatik-kontrol).
+
+<a id="soru-ceviri-degisti"></a>
+
+#### Kaynak cümle değişti ama anahtar aynı kaldı. Eksik çeviri listesi bunu gösterir mi?
+
+Hedef alan hâlâ varsa anahtar eksik sayılmaz. Git farkından değişen kaynak cümleleri bulun. Karşılaştır ekranında hedefleri yeniden okuyun. Eski çeviri anlamını kaybetmiş olsa bile tüm değişkenleri koruyor olabilir.
 
 <a id="sss-baslangic"></a>
 
@@ -678,15 +775,49 @@ Mac üzerinde doğrulanan bir kullanım örneği olarak en, tr, pt-BR ve zh-Hant
 
 Ana sayfada kısa kartı, Ürünler dizininde ürün kartını ve ilgili rehberlerde açıklayıcı bağlantıyı kullanın. Ürün sayfasını ilk ekran → örnek tablo → nasıl çalışır → biçimler → yerel kayıt → SSS → kılavuz sırasıyla kurun. Uzun talimatları kılavuza taşıyın. Kılavuzdan ürün sayfasına geri bağlantı verin.
 
-Aşağıdaki yollar mevcut site yapısına göre önerilmiştir. Canlı oldukları doğrulanmadı. Önce site yönlendiricisindeki kurallarla eşleştirin. Türkçe, İngilizce ve İspanyolca özetleri tek sayfada yığmayın. Tam çevirisi bulunmayan sürüm için sayfa açmayın.
+[Canlı ürün sitesi](https://visual10n.rhecanyx.com/) üç dilde ayrı ürün, SSS, kılavuz ve modül sayfaları kullanıyor. Her satırda soldan sağa ürün, kılavuz, SSS ve indirme bilgisi yolları yer alır.
 
-| Dil | Ürün yolu | Kılavuz yolu |
+| Dil | Ürün | Kılavuz | SSS | Sürüm |
+| --- | --- | --- | --- | --- |
+| İngilizce | `/` | `/guide/` | `/faq/` | `/status/` |
+| Türkçe | `/tr/` | `/tr/guide/` | `/tr/faq/` | `/tr/status/` |
+| İspanyolca | `/es/` | `/es/guide/` | `/es/faq/` | `/es/status/` |
+
+Markdown içindeki SSS başlığından sonraki konu ve soruları ayrı SSS sayfasına aktarın. Ürün sayfasında üç örnek soruya kısa cevap ve tam yanıta bağlantı verin. `#sss`, `#sss-…` ve `#soru-…` bağlantılarını dilin SSS sayfasına, `using.md#…` bağlantılarını kılavuza taşıyın. Örneğin `/tr/faq/#soru-otomatik-react-native` ve `/tr/guide/#react-native`. İngilizce ve İspanyolca karşılıklarını tam çeviriyle birlikte yayınlayın. Mevcut soru kimliklerini değiştirmeyin.
+
+### Canlı sitede öncelikli düzeltmeler
+
+1. Üç ana sayfanın H1’i inceleme sırasında yalnızca ürün adı ve macOS etiketini içeriyordu. Logoyu ve platform rozetini ayrı tutun. Görünen ana fayda cümlesini tek H1 olarak işaretleyin. Türkçe için bu belgenin ilk başlığını kullanın.
+2. Türkçe karşılaştırma modülünün HTML başlığı CSV aktarımından söz ediyor. Sayfanın H1’i, giriş paragrafı ve başlığı aynı kullanıcı sorusuna cevap versin. CSV konusunu [kılavuzdaki tablo adımlarına](https://visual10n.rhecanyx.com/tr/guide/#tablo) bağlayın.
+3. Modüllerde aynı kısa açıklamayı iki kez göstermek yerine aşağıdaki örneği ve sonucunu ekleyin. Başlıkları gezinme metninden bağımsız belirleyin. Fragmanlar için ayrı site haritası kaydı üretmeyin.
+4. SSS’de arama yapan kişi “proje dilleri”, “çeviri kontrol”, “React Native”, “i18next” veya “otomatik çeviri” yazdığında ilgili grubu bulabilsin. Soru ile yanıtı birlikte arayın. Türkçe büyük ve küçük harfleri, noktalı İ’yi ve yaygın aksansız yazımları deneyin. Sonuç bağlantısından gelindiğinde filtreyi temizleyip doğru yanıtı gösterin.
+
+### Modül sayfaları için hazır metinler
+
+Yollar Türkçe sürüme aittir. Her satırdaki ilk metni sayfanın başlığı, ikinci metni giriş paragrafı olarak kullanın. Alttaki örnekten ilgili kılavuz adımına gerçek bir HTML bağlantısı verin.
+
+| Yol ve başlık | Giriş metni | Örnek ve devam bağlantısı |
 | --- | --- | --- |
-| İngilizce | `/products/visual10n` | `/reference/en/visual10n` |
-| Türkçe | `/tr/products/visual10n` | `/reference/tr/visual10n` |
-| İspanyolca | `/es/products/visual10n` | `/reference/es/visual10n` |
+| `/tr/modules/workspaces/` · Projedeki tüm dil dosyalarını nasıl bulurum? | Çeviri dosyalarınız farklı klasörlerdeyse en üstteki ortak dizini tarayın. Dil kodu taşımayan dosyaları elle eşleyebilirsiniz. | `tr/auth.php` ve `en/auth.php` aynı grupta görünmeli. [Dosyaya dil atayın](/tr/guide/#esleme). |
+| `/tr/modules/matrix/` · JSON dil dosyalarını karşılaştırın ve eksik anahtarları bulun | Bir dili temel seçerek diğer dillerde eksik, boş ve fazla alanları ayrı ayrı görün. | İki dosyada da 4 anahtar varken biri eksik, biri fazla olabilir. [İki dosyayla deneyin](/tr/guide/#ilk-uygulama). |
+| `/tr/modules/quality/` · Çeviri kontrolü nasıl yapılır? Eksik değişkenleri bulun | Hedefte metin olsa bile kullanıcının adını veya sayıyı gösteren değişken kaybolmuş olabilir. | `Hello {name}` karşılığı `Merhaba` ise eksik değişkeni geri ekleyin. [Kalite kurallarını açın](/tr/guide/#duzenleme). |
+| `/tr/modules/source-scan/` · React Native ve Vue projelerinde çeviri anahtarlarını bulun | Kaynak referanslarını açarak bir anahtarın geçtiği dosyayı ve satırı inceleyin. Dinamik çağrıları ayrıca kontrol edin. | React Native TSX örneğinde `common:cancel` tek bir kaydı, `common:notice.*` olası bir anahtar ailesini gösterir. [Kod örneğine gidin](/tr/guide/#react-native). |
+| `/tr/modules/ai-memory/` · Otomatik çeviri, çeviri belleği ve dil kontrolü | Eksik anahtarları bulmak için sağlayıcı gerekmez. Bellek daha önce incelediğiniz çevirileri gösterir. İsteğe bağlı öneri talepleri seçilen metni sağlayıcıyla paylaşabilir. | Yeni dilde eksik satırları listelemek ile hedef metni üretmek ayrı adımlardır. [İhtiyacınıza uygun yöntemi seçin](/tr/guide/#otomatik-kontrol). |
+| `/tr/modules/git-cli/` · Çeviri dosyalarını Terminal’de ve CI sürecinde kontrol edin | İki dil dosyasını kaydetmeden önce karşılaştırın. Eksik alanları komut çıktısından okuyun. | `validate` eksik anahtar için 1 döndürür. [Komut ve örnek çıktıyı inceleyin](/tr/guide/#otomatik-kontrol). |
 
-Aynı metnin hem alt alan adında hem ana sitede yayımlanmasını önleyin. `visual10n.rhecanyx.com` ürün şartnamesinde önerilmiş bir adrestir. Ayrı bir siteye ihtiyaç yoksa ana siteyi kullanın. Kullanıma giren eski adresleri karşılık gelen kalıcı sayfaya yönlendirin.
+### Türkçe dışındaki aramalar için sayfa eşlemesi
+
+| Hedef | English | Español |
+| --- | --- | --- |
+| Karşılaştırma | Compare JSON locale files and find missing translation keys | Comparar archivos JSON y detectar traducciones faltantes |
+| Kaynak taraması | Find missing i18next keys in React Native and Expo projects | Encontrar claves de i18next que faltan en React Native y Expo |
+| Kalite | Check translation placeholders before release | Comprobar variables en las traducciones antes de publicar |
+| Otomasyon | Check locale files in CI on an Apple Silicon Mac | Validar archivos de idioma en CI en un Mac con Apple Silicon |
+
+**English FAQ** — Can I automatically translate a React Native app? VisuaL10n can compare local dictionaries and flag missing entries. Review optional translation suggestions before applying them. Device language selection and runtime fallback remain part of your app.
+
+**Pregunta en español** — ¿Cómo detecto traducciones que faltan en React Native? Abre la carpeta de idiomas, elige el idioma de referencia y revisa las claves ausentes. Si la aplicación muestra el idioma de respaldo, comprueba también el archivo y el espacio de nombres que carga.
+
 
 ### Görsel çekim listesi
 
@@ -756,14 +887,14 @@ Aşağıdaki Türkçe örnekte `{{...}}` alanlarını sitenin gerçek, mutlak HT
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mac’te eksik çeviri anahtarlarını bulun · VisuaL10n</title>
   <meta name="description" content="JSON, PHP ve statik JS dil dosyalarını Mac’te karşılaştırın. Temel dili seçin, eksik anahtarları görün ve değişiklikleri yazmadan önce inceleyin.">
-  <link rel="canonical" href="{{PRODUCT_TR}}">
-  <link rel="alternate" hreflang="tr" href="{{PRODUCT_TR}}">
-  <link rel="alternate" hreflang="en" href="{{PRODUCT_EN}}">
-  <link rel="alternate" hreflang="es" href="{{PRODUCT_ES}}">
+  <link rel="canonical" href="https://visual10n.rhecanyx.com/tr/">
+  <link rel="alternate" hreflang="tr" href="https://visual10n.rhecanyx.com/tr/">
+  <link rel="alternate" hreflang="en" href="https://visual10n.rhecanyx.com/">
+  <link rel="alternate" hreflang="es" href="https://visual10n.rhecanyx.com/es/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Rhecanyx">
   <meta property="og:locale" content="tr_TR">
-  <meta property="og:url" content="{{PRODUCT_TR}}">
+  <meta property="og:url" content="https://visual10n.rhecanyx.com/tr/">
   <meta property="og:title" content="VisuaL10n ile Mac’te eksik çevirileri bulun">
   <meta property="og:description" content="Bir klasör açın, temel dili seçin ve eksik anahtarları kaynak cümleleriyle görün.">
   <meta property="og:image" content="{{SOCIAL_IMAGE_TR}}">
@@ -780,7 +911,7 @@ Sosyal görsel yayımlanmadıysa görsel etiketlerini çıkarın. Dil seçicisi 
 
 ### JSON-LD
 
-Ürün sayfasında aşağıdaki nesneyi `application/ld+json` türünde bir script içinde verin. Sitenin mevcut kuruluş kimliği varsa `{{STUDIO_ID}}` için aynı değeri kullanın. `{{APP_ID}}` bütün dillerde aynı ürünü, `{{PRODUCT_TR}}` Türkçe web sayfasını temsil eder. Kılavuza ürün sayfasının metnini kopyalamak yerine kılavuzun kendi başlığını ve adresini kullanın.
+Ürün sayfasında aşağıdaki nesneyi `application/ld+json` türünde bir script içinde verin. Sitenin mevcut kuruluş kimliği varsa `{{STUDIO_ID}}` için aynı değeri kullanın. `{{APP_ID}}` bütün dillerde aynı ürünü, `https://visual10n.rhecanyx.com/tr/` Türkçe web sayfasını temsil eder. Kılavuza ürün sayfasının metnini kopyalamak yerine kılavuzun kendi başlığını ve adresini kullanın.
 
 ```json
 {
@@ -815,8 +946,8 @@ Sosyal görsel yayımlanmadıysa görsel etiketlerini çıkarın. Dil seçicisi 
     },
     {
       "@type": "WebPage",
-      "@id": "{{PRODUCT_TR}}#page",
-      "url": "{{PRODUCT_TR}}",
+      "@id": "https://visual10n.rhecanyx.com/tr/#page",
+      "url": "https://visual10n.rhecanyx.com/tr/",
       "name": "Mac’te eksik çeviri anahtarlarını bulun · VisuaL10n",
       "inLanguage": "tr",
       "publisher": {"@id": "{{STUDIO_ID}}"},
@@ -853,33 +984,39 @@ Hedef, bir yanıt motorunun ürün adını, ne yaptığını, hangi platformda �
 
 ### Arama tarayıcıları
 
-Herkese açık ürün ve rehber yollarında robots.txt, sayfa içi robots etiketi, HTTP başlıkları ve güvenlik duvarını birlikte kontrol edin. Arama taramasına izin verilmesiyle eğitim izni bağımsızdır. [OpenAI tarayıcı belgesinde](https://developers.openai.com/api/docs/bots) açıklanan `OAI-SearchBot` arama içindir. `GPTBot` için sitenin mevcut eğitim tercihini koruyun. Aşağıdaki parça yalnızca özel bir arama grubu gerekiyorsa mevcut kurallarla birleştirilsin. Site genelindeki kısıtlamaları silmeyin.
+Herkese açık ürün ve rehber yollarında robots.txt, sayfa içi robots etiketi, HTTP başlıkları ve güvenlik duvarını birlikte kontrol edin. Arama taramasına izin verilmesiyle eğitim izni bağımsızdır. [OpenAI tarayıcı belgesinde](https://developers.openai.com/api/docs/bots) açıklanan `OAI-SearchBot` arama içindir. `GPTBot` için sitenin mevcut eğitim tercihini koruyun. [Canlı robots.txt](https://visual10n.rhecanyx.com/robots.txt) genel taramaya izin veriyor ve [site haritasını](https://visual10n.rhecanyx.com/sitemap.xml) bildiriyor. Yeni bir arama botu grubu eklemeden önce mevcut site politikasını kontrol edin.
 
-```text
-User-agent: OAI-SearchBot
-Allow: /products/visual10n
-Allow: /tr/products/visual10n
-Allow: /es/products/visual10n
-Allow: /reference/en/visual10n
-Allow: /reference/tr/visual10n
-Allow: /reference/es/visual10n
-```
+### Arama görünürlüğünü doğrulama
 
-Grup eklenirse genel gruptaki özel yol yasaklarını da bu kullanıcı aracında koruyun. Yukarıdaki Allow satırları tek başına diğer yolları kapatmaz. Gizli içerikleri kimlik doğrulamayla koruyun.
+Yayın sonrası Google Search Console’da alan adının mülkünü seçin. Türkçe ana sayfa, SSS, kılavuz ve karşılaştırma modülü için URL Denetimi’nde dizin durumunu ve Google’ın seçtiği canonical adresi kontrol edin. Canlı URL testinde örnek TSX kodunu ve SSS yanıtını arayın. Bir adres dizinde yoksa rapordaki nedeni kaydedin. [Google’ın tarama ve dizine ekleme açıklamalarına](https://developers.google.com/search/help/crawling-index-faq) göre inceleyin. Site haritasında yer almak veya tek bir aramada çıkmamak tek başına dizin durumunu kanıtlamaz.
+
+İlk 28 gün için ülke, dil yolu, sayfa ve marka dışı sorgu bazında gösterim, tıklama, tıklama oranı ve ortalama konumu kaydedin. Sonraki 28 günde aynı filtreleri kullanın. İndirme bağlantısı tıklamasını kurulum sayısı olarak raporlamayın.
+
+| Sorgu ailesi ve örnekler | Beklenen ilk sayfa | Takip edilecek kullanıcı işlemi |
+| --- | --- | --- |
+| proje dillerini kontrol etme, dil dosyası karşılaştırma, eksik i18n key | /tr/modules/matrix/ | Karşılaştırma örneğini açma |
+| çeviri kontrol etme, çeviride eksik değişken, placeholder hatası | /tr/modules/quality/ | Hatalı ve düzeltilmiş örneğe geçiş |
+| React Native otomatik dil çevirisi, Expo Türkçe desteği, i18next fallback | /tr/faq/ | TSX örneğine geçiş |
+| Laravel lang, next-intl, Flutter ARB, Android strings.xml, XCStrings | /tr/guide/ | İlgili dosya grubunu bulma |
+| unused translation keys, kullanılmayan çeviriler, Vue I18n key | /tr/modules/source-scan/ | Dinamik anahtar örneğini açma |
+
+“Çeviri kontrol etme” bağımsız bir metnin dilbilgisi kontrolünü de ifade edebilir. Bu sorguyu tek başına ürün vaadi olarak kullanmayın. Belge çevirisi, canlı ekran çevirisi ve cihaz dilini otomatik değiştirme aramalarında ürünün sınırını ilk yanıtta açıklayın.
 
 ### İsteğe bağlı llms.txt girdisi
 
-[llms.txt önerisi](https://llmstxt.org/) için mevcut kök dosyasının ürünler bölümüne aşağıdaki girdileri ekleyebilirsiniz. Bütün site dosyasını bu ürünle değiştirmeyin. Ürün sayfası ile kılavuz erişilebilir olduktan sonra değişkenleri gerçek adreslerle doldurun. Dosyanın metni görünür sayfayla aynı bilgileri taşısın.
+Mevcut [llms.txt](https://visual10n.rhecanyx.com/llms.txt), [geniş metin](https://visual10n.rhecanyx.com/llms-full.txt) ve [Türkçe özet](https://visual10n.rhecanyx.com/llms/tr.txt) içeriğini koruyun. Yeni bölüm kimlikleri yayında doğrulanınca şu bağlantıları uygun dildeki dosyaya ekleyin.
 
 ```markdown
 ## VisuaL10n
 
-- [VisuaL10n ürün sayfası]({{PRODUCT_TR}}#nedir) — Mac’te dil klasörlerini, eksik anahtarları ve dosya desteğini inceleyin.
-- [Dil dosyası soruları]({{PRODUCT_TR}}#sss) — JSON, Laravel, Apple, Android, çeviri denetimi ve kurtarma.
-- [VisuaL10n by Rhecanyx]({{PRODUCT_EN}}): Open-source macOS localization editor for comparing missing, empty and extra translation keys across locales. Static JS and TS dictionaries are read-only.
-- [Using VisuaL10n]({{GUIDE_EN}}): Select a folder, choose a base language, inspect differences, preview edits and restore a local backup.
-- [VisuaL10n Türkçe kullanım kılavuzu]({{GUIDE_TR}}): Dil eşleme, temel dil seçimi, eksik anahtarlar, taslaklar ve disk geçmişi.
-- [Guía de VisuaL10n]({{GUIDE_ES}}): Comparar idiomas, revisar claves ausentes y restaurar una copia local.
+- [VisuaL10n ürün sayfası](https://visual10n.rhecanyx.com/tr/#nedir) — Mac’te dil klasörlerini, eksik anahtarları ve dosya desteğini inceleyin.
+- [React Native ve Expo](https://visual10n.rhecanyx.com/tr/guide/#react-native) — i18next sözlüğü, TSX çağrıları ve dinamik anahtarlar.
+- [Otomatik kontrol](https://visual10n.rhecanyx.com/tr/guide/#otomatik-kontrol) — Yerel CLI denetimi, isteğe bağlı öneriler ve cihaz dili arasındaki farklar.
+- [Dil dosyası soruları](https://visual10n.rhecanyx.com/tr/faq/) — JSON, Laravel, Apple, Android, çeviri denetimi ve kurtarma.
+- [VisuaL10n by Rhecanyx](https://visual10n.rhecanyx.com/): Open-source macOS localization editor for comparing missing, empty and extra translation keys across locales. Static JS and TS dictionaries are read-only.
+- [Using VisuaL10n](https://visual10n.rhecanyx.com/guide/): Select a folder, choose a base language, inspect differences, preview edits and restore a local backup.
+- [VisuaL10n Türkçe kullanım kılavuzu](https://visual10n.rhecanyx.com/tr/guide/): Dil eşleme, temel dil seçimi, eksik anahtarlar, taslaklar ve disk geçmişi.
+- [Guía de VisuaL10n](https://visual10n.rhecanyx.com/es/guide/): Comparar idiomas, revisar claves ausentes y restaurar una copia local.
 ```
 
 ## Yayın öncesi kabul listesi

@@ -27,6 +27,9 @@ Rhecanyx’in macOS için hazırladığı bu kılavuzda örnek dosyaları kendin
 | Hangi düğmenin ne yaptığını öğrenmek | [2. Kontrol paneli](#panel) |
 | Örnek dosyalarla baştan sona denemek | [3. İlk uygulama](#ilk-uygulama) |
 | Kendi dil klasörünüzü açmak | [4. Dosya ve dil eşlemesi](#dosyalar) |
+| Projemdeki dil dosyalarını bulmak | [4.5 Projeye göre klasör seçimi](#proje-dilleri) |
+| React Native veya Expo’da eksik çeviriyi bulmak | [4.6 i18next ve TSX örneği](#react-native) |
+| Çeviri kontrolünü otomatikleştirmek | [4.7 Terminal ile denetim](#otomatik-kontrol) |
 | Beş dilin eksiklerini aynı anda görmek | [5. Dil karşılaştırması](#karsilastirma) |
 | Metni ve değişkenleri düzeltmek | [6. Çeviri ve kalite kontrolü](#duzenleme) |
 | Dosyaya yazmak veya bir kopya almak | [7. Kayıt işlemleri](#kayit) |
@@ -287,6 +290,82 @@ messages.php | tr | common
 Statik `tr.js` ve `fr.ts` sözlükleri karşılaştırma amacıyla açılabilir. JavaScript veya TypeScript kodu çalıştırılmaz. PHP dosyalarında sabit diziler beklenir. Desteklenen JSON ve ARB dosyalarına eksik anahtar eklenebilir. Diğer biçimlerde yeni anahtar ekleme her zaman mümkün değildir. Ayrıntılı tablo için [biçim kılavuzuna](rhecanyx.md#bicimler) bakın.
 
 Tarama sırasında dosya başına 2 MiB, toplam 64 MiB ve 1.000 dosya sınırını dikkate alın. UTF-8 veya BOM işaretli UTF-16 kullanın. Gizli, yok sayılan veya sembolik bağlantıyla ulaşılan girdiler tarama dışında kalabilir.
+
+<a id="proje-dilleri"></a>
+
+### 4.5 Projemde hangi dil dosyalarını kontrol etmeliyim?
+
+Uygulamanızda gördüğünüz bir cümleyi projenin içinde arayın. Örneğin “Ödemeyi tamamla” metnini `locales/tr/checkout.json` içinde bulduysanız diğer dillerin aynı dosyalarını da kapsayan `locales` klasörünü seçin. Metin yalnızca bir ekran bileşenine yazılmışsa henüz karşılaştırılabilir bir çeviri anahtarı olmayabilir.
+
+| Projenizdeki örnek | Açılacak klasör | İlk kontrol |
+| --- | --- | --- |
+| React Native, Expo veya React · `locales/en/common.json` ve `locales/tr/common.json` | `locales` | İki dilde de aynı grubun bulunduğunu doğrulayın. Kodda kullanım için [TSX örneğine](#react-native) geçin. |
+| Next.js ve next-intl · `messages/de.json` ve `messages/fr.json` | `messages` | Almancayı temel yapıp Fransızcada eksik olan iç içe mesajları açın. |
+| Vue I18n veya Nuxt · `i18n/locales/es.json` ve `i18n/locales/tr.json` | `i18n/locales` | Eksik anahtarları bulun. Vue bileşenlerindeki kullanımlar için proje kökünü de tarayın. |
+| Laravel · `lang/en/auth.php` ve `lang/tr/auth.php` | `lang` | Sabit dizilerdeki `auth` grubunu seçin. Aynı adlı başka modülleri ayrı inceleyin. |
+| Flutter · `lib/l10n/app_en.arb` ve `lib/l10n/app_tr.arb` | `lib/l10n` | Dil kodlarını kontrol edin. Mesaj değerleri ile açıklama alanlarını ayırın. |
+| Android · `res/values/strings.xml` ve `res/values-tr/strings.xml` | `res` | Varsayılan kaynağın dilini doğrulayın. Çoğul ve dizi öğelerini ayrı inceleyin. |
+| iOS veya macOS · `Localizable.xcstrings` | Kataloğun bulunduğu klasör veya tek dosya | Katalog içindeki dilleri kontrol edin. Aynı metnin cihaz ve çoğul varyasyonlarına bakın. |
+
+Bu yollar birer örnektir. VisuaL10n desteklenen dosya içeriğini okur. Bir çerçevenin yapılandırmasını çalıştırarak uzak sunucudaki çevirileri getirmez. Dil kodu görünmüyorsa [Dosyaya dil ata](#esleme) adımını izleyin.
+
+<a id="react-native"></a>
+
+### 4.6 React Native ve Expo projelerinde eksik i18next çevirileri nasıl bulunur?
+
+**Örnek sorun** — Türkçe ekranda “İptal” yerine `cancel` veya “Cancel” görüyorsunuz. Önce Türkçe sözlükte anahtarın bulunup bulunmadığını kontrol edin. Bir uygulama eksik metnin yerine başka dildeki karşılığı gösterebildiği için ekrana bakarak eksikleri saymak yanıltıcı olabilir.
+
+Aşağıdaki örneği boş bir deneme klasöründe oluşturabilirsiniz. İlk iki dosya dil sözlükleridir. Üçüncü dosya yalnızca referans taramasını göstermek için hazırlanmış bir kod parçasıdır. Bu kontrol için mobil uygulamayı çalıştırmanız gerekmez.
+
+**locales/en/common.json**
+
+```json
+{"save":"Save","cancel":"Cancel","hello":"Hello {{name}}"}
+```
+
+**locales/tr/common.json**
+
+```json
+{"save":"Kaydet","hello":"Merhaba {{name}}"}
+```
+
+**App.tsx**
+
+```tsx
+const {t} = useTranslation('common');
+const button = t('cancel');
+const notice = t(`notice.${state}`);
+```
+
+1. **Projeler → Klasör seç** ile `App.tsx` ve `locales` klasörünü birlikte içeren üst dizini açın. **Bu klasördeki kaynak referanslarını dahil et** seçeneğini işaretleyip tarayın.
+2. **Genel bakış** ekranında temel dili `en` yapın. İngilizcede 3, Türkçede 2 anahtar ve Türkçede 1 eksik beklenir.
+3. **Kaynak taraması** ekranında `cancel` arayın. İkinci satırdaki çağrı `common:cancel` olarak görünür. Burada `common` sözlüğün adı, `cancel` dosyada arayacağınız anahtardır.
+4. Üçüncü satırdaki `common:notice.*` çalışma anında değişen bir anahtarın başlangıcını gösterir. Sözlüğe yıldızlı bir anahtar eklemeyin. Uygulamada `state` değişkeninin hangi değerleri aldığını inceleyin.
+5. **Genel bakış → Eksik anahtarlar → cancel → tr** yoluyla hedefi açın. **Düzenle** ile **İptal** yazıp taslağı kaydedin. `hello` satırındaki çift süslü parantezleri koruyun.
+6. **Geçmiş** ekranında yalnızca Türkçe `common.json` dosyasının değiştiğini kontrol edin. [Kayıt adımlarını](#kayit) izleyip yeniden tarayın. Bu örnekte Türkçede 3 anahtar ve 0 eksik kalır.
+
+**Dosya tam, ekranda hâlâ yanlış dil görünüyor.** Uygulamanızın etkin dilini, yüklediği sözlüğü, `common` ad alanını ve yedek dil ayarını kontrol edin. VisuaL10n telefonun dilini değiştirmez. Uygulama içi sonucu cihazınızda ayrıca deneyin.
+
+<a id="otomatik-kontrol"></a>
+
+### 4.7 Otomatik çeviri mi, otomatik kontrol mü gerekiyor?
+
+| İstediğiniz sonuç | Yapılacak işlem |
+| --- | --- |
+| Eksik cümleleri kendiliğinden listelemek | Klasörü tarayın ve temel dili seçin. Karşılaştırma için yapay zekâ hesabı gerekmez. |
+| Hedef metni hazırlamak | Mevcut bellek eşleşmelerine bakın, kendiniz yazın veya [isteğe bağlı öneri panelini](#araclar) inceleyin. Metnin nereye gönderileceğini kontrol edin. Her öneriyi okuyup önizleyin. |
+| Telefonun diline göre arayüzü değiştirmek | Mobil uygulamanın dil seçimi ve kaynak yükleme ayarlarını geliştirme ortamında yapın. Buradaki temel dil seçimi karşılaştırma içindir. |
+| Her kod değişikliğinde eksikleri denetlemek | Aşağıdaki komutu desteklenen bir Mac’te çalıştırın. Kontrol sonucunu derleme sürecinizde kullanabilirsiniz. |
+
+**Terminal ile aynı iki JSON dosyasını karşılaştırma.** VisuaL10n’ı Uygulamalar klasörüne taşıdıysanız Terminal’de örneğin üst dizinine geçin. Hedefe `cancel` eklemeden önce çalıştırın.
+
+```sh
+"/Applications/VisuaL10n.app/Contents/MacOS/visual10n" validate locales/en/common.json locales/tr/common.json
+echo $?
+```
+
+İlk çalıştırmada `/cancel` için `Missing` ve çıkış kodu `1` beklenir. Düzeltmeyi diske uyguladıktan sonra komutu yineleyin. Bu örnekte sonuç `0` olur. `2` geçersiz girdi veya komut hatasıdır. Dosya yolunu ve JSON söz dizimini kontrol edin. `validate` dosyayı değiştirmez. Bir otomasyon adımında doğrudan doğrulama komutunun çıkış kodunu kullanın. Yukarıdaki `echo` satırı Terminal’de sonucu görmeniz içindir.
+
 
 <a id="karsilastirma"></a>
 
